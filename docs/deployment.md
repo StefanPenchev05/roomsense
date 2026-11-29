@@ -2,6 +2,66 @@
 
 Status: design only. No live workflow, registry credentials, branch rules or Pi services installed by this document.
 
+
+## Production environment architecture
+
+```mermaid
+flowchart TD
+    G["GitHub repository<br/>Protected main branch"]
+    CI["GitHub Actions + GHCR<br/>Test, build, publish ARM64"]
+    G --> CI
+    subgraph PI["roomsense-core — Ubuntu · Raspberry Pi 4"]
+        direction TB
+        T["systemd deployment timer<br/>Release checks and rollback"]
+        subgraph NET["Docker Compose network"]
+            direction TB
+            API["Rust / Axum<br/>roomsense-api : 8080"]
+            DB["PostgreSQL<br/>:5432"]
+            MQTT["Mosquitto<br/>:1883 / :8883"]
+            DV[("Database volume")]
+            MV[("MQTT volume")]
+            API --> DB
+            API --> MQTT
+            DB --> DV
+            MQTT --> MV
+        end
+        T --> API
+    end
+    CI -->|"Outbound pull initiated by Pi"| T
+    classDef git fill:#e2e8f0,stroke:#64748b,color:#172033
+    classDef ci fill:#dbeafe,stroke:#2563eb,color:#172033
+    classDef rust fill:#ffedd5,stroke:#c87941,color:#172033
+    classDef broker fill:#f3e8ff,stroke:#9333ea,color:#172033
+    class G,T,DV,MV git
+    class CI,DB ci
+    class API rust
+    class MQTT broker
+    style PI fill:none,stroke:#16a34a,stroke-width:2px
+    style NET fill:none,stroke:#2563eb,stroke-dasharray:5 3
+```
+
+The diagram represents the target production environment, not yet deployed services. PostgreSQL stays on the internal network; API and MQTT exposure will be restricted to intended clients. The Pi initiates outbound registry connections.
+
+### Verified host baseline (2026-11-29)
+
+| Component | Observed result |
+|---|---|
+| OS | Ubuntu 26.10 |
+| CPU | ARM64 / aarch64, 4 Cortex-A72 cores |
+| RAM | 3.7 GiB (Docker reports 3960483840 bytes) |
+| Root filesystem | 29 GB total, 25 GB available |
+| Docker Engine | 29.10.1 |
+| Docker Compose | 5.8.1 |
+| Rust / Cargo | 1.100.1 |
+| Git | 2.55.0 |
+| Docker storage driver | overlayfs |
+| Docker smoke test | `sudo docker run --rm hello-world` succeeded with ARM64 image |
+| SSH / Tailscale | Running |
+| Swap | None reported |
+
+Source: team-provided terminal output. ARM64 container execution is verified; production directory setup, daemon boot enablement, application containers, branch protection and CI/CD activation still require confirmation.
+
+
 ## Workflow
 Feature branch -> PR -> hosted CI -> review -> protected main -> hosted ARM image build -> immutable GHCR image -> release pointer -> Pi outbound pull -> health check -> promote or roll back.
 
