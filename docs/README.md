@@ -1,13 +1,21 @@
-# RoomSense engineering documentation
+# RoomSense | Engineering reference
 
-RoomSense is an IoT room-selection decision support system: Arduino sensor nodes, a Rust backend on Raspberry Pi 4, and an Electron/React desktop client.
+**Arduino sensor nodes · Rust decision support server · Electron desktop application**
 
-## Documentation
+RoomSense combines indoor environmental measurements, room facilities, availability and individual preferences into an explainable room ranking.
 
-- [System architecture](architecture.md)
-- [Technology stack and rationale](technologies.md)
-- [Repository structure](file-architecture.md)
-- [CI/CD and Raspberry Pi deployment](deployment.md)
-- [Data and API contracts](contracts.md)
+```mermaid
+flowchart LR
+    A["Arduino<br/>Sense"] --> B["Raspberry Pi / Rust<br/>Understand and rank"]
+    B <-->|REST| C["Desktop<br/>Explore and monitor"]
+```
 
-Status: design baseline, not an implemented system. The Raspberry Pi and Tailscale access are operational as reported by the team; application services and automated deployment are not yet installed. The original course brief remains the baseline except where the team explicitly changes it.
+| Reference | Contents |
+|---|---|
+| [System architecture](architecture.md) | Component boundaries, communication interfaces, measurement lifecycle, decision engine and desktop |
+| [Technology stack](technologies.md) | Selected tools, their responsibilities and engineering tradeoffs |
+| [File architecture](file-architecture.md) | Monorepo layout, Rust modules and production filesystem |
+| [Data and API contracts](contracts.md) | MQTT payloads, database entities and REST endpoints |
+| [Production and deployment](deployment.md) | Docker topology, protected main, release pipeline and verified host baseline |
+
+**Scope:** v1 architecture and interface design. Verified host facts are identified in the deployment reference. Architecture diagrams describe selected system topology, not a live-service inventory.
