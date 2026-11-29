@@ -1,7 +1,6 @@
-# Protected main and automatic Raspberry Pi delivery
+# Production architecture | Release and runtime
 
-Status: design only. No live workflow, registry credentials, branch rules or Pi services installed by this document.
-
+> Deployment design · ARM64 · pull-based delivery
 
 ## Production environment architecture
 
@@ -40,9 +39,10 @@ flowchart TD
     style NET fill:none,stroke:#2563eb,stroke-dasharray:5 3
 ```
 
-The diagram represents the target production environment, not yet deployed services. PostgreSQL stays on the internal network; API and MQTT exposure will be restricted to intended clients. The Pi initiates outbound registry connections.
 
-### Verified host baseline (2026-11-29)
+PostgreSQL operates on the internal Compose network. The API uses restricted tailnet access; MQTT exposure is limited to authenticated sensor clients. Persistent named volumes separate state from container lifecycles.
+
+## Verified host baseline (2026-11-29)
 
 | Component | Observed result |
 |---|---|
@@ -59,46 +59,95 @@ The diagram represents the target production environment, not yet deployed servi
 | SSH / Tailscale | Running |
 | Swap | None reported |
 
-Source: team-provided terminal output. ARM64 container execution is verified; production directory setup, daemon boot enablement, application containers, branch protection and CI/CD activation still require confirmation.
 
+| Docker boot startup | enabled |
+| Production directories | created, root-owned |
+| Environment file | root-owned, mode 0600 |
 
-## Workflow
-Feature branch -> PR -> hosted CI -> review -> protected main -> hosted ARM image build -> immutable GHCR image -> release pointer -> Pi outbound pull -> health check -> promote or roll back.
+Source: team-provided terminal output. Application containers, branch rules and automated release execution are not verified.
 
-Use GitHub-hosted CI, not a persistent self-hosted runner on the production Pi, especially because the repository is public. Untrusted PR code must never execute on the production machine. No router port forwarding or inbound webhook required. Pi polls a release pointer every 60 seconds using a systemd timer, rather than receiving a direct GitHub push. Alternative: hosted runner with tightly scoped Tailscale identity and SSH, only if instant delivery is necessary.
+## Release topology
 
-## Branch policy
-Repository Settings -> Rules -> Rulesets -> New branch ruleset targeting main. Active: require pull request, at least one approval, dismiss stale approvals, require conversation resolution, require status check server-ci (once it exists), block deletion and force pushes, restrict bypass. Protect workflows and infrastructure through CODEOWNERS once team identities are known. Do not configure a required check until it exists and runs for every PR; docs-only PRs must receive a successful check too. No direct development on Pi production checkout. Reviewers must inspect deployment scripts and migrations.
-
-## CI and release design
-PR workflow always runs, with path detection inside jobs. On server changes run cargo fmt --all -- --check, cargo clippy --locked --all-targets -- -D warnings, cargo test --locked, and PostgreSQL integration tests. On irrelevant changes return successful required check. Release workflow triggers on push to main with server/, shared/, infrastructure/, and server workflow paths; docs/desktop/firmware-only commits do not deploy. If root build config is introduced add it to filters. Use contents:read; grant packages:write only to release job. Pin actions to reviewed commit SHAs. Serialize releases so stale builds cannot overwrite newer pointers; publish only successful builds from current main. Validate native ARM64 image, tag with full commit SHA and use digest for deployment. Registry tag stable is a release pointer, not a reproducible identity. Build and publish compatible Compose/config bundle as part of release when infrastructure changes; validate before applying. Do not publish until tests pass. Never bake secrets into images.
-
-## Pi layout
-```text
-/opt/roomsense/                # deployment config, root-controlled
-/etc/roomsense/                # restricted environment and credentials
-/var/lib/roomsense/            # state, release metadata and backups
+```mermaid
+flowchart TD
+    F["Feature branch"] --> PR["Pull request"]
+    PR --> CI["Hosted CI · format / lint / tests"]
+    CI --> REV["Review and approval"]
+    REV --> M["Protected main"]
+    M --> B["ARM64 build"]
+    B --> G["GHCR · image digest and release manifest"]
+    G -->|"Pi initiates outbound pull"| T["systemd timer"]
+    T --> H{"Readiness and release identity"}
+    H -->|Pass| OK["Promote candidate"]
+    H -->|Fail| RB["Restore compatible release"]
 ```
-Use dedicated service/deployment identity, not personal accounts. Docker access is effectively root; restrict deployment identity and protect scripts. Bind PostgreSQL to internal Compose network, API to intended LAN/tailnet interface or firewall, MQTT to intended devices only, with authentication and topic ACLs. Tailscale is already used for teammate access. Use named persistent volumes, restart policies, log rotation and health checks. Store database and broker credentials outside Git. Public GHCR image can be pulled anonymously; private packages need narrowly scoped read-only credentials.
 
-## Rollout algorithm
-1. Verify architecture (uname -m, dpkg --print-architecture), disk, Docker/Compose and connectivity.
-2. Timer invokes a trusted, root-owned deployment script with a lock (flock); fetch approved release manifest and verify image digest/config identity. Skip unchanged release.
-3. Pull candidate image; preserve last known-good image digest/config and database backup when migrations require it.
-4. Validate Compose and run compatible migrations; replace API service without deleting volumes. Check readiness and expected release SHA with bounded retries.
-5. On success save deployed SHA/digest; on failure restore previous compatible image/config and log/alert. Database migrations must be backward-compatible or have a separately tested restore plan; binary rollback alone is insufficient.
-6. Retry transient network failures next timer tick. Never run docker compose down -v or automatic destructive migration.
+GitHub-hosted CI isolates untrusted pull-request code from the production machine. GHCR stores immutable image identities. The Raspberry Pi checks the release pointer at 60-second intervals; the pull model requires neither an inbound webhook nor router port forwarding. A persistent self-hosted CI runner on the public repository's production host is excluded from this design.
 
-## Activation checklist
-- Implement server and Dockerfile, Compose and health endpoints.
-- Add CI/release workflows; verify successful hosted builds.
-- Enable branch rules and required check.
-- Confirm Pi OS/architecture, install Docker and configure runtime credentials.
-- Install deployment script and systemd service/timer; test manual invocation.
-- Merge a harmless server change and confirm release SHA on Pi.
-- Merge docs-only change and confirm no redeploy.
-- Simulate failed readiness and verify rollback, persistence and logs.
+## Source control policy
 
-Useful checks: systemctl list-timers, journalctl -u roomsense-deploy.service, docker compose ps, curl --fail http://127.0.0.1:8080/health/ready (adjust to actual binding). Do not assume these services exist yet.
+| Control | Design |
+|---|---|
+| Protected branch | main |
+| Merge gate | Pull request, at least one approval, resolved conversations, successful required CI |
+| Review integrity | Stale approvals dismissed on new commits |
+| History integrity | Force pushes and deletion blocked; restricted bypass |
+| Ownership | CODEOWNERS for workflows and infrastructure; team identities not assigned in this reference |
+| CI coverage | Required status check reports on every PR, including documentation-only changes |
 
-References: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets ; https://docs.github.com/en/actions ; https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry ; https://docs.docker.com/compose/ ; https://tailscale.com/kb/
+## Deployment scope
+
+| Path | Release trigger |
+|---|---|
+| server/ | Yes |
+| shared/ | Yes |
+| infrastructure/ | Yes |
+| Server CI/release workflows | Yes |
+| desktop/ | No |
+| firmware/ | No |
+| docs/ | No |
+
+The server CI gate consists of Cargo formatting, Clippy, locked dependency tests and PostgreSQL integration tests on relevant changes. Hosted ARM64 builds publish only after successful checks. The release identity combines the full commit SHA, immutable image digest and compatible configuration bundle. Serialized publication prevents an older build from replacing a newer server release; documentation-only commits do not invalidate an unchanged server build. Registry write permission belongs to the release job, and actions use reviewed commit SHA references.
+
+## Runtime filesystem and isolation
+
+| Location | Function |
+|---|---|
+| /opt/roomsense | Root-controlled Compose configuration and scripts |
+| /etc/roomsense/server.env | Restricted runtime environment and credentials |
+| /var/lib/roomsense/releases | Release metadata |
+| /var/lib/roomsense/backups | Database backups |
+| /var/lib/roomsense/deployment-state | Active and last known-good release identities |
+| Docker named volumes | PostgreSQL and MQTT persistence |
+
+Docker access is effectively root-equivalent. The deployment service owns privileged container operations; application processes operate with limited privileges. Database credentials, MQTT credentials and registry tokens reside outside Git. Private GHCR packages use read-only registry credentials; public packages permit anonymous pulls.
+
+## Deployment transaction
+
+```mermaid
+flowchart TD
+    A["Timer tick"] --> L["Acquire deployment lock"]
+    L --> F["Fetch release manifest"]
+    F --> D{"Digest changed?"}
+    D -->|No| N["No operation"]
+    D -->|Yes| P["Pull and validate candidate"]
+    P --> S["Preserve previous release and backup as required"]
+    S --> M["Compatible database migrations"]
+    M --> U["Replace application container"]
+    U --> H{"Readiness and expected SHA"}
+    H -->|Pass| C["Record active release"]
+    H -->|Fail| R["Restore previous compatible image/config"]
+```
+
+The deployment lock prevents overlapping runs. Health checks use bounded retries; transient network failures are retried on subsequent ticks. Image rollback preserves persistent volumes. Database migrations remain backward-compatible or have a separately tested restoration strategy; replacing a binary alone does not reverse schema changes. Log rotation bounds local log growth.
+
+## Network boundaries
+
+| Interface | Port | Access |
+|---|---|---|
+| SSH | 22 | Authorized administrators and developers |
+| Axum HTTP | 8080 | Authorized tailnet clients |
+| PostgreSQL | 5432 | Internal Compose network |
+| MQTT | 1883 / 8883 | Authenticated sensor clients; TLS across untrusted networks |
+
+The diagram and policies specify the selected design; they do not assert active deployment or branch protection. [System architecture](architecture.md) · [File architecture](file-architecture.md)
