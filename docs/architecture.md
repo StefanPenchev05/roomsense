@@ -160,10 +160,10 @@ Electron provides the desktop shell; React renders the interface; TypeScript def
 
 ## 07 · Production boundary
 
-The Raspberry Pi hosts the Rust application, PostgreSQL and Mosquitto through Docker Compose. GitHub Actions produces ARM64 container releases; a systemd timer on the Pi initiates outbound pulls. Tailscale provides private network access without router port forwarding.
+The Raspberry Pi hosts the Rust application, PostgreSQL and Mosquitto through Docker Compose. GitHub Actions produces ARM64 container releases; a systemd timer on the Pi initiates outbound pulls. Cloudflare Tunnel (`cloudflared`) and Cloudflare One Client (WARP) provide identity-controlled private SSH access without router port forwarding. Developers connect to the Pi's persistent virtual address `10.250.250.1` using their individual Linux accounts; see the [developer connection guide](deployment.md#developer-ssh-access).
 
 [Production architecture and release flow →](deployment.md) · [Technology rationale →](technologies.md) · [Module and file architecture →](file-architecture.md)
 
 ## Design scope
 
-This reference describes the selected architecture, not a claim that every service is running. Board and sensor models, facilities/calendar providers, regulatory comfort profiles, course acceptance of combined desktop views and internet-public API access remain open design parameters. Initial API access is tailnet-only; public access in the original course brief is a separate acceptance question.
+This reference describes the selected architecture, not a claim that every service is running. Board and sensor models, facilities/calendar providers, regulatory comfort profiles, course acceptance of combined desktop views and internet-public API access remain open design parameters. Initial API access is designed to be restricted; the current Cloudflare developer route permits SSH only. Private API access requires a separate authorized policy or SSH forwarding where permitted. Public access in the original course brief is a separate acceptance question.
