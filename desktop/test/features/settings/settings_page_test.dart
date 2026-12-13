@@ -13,6 +13,7 @@ import 'package:roomsense/features/settings/presentation/settings_controller.dar
 import 'package:roomsense/features/settings/presentation/settings_page.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/settings/presentation/settings_services.dart';
+import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 Future<void> tap(WidgetTester tester, Finder target) async {
@@ -92,11 +93,108 @@ void main() {
         SettingsGroup.notifications,
         SettingsGroup.region,
       ]) {
-        await tap(tester, find.byTooltip('Settings category'));
-        await tap(tester, find.text(group.label).last);
+        await category(tester, group);
+        expect(
+          DefaultTabController.of(tester.element(find.byType(TabBar))).index,
+          group.index,
+        );
         expect(find.text(group.label), findsWidgets);
         expect(tester.takeException(), isNull);
       }
+    },
+  );
+
+  testWidgets(
+    'the header and tab strip stay fixed while each category scrolls',
+    (tester) async {
+      await launch(tester);
+      tester.view.physicalSize = const Size(1250, 620);
+      await tester.pumpAndSettle();
+      await category(tester, SettingsGroup.notifications);
+      final header = find.text('Reset all settings');
+      final tabs = find.byType(TabBar);
+      final heading = tester.getRect(header);
+      final strip = tester.getRect(tabs);
+      final first = find.byType(GroupCard).first;
+      final start = tester.getTopLeft(first);
+      expect(strip.top, greaterThan(heading.bottom));
+      expect(start.dy, greaterThan(strip.bottom));
+      await tester.drag(first, const Offset(0, -320));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(first).dy, lessThan(start.dy));
+      expect(tester.getRect(tabs), strip);
+      expect(tester.getRect(header), heading);
+      await category(tester, SettingsGroup.monitoring);
+      expect(tester.getTopLeft(first), start);
+      expect(find.text('Automatic refresh'), findsOneWidget);
+    },
+  );
+
+  testWidgets('all nine tabs and the content share the wide workspace', (
+    tester,
+  ) async {
+    final settings = await launch(tester);
+    tester.view.physicalSize = const Size(2400, 1120);
+    for (final theme in ['light', 'dark']) {
+      settings.set(Pref.theme, theme);
+      await tester.pumpAndSettle();
+      final area = tester.getRect(find.byType(SettingsPage));
+      final strip = tester.getRect(find.byType(TabBar));
+      final card = tester.getRect(find.byType(GroupCard).first);
+      expect(find.byTooltip('Scroll tabs right'), findsNothing);
+      expect(card.left, area.left + 28);
+      expect(card.right, area.right - 28);
+      for (final group in SettingsGroup.values) {
+        final tab = find.byKey(ValueKey(group));
+        expect(
+          find.descendant(of: tab, matching: find.text(group.label)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: tab, matching: find.byType(Icon)),
+          findsOneWidget,
+        );
+        expect(
+          strip.contains(tester.getCenter(tab)),
+          isTrue,
+          reason: group.name,
+        );
+      }
+      final bar = tester.widget<TabBar>(find.byType(TabBar));
+      final colors = Theme.of(page(tester)).colorScheme;
+      expect(bar.labelColor, colors.primary);
+      expect((bar.indicator as BoxDecoration).color, colors.primaryContainer);
+    }
+  });
+
+  testWidgets(
+    'scroll arrows and dragging expose hidden tabs and resizing keeps the selection visible',
+    (tester) async {
+      final settings = await launch(tester);
+      tester.view.physicalSize = const Size(680, 720);
+      await tester.pumpAndSettle();
+      final tabs = find.byType(TabBar);
+      final first = find.byKey(const ValueKey(SettingsGroup.appearance));
+      final last = find.byKey(const ValueKey(SettingsGroup.about));
+      final start = tester.getCenter(first);
+      await tap(tester, find.byTooltip('Scroll tabs right'));
+      expect(tester.getCenter(first).dx, lessThan(start.dx));
+      await tap(tester, find.byTooltip('Scroll tabs left'));
+      expect(tester.getCenter(first).dx, closeTo(start.dx, 1));
+      await tester.drag(tabs, const Offset(-2000, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(tabs).contains(tester.getCenter(last)), isTrue);
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.text('About RoomSense'), findsOneWidget);
+      tester.view.physicalSize = const Size(2400, 1050);
+      await tester.pumpAndSettle();
+      settings.set(Pref.language, 'fr');
+      tester.view.physicalSize = const Size(720, 650);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(tabs).contains(tester.getCenter(last)), isTrue);
+      expect(find.text('À propos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
