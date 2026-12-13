@@ -22,6 +22,8 @@ Choose the command for your host operating system.
 
 Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Navigation and theme choices last for the current session.
 
+On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens the Settings placeholder.
+
 ## Extend a section
 
 1. Add the page and its local widgets under `lib/features/<section>/` when the feature is ready.

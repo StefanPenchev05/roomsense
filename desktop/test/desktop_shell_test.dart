@@ -31,6 +31,40 @@ void expectPage(WidgetTester tester, Section page) {
 }
 
 void main() {
+  testWidgets(
+    'the macOS View menu reuses search and the same nine destinations',
+    (tester) async {
+      await launch(tester);
+      final menuBar = tester.widget<PlatformMenuBar>(
+        find.byType(PlatformMenuBar),
+      );
+      final view = menuBar.menus.whereType<PlatformMenu>().singleWhere(
+        (menu) => menu.label == 'View',
+      );
+      final items = view.menus
+          .whereType<PlatformMenuItemGroup>()
+          .single
+          .members;
+      final search = view.menus.singleWhere(
+        (item) => item.label == 'Search Sections…',
+      );
+      expect(
+        search.shortcut,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true),
+      );
+      search.onSelected!();
+      await tester.pumpAndSettle();
+      expect(find.byType(SectionSearch), findsOneWidget);
+      for (final section in Section.values) {
+        items.singleWhere((item) => item.label == section.label).onSelected!();
+        await tester.pumpAndSettle();
+        expect(find.byType(SectionSearch), findsNothing);
+        expectPage(tester, section);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('the sidebar uses the profile supplied by the app', (
     tester,
   ) async {
