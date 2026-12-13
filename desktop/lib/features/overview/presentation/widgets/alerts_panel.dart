@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,8 +33,8 @@ class AlertsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PanelTitle(
-            'Active alerts (${alerts.length})',
-            trailing: LinkButton('View all', onOpen),
+            context.tr('Active alerts ({0})', {'0': alerts.length}),
+            trailing: LinkButton(context.tr('View all'), onOpen),
           ),
           if (alerts.isEmpty)
             Padding(
@@ -47,7 +48,10 @@ class AlertsPanel extends StatelessWidget {
                       color: Condition.healthy.color,
                     ),
                     const SizedBox(height: 9),
-                    Text('No active alerts', style: theme.textTheme.bodyMedium),
+                    Text(
+                      context.tr('No active alerts'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ],
                 ),
               ),
@@ -59,9 +63,15 @@ class AlertsPanel extends StatelessWidget {
               runSpacing: 4,
               children: [
                 for (final (label, condition) in [
-                  ('$critical critical', Condition.critical),
                   (
-                    '$warnings warning${warnings == 1 ? '' : 's'}',
+                    context.tr('{0} critical', {'0': critical}),
+                    Condition.critical,
+                  ),
+                  (
+                    context.tr('{0} warning{1}', {
+                      '0': warnings,
+                      '1': warnings == 1 ? '' : 's',
+                    }),
                     Condition.warning,
                   ),
                 ])
@@ -106,9 +116,12 @@ class IncidentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = alert.severity;
-    final ack = alert.acknowledged ? 'Acknowledged' : 'Unacknowledged';
+    final ack = alert.acknowledged
+        ? context.tr('Acknowledged')
+        : context.tr('Unacknowledged');
     return Tooltip(
-      message: '${state.label} · $ack\n${context.display.timestamp(alert.since)}',
+      message:
+          '${context.tr(state.label)} · $ack\n${context.display.timestamp(alert.since)}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
@@ -125,7 +138,7 @@ class IncidentRow extends StatelessWidget {
                 state == Condition.critical
                     ? LucideIcons.circleAlert
                     : LucideIcons.triangleAlert,
-                semanticLabel: state.label,
+                semanticLabel: context.tr(state.label),
                 size: 17,
                 color: state.ink(context),
               ),
@@ -140,7 +153,7 @@ class IncidentRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          alert.description,
+                          context.tr(alert.description),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontSize: 13,
                           ),
@@ -149,7 +162,7 @@ class IncidentRow extends StatelessWidget {
                       if (!expanded) ...[
                         const SizedBox(width: 5),
                         Text(
-                          age(alert.since, now),
+                          age(context, alert.since, now),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontSize: 11,
                           ),
@@ -165,7 +178,7 @@ class IncidentRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   if (expanded)
                     Text(
-                      '${state.label} · ${context.display.timestamp(alert.since)}',
+                      '${context.tr(state.label)} · ${context.display.timestamp(alert.since)}',
                       style: theme.textTheme.bodySmall,
                     ),
                   Row(

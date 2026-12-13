@@ -1,6 +1,5 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
@@ -163,8 +162,9 @@ class _Miniature extends CustomPainter {
       box(12, 11, 38, 85, surface, 5);
       box(19, 19, 6, 6, accent);
       box(28, 20, 16, 3, muted);
-      for (var i = 0; i < 5; i++)
+      for (var i = 0; i < 5; i++) {
         box(19, 33 + i * 9, 24, 3, i == 0 ? accent : muted);
+      }
       box(58, 20, 37, 4, Color(dark ? 0xffb4c5dc : 0xff63748e));
       for (var i = 0; i < 3; i++) {
         box(58 + i * 35, 31, 31, 16, surface);

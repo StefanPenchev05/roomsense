@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,14 +21,19 @@ class _ExportButtonState extends State<ExportButton> {
   Future<void> _export() async {
     final report = widget.model.report!;
     setState(() => saving = true);
-    final rows = context.prefs.get(Pref.csvGaps) ? report.slots : report.slots-report.missing;
+    final rows = context.prefs.get(Pref.csvGaps)
+        ? report.slots
+        : report.slots - report.missing;
     String message;
     try {
       final path = await widget.model.save(report);
-      if (path == null) return;
-      message = 'Saved $rows rows to $path';
+      if (!mounted || path == null) return;
+      message = context.tr('Saved {0} rows to {1}', {'0': rows, '1': path});
     } catch (_) {
-      message = 'Couldn’t save the CSV. Check the destination and try again.';
+      if (!mounted) return;
+      message = context.tr(
+        'Couldn’t save the CSV. Check the destination and try again.',
+      );
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -39,13 +45,15 @@ class _ExportButtonState extends State<ExportButton> {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Save raw readings for the selected rooms, metric and dates',
+    message: context.tr(
+      'Save raw readings for the selected rooms, metric and dates',
+    ),
     child: FilledButton.icon(
       onPressed: saving || (widget.model.report?.slots ?? 0) == 0
           ? null
           : _export,
       icon: const Icon(LucideIcons.download, size: 16),
-      label: Text(saving ? 'Saving…' : 'Export CSV'),
+      label: Text(saving ? context.tr('Saving…') : context.tr('Export CSV')),
       style: FilledButton.styleFrom(
         minimumSize: const Size(40, 38),
         padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -75,8 +83,8 @@ class HistoryControls extends StatelessWidget {
           ? DateTimeRange(start: selected.$1, end: selected.$2)
           : null,
       currentDate: last,
-      helpText: 'Select dates',
-      saveText: 'Apply',
+      helpText: context.tr('Select dates'),
+      saveText: context.tr('Apply'),
       builder: (context, child) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 610),
@@ -100,7 +108,7 @@ class HistoryControls extends StatelessWidget {
     final rooms = model.roomIds;
     final days = model.range.days;
     String date(DateTime day) =>
-        context.display.date(context.display.midnight(day), short:true);
+        context.display.date(context.display.midnight(day), short: true);
     const periods = {
       Period.hour: 'Last hour',
       Period.sixHours: 'Last 6 hours',
@@ -113,37 +121,40 @@ class HistoryControls extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         ChoiceButton<Metric>(
-          label: model.metric.label,
-          hint: 'Measurement',
+          label: context.tr(model.metric.label),
+          hint: context.tr('Measurement'),
           icon: model.metric.icon,
-          choices: {for (final metric in Metric.values) metric: metric.label},
+          choices: {
+            for (final metric in Metric.values)
+              metric: context.tr(metric.label),
+          },
           selected: model.metric,
           onSelect: (metric) => model.select(metric: metric),
         ),
         ChoiceButton<String>(
           label: rooms.isEmpty
-              ? 'All rooms'
+              ? context.tr('All rooms')
               : rooms.length == 1
               ? roomNames[rooms.first]!
-              : '${rooms.length} rooms',
-          hint: 'Compare rooms',
+              : context.tr('{0} rooms', {'0': rooms.length}),
+          hint: context.tr('Compare rooms'),
           icon: LucideIcons.doorOpen,
-          all: 'All rooms',
+          all: context.tr('All rooms'),
           choices: roomNames,
           multiple: rooms,
           onChange: (selection) => model.select(rooms: selection),
         ),
         ChoiceButton<String>(
           label: days == null
-              ? periods[model.range.period]!
+              ? context.tr(periods[model.range.period]!)
               : days.$1 == days.$2
               ? date(days.$1)
               : '${date(days.$1)} – ${date(days.$2)}',
-          hint: 'Date range',
+          hint: context.tr('Date range'),
           icon: LucideIcons.calendarDays,
           choices: {
-            for (final e in periods.entries) e.key.name: e.value,
-            'custom': 'Custom dates…',
+            for (final e in periods.entries) e.key.name: context.tr(e.value),
+            'custom': context.tr('Custom dates…'),
           },
           selected: model.range.period?.name ?? 'custom',
           onSelect: (key) {
@@ -161,7 +172,7 @@ class HistoryControls extends StatelessWidget {
             model.range.period != Period.day ||
             model.resolution != Resolution.halfHour)
           IconButton(
-            tooltip: 'Reset filters',
+            tooltip: context.tr('Reset filters'),
             onPressed: model.reset,
             icon: const Icon(LucideIcons.rotateCcw, size: 16),
           ),

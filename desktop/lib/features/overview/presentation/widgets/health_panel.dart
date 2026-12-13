@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+
 import 'dart:math' as math;
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -39,9 +41,9 @@ class HealthPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelTitle(
-            'Room health',
+            context.tr('Room health'),
             trailing: IconButton(
-              tooltip: 'Open rooms',
+              tooltip: context.tr('Open rooms'),
               onPressed: onRooms,
               icon: const Icon(LucideIcons.arrowUpRight, size: 17),
               constraints: const BoxConstraints.tightFor(height: 32, width: 32),
@@ -78,7 +80,7 @@ class HealthPanel extends StatelessWidget {
                                             ?.copyWith(fontSize: 32),
                                       ),
                                       Text(
-                                        'Rooms',
+                                        context.tr('Rooms'),
                                         style: theme.textTheme.bodySmall,
                                       ),
                                     ],
@@ -111,7 +113,7 @@ class HealthPanel extends StatelessWidget {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            entry.key.label,
+                                            context.tr(entry.key.label),
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(fontSize: 13),
                                           ),
@@ -140,7 +142,10 @@ class HealthPanel extends StatelessWidget {
                         StatusBadge(report.status(room!)),
                         const SizedBox(height: 8),
                         Text(
-                          activeAlertCount(report.alertsFor(room).length),
+                          activeAlertCount(
+                            context,
+                            report.alertsFor(room).length,
+                          ),
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -152,7 +157,7 @@ class HealthPanel extends StatelessWidget {
           const SizedBox(height: 7),
           _StatusRow(
             icon: LucideIcons.cpu,
-            title: 'Devices online',
+            title: context.tr('Devices online'),
             value: '$connected / $total',
             state: total == 0
                 ? Condition.unknown
@@ -164,7 +169,9 @@ class HealthPanel extends StatelessWidget {
           _StatusRow(
             icon: LucideIcons.server,
             title: 'Raspberry Pi',
-            value: !report.snapshot.piOnline ? 'Offline' : 'Online',
+            value: !report.snapshot.piOnline
+                ? context.tr('Offline')
+                : context.tr('Online'),
             state: !report.snapshot.piOnline
                 ? Condition.critical
                 : Condition.healthy,
@@ -172,8 +179,10 @@ class HealthPanel extends StatelessWidget {
           ),
           _StatusRow(
             icon: LucideIcons.cloud,
-            title: 'Backend',
-            value: online ? 'Connected' : 'Disconnected',
+            title: context.tr('Backend'),
+            value: online
+                ? context.tr('Connected')
+                : context.tr('Disconnected'),
             state: online ? Condition.healthy : Condition.critical,
             onTap: onHealth,
           ),

@@ -63,8 +63,9 @@ class DisplayFormat {
   }) {
     final result = convert(metric, value, difference: difference);
     var text = result.toStringAsFixed(digits(metric, fallback));
-    if (text.startsWith('-') && double.parse(text) == 0)
+    if (text.startsWith('-') && double.parse(text) == 0) {
       text = text.substring(1);
+    }
     if (french && !numeric) text = text.replaceAll('.', ',');
     if (!units) return text;
     final space = metric == Metric.noise || metric == Metric.co2 ? ' ' : '';

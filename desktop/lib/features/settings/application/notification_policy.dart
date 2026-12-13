@@ -17,8 +17,9 @@ enum Delivery { disabled, quiet, filtered, inApp, desktop, desktopSound }
 Delivery notificationDelivery(Preferences prefs, Notice kind, int severity) {
   if (!prefs.get(Pref.enabled)) return Delivery.disabled;
   if (prefs.get(Pref.quiet)) return Delivery.quiet;
-  if (!prefs.get(kind.option) || severity < prefs.get(Pref.severity))
+  if (!prefs.get(kind.option) || severity < prefs.get(Pref.severity)) {
     return Delivery.filtered;
+  }
   if (!prefs.get(Pref.desktop)) return Delivery.inApp;
   return prefs.get(Pref.sound) ? Delivery.desktopSound : Delivery.desktop;
 }

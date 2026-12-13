@@ -65,11 +65,12 @@ class SettingRow extends StatelessWidget {
         final narrow =
             bounds.maxWidth <
             390 * MediaQuery.textScalerOf(context).scale(14) / 14;
-        if (narrow && control is! Switch)
+        if (narrow && control is! Switch) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [text, const SizedBox(height: 8), control],
           );
+        }
         return Row(
           children: [
             Expanded(child: text),

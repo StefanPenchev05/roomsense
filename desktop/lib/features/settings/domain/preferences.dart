@@ -310,8 +310,9 @@ class Preferences {
   static ({Preferences value, bool repaired}) decode(
     Map<String, dynamic> json,
   ) {
-    if (json['version'] != 1)
+    if (json['version'] != 1) {
       throw const FormatException('Unknown settings version');
+    }
     final fields = <String, Object>{};
     var repaired = false;
     for (final option in Pref.all) {

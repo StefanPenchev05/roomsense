@@ -1,4 +1,6 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -79,8 +81,11 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
         ? context.display.timestamp(reading.time)
         : context.display.clock(reading.time, seconds: true);
     final label = index == null
-        ? '${metric.label} chart. Use left and right for time, up and down for rooms, Enter for details.'
-        : '${reading.trace.room.name}, $timeLabel, ${reading.value == null ? reading.quality.label : context.display.format(metric,reading.value!)}';
+        ? context.tr(
+            '{0} chart. Use left and right for time, up and down for rooms, Enter for details.',
+            {'0': context.tr(metric.label)},
+          )
+        : '${reading.trace.room.name}, $timeLabel, ${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}';
     void move(int delta, int line) => setState(() {
       _cursor = ((_cursor ?? end) + delta).clamp(0, end);
       _line = (_line + line).clamp(0, traces.length - 1);
@@ -89,7 +94,12 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
       builder: (context, bounds) {
         final plot = _Scale(
           traces,
-          Rect.fromLTRB(context.prefs.get(Pref.decimals) == 2 ? 56 : 40, 11, bounds.maxWidth - 9, bounds.maxHeight - 25),
+          Rect.fromLTRB(
+            context.prefs.get(Pref.decimals) == 2 ? 56 : 40,
+            11,
+            bounds.maxWidth - 9,
+            bounds.maxHeight - 25,
+          ),
         );
         void pointAt(Offset offset) {
           final next = plot.nearest(offset.dx);
@@ -184,7 +194,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
-                                '$timeLabel · ${reading.trace.room.name}\n${reading.value == null ? reading.quality.label : context.display.format(metric,reading.value!)}',
+                                '$timeLabel · ${reading.trace.room.name}\n${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.surface,
                                 ),
@@ -255,7 +265,7 @@ class _Scale {
 
 class _Lines extends CustomPainter {
   final DisplayFormat display;
-  _Lines(this.display,this.scale, this.theme, this.cursor, this.highlight);
+  _Lines(this.display, this.scale, this.theme, this.cursor, this.highlight);
   final _Scale scale;
   final ThemeData theme;
   final int? cursor;
@@ -295,11 +305,14 @@ class _Lines extends CustomPainter {
       final y = scale.y(v);
       dashed(y, theme.colorScheme.outlineVariant, 2.4);
       label(
-        display.format(metric,
+        display
+            .format(
+              metric,
               v,
               units: metric == Metric.humidity || metric == Metric.temperature,
             )
-            .replaceAll('°C','°').replaceAll('°F','°'),
+            .replaceAll('°C', '°')
+            .replaceAll('°F', '°'),
         rect.left - 8,
         y,
         1,
@@ -311,7 +324,9 @@ class _Lines extends CustomPainter {
         ? 1
         : multiDay
         ? (rect.width / (display.use24 ? 135 : 162)).floor().clamp(1, 6)
-        : !display.use24 ? (rect.width/92).floor().clamp(1,6) : rect.width < 260
+        : !display.use24
+        ? (rect.width / 92).floor().clamp(1, 6)
+        : rect.width < 260
         ? 2
         : rect.width < 540
         ? 3
@@ -329,7 +344,7 @@ class _Lines extends CustomPainter {
       );
       label(
         multiDay && rect.width >= 200
-            ? '${display.date(time,short:true)} · ${display.clock(time)}'
+            ? '${display.date(time, short: true)} · ${display.clock(time)}'
             : display.clock(time),
         rect.left + rect.width * i / ticks,
         rect.bottom + 16,
@@ -424,7 +439,8 @@ class _Lines extends CustomPainter {
 
   @override
   bool shouldRepaint(_Lines old) =>
-      old.display != display || old.scale.traces != scale.traces ||
+      old.display != display ||
+      old.scale.traces != scale.traces ||
       old.scale.rect != scale.rect ||
       old.theme != theme ||
       old.cursor != cursor ||

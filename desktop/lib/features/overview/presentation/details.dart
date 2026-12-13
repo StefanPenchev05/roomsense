@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,8 +32,8 @@ Future<bool?> showOverviewDetails(
         }
 
         final title = devices
-            ? 'Device connectivity'
-            : room?.name ?? 'System connectivity';
+            ? context.tr('Device connectivity')
+            : room?.name ?? context.tr('System connectivity');
         return Dialog(
           constraints: const BoxConstraints(maxWidth: 490, maxHeight: 680),
           insetPadding: const EdgeInsets.all(18),
@@ -47,7 +48,7 @@ Future<bool?> showOverviewDetails(
                       child: Text(title, style: theme.textTheme.titleLarge),
                     ),
                     IconButton(
-                      tooltip: 'Close details',
+                      tooltip: context.tr('Close details'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(LucideIcons.x),
                     ),
@@ -61,28 +62,38 @@ Future<bool?> showOverviewDetails(
                       children: [
                         if (report == null ||
                             (room != null && selected == null))
-                          const Text('Details unavailable')
+                          Text(context.tr('Details unavailable'))
                         else ...[
                           if (!report.snapshot.online || controller.failed)
                             Text(
-                              'Offline · Last known values',
+                              context.tr('Offline · Last known values'),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 color: Condition.warning.ink(context),
                               ),
                             ),
                           Text(
-                            'Last sync · ${context.display.timestamp(report.snapshot.syncedAt)}',
+                            context.tr('Last sync · {0}', {
+                              '0': context.display.timestamp(
+                                report.snapshot.syncedAt,
+                              ),
+                            }),
                             style: theme.textTheme.bodySmall,
                           ),
                           const SizedBox(height: 16),
                           if (selected != null && !devices) ...[
                             StatusBadge(report.status(selected)),
                             const SizedBox(height: 12),
-                            if (context.prefs.get(Pref.showCached) || (report.snapshot.online && !controller.failed && !report.outdated)) for (final metric in Metric.values)
-                              _Measurement(metric, selected, report.now),
+                            if (context.prefs.get(Pref.showCached) ||
+                                (report.snapshot.online &&
+                                    !controller.failed &&
+                                    !report.outdated))
+                              for (final metric in Metric.values)
+                                _Measurement(metric, selected, report.now),
                             const SizedBox(height: 14),
                             Text(
-                              'Active alerts (${report.alertsFor(selected).length})',
+                              context.tr('Active alerts ({0})', {
+                                '0': report.alertsFor(selected).length,
+                              }),
                               style: theme.textTheme.titleSmall,
                             ),
                             for (final incident in report.alertsFor(selected))
@@ -96,31 +107,44 @@ Future<bool?> showOverviewDetails(
                           if (devices || selected != null) ...[
                             _Devices(report, selected),
                             LinkButton(
-                              'Manage devices',
+                              context.tr('Manage devices'),
                               () => open(OverviewDestination.devices),
                             ),
                           ] else ...[
                             _Line(
                               'Raspberry Pi',
-                              report.snapshot.piOnline ? 'Online' : 'Offline',
+                              report.snapshot.piOnline
+                                  ? context.tr('Online')
+                                  : context.tr('Offline'),
                             ),
                             _Line(
-                              'Backend',
+                              context.tr('Backend'),
                               report.snapshot.backendOnline
-                                  ? 'Connected'
-                                  : 'Disconnected',
+                                  ? context.tr('Connected')
+                                  : context.tr('Disconnected'),
                             ),
                             _Line(
-                              'Sensor sync',
+                              context.tr('Sensor sync'),
                               report.outdated
-                                  ? 'Outdated'
-                                  : age(report.snapshot.syncedAt, report.now),
+                                  ? context.tr('Outdated')
+                                  : age(
+                                      context,
+                                      report.snapshot.syncedAt,
+                                      report.now,
+                                    ),
                             ),
                             _Line('API', context.prefs.get(Pref.address)),
-                            _Line('Auto-refresh', context.prefs.get(Pref.automatic) ? 'Every ${context.prefs.get(Pref.refresh)} seconds' : 'Manual'),
+                            _Line(
+                              context.tr('Auto-refresh'),
+                              context.prefs.get(Pref.automatic)
+                                  ? context.tr('Every {0} seconds', {
+                                      '0': context.prefs.get(Pref.refresh),
+                                    })
+                                  : context.tr('Manual'),
+                            ),
                             const SizedBox(height: 12),
                             LinkButton(
-                              'System health',
+                              context.tr('System health'),
                               () => open(OverviewDestination.health),
                             ),
                           ],
@@ -138,7 +162,7 @@ Future<bool?> showOverviewDetails(
                     children: [
                       TextButton(
                         onPressed: () => open(OverviewDestination.rooms),
-                        child: const Text('Manage rooms'),
+                        child: Text(context.tr('Manage rooms')),
                       ),
                       if (report!.devices.isNotEmpty)
                         FilledButton(
@@ -146,7 +170,7 @@ Future<bool?> showOverviewDetails(
                             Navigator.pop(context, true);
                             controller.selectRoom(selected);
                           },
-                          child: const Text('Show room trends'),
+                          child: Text(context.tr('Show room trends')),
                         ),
                     ],
                   ),
@@ -205,28 +229,34 @@ class _Measurement extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(metric.label, style: theme.textTheme.titleSmall),
+                Text(
+                  context.tr(metric.label),
+                  style: theme.textTheme.titleSmall,
+                ),
                 if (series != null)
                   Text(
-                    '${series.device.id} · ${series.lastReading == null ? 'No data' : age(series.lastReading!, now)}',
+                    '${series.device.id} · ${series.lastReading == null ? context.tr('No data') : age(context, series.lastReading!, now)}',
                     style: theme.textTheme.bodySmall,
                   ),
               ],
             ),
           ),
           if (value != null) ...[
-            Text(context.display.format(metric,value), style: theme.textTheme.titleSmall),
+            Text(
+              context.display.format(metric, value),
+              style: theme.textTheme.titleSmall,
+            ),
             const SizedBox(width: 8),
             Tooltip(
-              message: metric.evaluate(value).label,
+              message: context.tr(metric.evaluate(value).label),
               child: Dot(metric.evaluate(value)),
             ),
           ] else
             Text(switch (status) {
-              Availability.failed => 'Sensor failure',
-              Availability.unsupported => 'Unsupported',
-              Availability.outdated => 'Outdated',
-              _ => 'Unavailable',
+              Availability.failed => context.tr('Sensor failure'),
+              Availability.unsupported => context.tr('Unsupported'),
+              Availability.outdated => context.tr('Outdated'),
+              _ => context.tr('Unavailable'),
             }, style: theme.textTheme.bodyMedium),
         ],
       ),
@@ -258,7 +288,11 @@ class _Devices extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$total devices · $connected online · ${total - connected} offline',
+          context.tr('{0} devices · {1} online · {2} offline', {
+            '0': total,
+            '1': connected,
+            '2': total - connected,
+          }),
           style: theme.textTheme.titleSmall,
         ),
         const SizedBox(height: 6),
@@ -284,8 +318,10 @@ class _Devices extends StatelessWidget {
                 Expanded(
                   child: Text(
                     device.connected
-                        ? 'Connected'
-                        : 'Offline · ${age(device.lastSeen, report.now)}',
+                        ? context.tr('Connected')
+                        : context.tr('Offline · {0}', {
+                            '0': age(context, device.lastSeen, report.now),
+                          }),
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.end,
                   ),

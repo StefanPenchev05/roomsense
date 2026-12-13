@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,6 @@ extension MetricDisplay on Metric {
     Metric.co2 => LucideIcons.wind,
     Metric.noise => LucideIcons.audioLines,
   };
-
 }
 
 extension ConditionDisplay on Condition {
@@ -41,15 +41,19 @@ extension ConditionDisplay on Condition {
       : Color.lerp(color, Colors.black, this == Condition.warning ? .40 : .30)!;
 }
 
-String activeAlertCount(int count) =>
-    '$count active alert${count == 1 ? '' : 's'}';
+String activeAlertCount(BuildContext context, int count) =>
+    context.tr('{0} active alert{1}', {'0': count, '1': count == 1 ? '' : 's'});
 
-String age(DateTime time, DateTime now) {
+String age(BuildContext context, DateTime time, DateTime now) {
   final difference = now.difference(time);
-  if (difference.inMinutes < 1) return 'Just now';
-  if (difference.inHours < 1) return '${difference.inMinutes}m ago';
-  if (difference.inDays < 1) return '${difference.inHours}h ago';
-  return '${difference.inDays}d ago';
+  if (difference.inMinutes < 1) return context.tr('Just now');
+  if (difference.inHours < 1) {
+    return context.tr('{0}m ago', {'0': difference.inMinutes});
+  }
+  if (difference.inDays < 1) {
+    return context.tr('{0}h ago', {'0': difference.inHours});
+  }
+  return context.tr('{0}d ago', {'0': difference.inDays});
 }
 
 class Panel extends StatelessWidget {
@@ -167,7 +171,7 @@ class StatusBadge extends StatelessWidget {
         const SizedBox(width: 5),
         Flexible(
           child: Text(
-            condition.label,
+            context.tr(condition.label),
             style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(color: condition.ink(context), fontSize: 11.5),
           ),

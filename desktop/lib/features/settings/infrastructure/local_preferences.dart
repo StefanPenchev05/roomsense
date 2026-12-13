@@ -18,8 +18,9 @@ class LocalPreferences implements PreferencesStore {
     final file = await _file();
     if (!await file.exists()) return null;
     final data = jsonDecode(await file.readAsString());
-    if (data is! Map<String, dynamic>)
+    if (data is! Map<String, dynamic>) {
       throw const FormatException('Invalid settings');
+    }
     return data;
   }
 

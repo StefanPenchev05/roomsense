@@ -40,11 +40,12 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
     } catch (_) {
       message = 'Connection test unavailable';
     }
-    if (mounted)
+    if (mounted) {
       setState(() {
         testing = false;
         result = message;
       });
+    }
   }
 
   @override
@@ -331,14 +332,16 @@ class _AboutSettingsState extends State<AboutSettings> {
       if (await launchUrl(
         Uri.parse(repository),
         mode: LaunchMode.externalApplication,
-      ))
+      )) {
         return;
+      }
     } catch (_) {}
-    if (mounted)
+    if (mounted) {
       feedback(
         context,
         'Couldn’t open the browser. Copy the project link instead.',
       );
+    }
   }
 
   @override

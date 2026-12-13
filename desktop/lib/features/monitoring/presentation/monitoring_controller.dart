@@ -16,6 +16,7 @@ class MonitoringController extends ChangeNotifier {
     backgroundInterval = value;
     if (!_active) feed.setInterval(value);
   }
+
   bool _active = false;
   bool paused = false;
   bool _step = false;
@@ -40,7 +41,9 @@ class MonitoringController extends ChangeNotifier {
     if (_active == value) return;
     _active = value;
     feed.setInterval(value ? interval : backgroundInterval);
-    if (value && feed.automatic && (feed.reconnect || feed.snapshot?.online == true) &&
+    if (value &&
+        feed.automatic &&
+        (feed.reconnect || feed.snapshot?.online == true) &&
         !paused &&
         !feed.loading &&
         !feed.failed &&

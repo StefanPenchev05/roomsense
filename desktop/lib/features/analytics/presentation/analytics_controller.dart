@@ -35,11 +35,13 @@ class AnalyticsController extends ChangeNotifier {
   Resolution get resolution => _resolution;
   DisplayFormat _display = const DisplayFormat(Preferences());
   void useDisplay(DisplayFormat value) {
-    if (_display.preferences.get(Pref.zone) != value.preferences.get(Pref.zone)) {
+    if (_display.preferences.get(Pref.zone) !=
+        value.preferences.get(Pref.zone)) {
       _report = null;
     }
     _display = value;
   }
+
   int get cachedPlots => _report?.cachedPlots ?? 0;
   void clearPlots() => _report?.clearPlots();
   HistoryReport? _report;
@@ -48,7 +50,8 @@ class AnalyticsController extends ChangeNotifier {
     if (snapshot == null) return null;
     return _report ??= HistoryReport(
       snapshot,
-      metric: metric,display:_display,
+      metric: metric,
+      display: _display,
       range: range,
       roomIds: roomIds,
     );

@@ -8,9 +8,18 @@ import 'package:file_selector/file_selector.dart';
 import '../application/history_csv.dart';
 import '../application/history_report.dart';
 
-Future<String?> saveHistoryCsv(HistoryReport report, DisplayFormat display) async {
-  final date = display.local(report.times.last).toIso8601String().split('T').first;
-  final suffix = display.preferences.get(Pref.exportName)=='dated' ? '-$date' : '';
+Future<String?> saveHistoryCsv(
+  HistoryReport report,
+  DisplayFormat display,
+) async {
+  final date = display
+      .local(report.times.last)
+      .toIso8601String()
+      .split('T')
+      .first;
+  final suffix = display.preferences.get(Pref.exportName) == 'dated'
+      ? '-$date'
+      : '';
   final location = await getSaveLocation(
     suggestedName: 'roomsense-${report.metric.name}$suffix.csv',
     acceptedTypeGroups: const [
@@ -19,9 +28,12 @@ Future<String?> saveHistoryCsv(HistoryReport report, DisplayFormat display) asyn
   );
   if (location == null) return null;
   final path = location.path;
-  await Isolate.run(() => writeHistoryCsv(report, File(path),display));
+  await Isolate.run(() => writeHistoryCsv(report, File(path), display));
   return path;
 }
 
-Future<void> writeHistoryCsv(HistoryReport report, File file,[DisplayFormat display = const DisplayFormat(Preferences())]) =>
-    file.writeAsString(historyCsv(report,display).join(), flush: true);
+Future<void> writeHistoryCsv(
+  HistoryReport report,
+  File file, [
+  DisplayFormat display = const DisplayFormat(Preferences()),
+]) => file.writeAsString(historyCsv(report, display).join(), flush: true);

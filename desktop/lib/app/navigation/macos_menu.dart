@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -30,7 +31,7 @@ class MacOSMenu extends StatelessWidget {
             PlatformMenuItemGroup(
               members: [
                 PlatformMenuItem(
-                  label: 'Settings…',
+                  label: context.tr('Settings…'),
                   shortcut: const SingleActivator(
                     LogicalKeyboardKey.comma,
                     meta: true,
@@ -51,15 +52,15 @@ class MacOSMenu extends StatelessWidget {
           ],
         ),
         PlatformMenu(
-          label: 'Edit',
+          label: context.tr('Edit'),
           menus: [
             _edit(
-              'Undo',
+              context.tr('Undo'),
               LogicalKeyboardKey.keyZ,
               const UndoTextIntent(keyboard),
             ),
             _edit(
-              'Redo',
+              context.tr('Redo'),
               LogicalKeyboardKey.keyZ,
               const RedoTextIntent(keyboard),
               shift: true,
@@ -67,22 +68,22 @@ class MacOSMenu extends StatelessWidget {
             PlatformMenuItemGroup(
               members: [
                 _edit(
-                  'Cut',
+                  context.tr('Cut'),
                   LogicalKeyboardKey.keyX,
                   const CopySelectionTextIntent.cut(keyboard),
                 ),
                 _edit(
-                  'Copy',
+                  context.tr('Copy'),
                   LogicalKeyboardKey.keyC,
                   CopySelectionTextIntent.copy,
                 ),
                 _edit(
-                  'Paste',
+                  context.tr('Paste'),
                   LogicalKeyboardKey.keyV,
                   const PasteTextIntent(keyboard),
                 ),
                 _edit(
-                  'Select All',
+                  context.tr('Select All'),
                   LogicalKeyboardKey.keyA,
                   const SelectAllTextIntent(keyboard),
                 ),
@@ -91,10 +92,10 @@ class MacOSMenu extends StatelessWidget {
           ],
         ),
         PlatformMenu(
-          label: 'View',
+          label: context.tr('View'),
           menus: [
             PlatformMenuItem(
-              label: 'Search Sections…',
+              label: context.tr('Search Sections…'),
               shortcut: const SingleActivator(
                 LogicalKeyboardKey.keyK,
                 meta: true,
@@ -105,7 +106,7 @@ class MacOSMenu extends StatelessWidget {
               members: [
                 for (final section in Section.values)
                   PlatformMenuItem(
-                    label: section.label,
+                    label: context.tr(section.label),
                     onSelected: () => onSelect(section),
                   ),
               ],
@@ -113,8 +114,8 @@ class MacOSMenu extends StatelessWidget {
             const PlatformProvidedMenuItem(type: .toggleFullScreen),
           ],
         ),
-        const PlatformMenu(
-          label: 'Window',
+        PlatformMenu(
+          label: context.tr('Window'),
           menus: [
             PlatformProvidedMenuItem(type: .minimizeWindow),
             PlatformProvidedMenuItem(type: .zoomWindow),

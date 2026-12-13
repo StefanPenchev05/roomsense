@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,10 +20,13 @@ class ProfileSummary extends StatelessWidget {
       builder: (context, snapshot) {
         final user = snapshot.data;
         final alias = context.prefs.get(Pref.name);
-        final name = alias.isNotEmpty && user!=null ? alias :
-            user?.name ??
-            (snapshot.hasError ? 'Profile unavailable' : 'Loading profile…');
-        final role = user?.role ?? '';
+        final name = alias.isNotEmpty && user != null
+            ? alias
+            : user?.name ??
+                  (snapshot.hasError
+                      ? context.tr('Profile unavailable')
+                      : context.tr('Loading profile…'));
+        final role = context.tr(user?.role ?? '');
         final initials = user == null ? '…' : _initials(name);
         return Row(
           children: [

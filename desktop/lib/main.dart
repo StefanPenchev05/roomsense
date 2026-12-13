@@ -15,5 +15,5 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Inter'], license);
   });
   final settings = await SettingsController.restore(LocalPreferences());
-  runApp(RoomSenseApp.simulated(settings:settings));
+  runApp(RoomSenseApp.simulated(settings: settings));
 }

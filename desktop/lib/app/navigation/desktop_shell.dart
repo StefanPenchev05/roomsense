@@ -1,8 +1,10 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/settings/presentation/settings_services.dart';
-import 'package:roomsense/features/monitoring/application/monitoring_report.dart' show Window;
+import 'package:roomsense/features/monitoring/application/monitoring_report.dart'
+    show Window;
 import 'package:roomsense/features/analytics/domain/history_range.dart';
 import 'package:roomsense/features/analytics/infrastructure/save_history_csv.dart';
 import 'package:roomsense/features/analytics/presentation/analytics_controller.dart';
@@ -56,30 +58,58 @@ class _DesktopShellState extends State<DesktopShell> {
     final previous = _previous;
     if (prefs == previous) return;
     _previous = prefs;
-    bool changed<T extends Object>(Setting<T> key) => previous?.get(key) != prefs.get(key);
-    _overview.feed.configure(auto:prefs.get(Pref.automatic),retry:prefs.get(Pref.reconnect),
-      limit:Duration(seconds:prefs.get(Pref.timeout)));
-    if (changed(Pref.refresh)) _monitoring.setBackgroundInterval(Duration(seconds:prefs.get(Pref.refresh)));
-    if (changed(Pref.liveRefresh)) _monitoring.setInterval(Duration(seconds:prefs.get(Pref.liveRefresh)));
-    if (changed(Pref.livePeriod)) _monitoring.selectWindow(Window.values.firstWhere((w)=>w.minutes==prefs.get(Pref.livePeriod)));
-    if (changed(Pref.overviewPeriod)) _overview.selectPeriod(Period.values.byName(prefs.get(Pref.overviewPeriod)));
-    if (changed(Pref.historyPeriod)) _analytics.select(range:HistoryRange.rolling(Period.values.byName(prefs.get(Pref.historyPeriod))));
+    bool changed<T extends Object>(Setting<T> key) =>
+        previous?.get(key) != prefs.get(key);
+    _overview.feed.configure(
+      auto: prefs.get(Pref.automatic),
+      retry: prefs.get(Pref.reconnect),
+      limit: Duration(seconds: prefs.get(Pref.timeout)),
+    );
+    if (changed(Pref.refresh)) {
+      _monitoring.setBackgroundInterval(
+        Duration(seconds: prefs.get(Pref.refresh)),
+      );
+    }
+    if (changed(Pref.liveRefresh)) {
+      _monitoring.setInterval(Duration(seconds: prefs.get(Pref.liveRefresh)));
+    }
+    if (changed(Pref.livePeriod)) {
+      _monitoring.selectWindow(
+        Window.values.firstWhere(
+          (w) => w.minutes == prefs.get(Pref.livePeriod),
+        ),
+      );
+    }
+    if (changed(Pref.overviewPeriod)) {
+      _overview.selectPeriod(
+        Period.values.byName(prefs.get(Pref.overviewPeriod)),
+      );
+    }
+    if (changed(Pref.historyPeriod)) {
+      _analytics.select(
+        range: HistoryRange.rolling(
+          Period.values.byName(prefs.get(Pref.historyPeriod)),
+        ),
+      );
+    }
     if (changed(Pref.metric)) {
       final metric = Metric.values.byName(prefs.get(Pref.metric));
       _overview.selectMetric(metric);
-      _analytics.select(metric:metric);
+      _analytics.select(metric: metric);
     }
     if (changed(Pref.room)) {
       final id = prefs.get(Pref.room);
-      final ids = <String>{if(id.isNotEmpty) id};
+      final ids = <String>{if (id.isNotEmpty) id};
       _overview.selectRoomId(id.isEmpty ? null : id);
       _monitoring.selectRooms(ids);
-      _analytics.select(rooms:ids);
+      _analytics.select(rooms: ids);
     }
     if (previous == null) _overview.start();
     if (changed(Pref.liveMetric)) {
       final metric = prefs.get(Pref.liveMetric);
-      _monitoring.selectMetrics({if(metric!='all') Metric.values.byName(metric)});
+      _monitoring.selectMetrics({
+        if (metric != 'all') Metric.values.byName(metric),
+      });
     }
   }
 
@@ -89,7 +119,7 @@ class _DesktopShellState extends State<DesktopShell> {
     _analytics = AnalyticsController(
       _overview.feed,
       refresh: _manualRefresh,
-      save: (report) => saveHistoryCsv(report,_display),
+      save: (report) => saveHistoryCsv(report, _display),
     );
     _monitoring = MonitoringController(
       _overview.feed,
@@ -245,21 +275,30 @@ class _DesktopShellState extends State<DesktopShell> {
                             child: AnalyticsScope(
                               notifier: _analytics,
                               child: SettingsServices(
-                                feed:_overview.feed,
-                                cachedPlots:()=>_analytics.cachedPlots,
-                                clearCache:_analytics.clearPlots,
-                                resetSimulation:source is SimulatedTelemetryRepository ? () {
-                                  setState(source.reset);
-                                  _overview.refresh(reset:true);
-                                } : null,
-                                testConnection:source is SimulatedTelemetryRepository ? source.testConnection : (_,_) async=>'Connection test unavailable',
-                              child: AnimatedSwitcher(
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                child: _current.page,
-                              )),
+                                feed: _overview.feed,
+                                cachedPlots: () => _analytics.cachedPlots,
+                                clearCache: _analytics.clearPlots,
+                                resetSimulation:
+                                    source is SimulatedTelemetryRepository
+                                    ? () {
+                                        setState(source.reset);
+                                        _overview.refresh(reset: true);
+                                      }
+                                    : null,
+                                testConnection:
+                                    source is SimulatedTelemetryRepository
+                                    ? source.testConnection
+                                    : (_, _) async => context.tr(
+                                        'Connection test unavailable',
+                                      ),
+                                child: AnimatedSwitcher(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  child: _current.page,
+                                ),
+                              ),
                             ),
                           ),
                         ),

@@ -13,10 +13,13 @@ class HistoryRange {
   final Period? period;
   final (DateTime, DateTime)? days;
 
-  ({DateTime start, DateTime end}) resolve(DateTime latest,[DisplayFormat display = const DisplayFormat(Preferences())]) {
+  ({DateTime start, DateTime end}) resolve(
+    DateTime latest, [
+    DisplayFormat display = const DisplayFormat(Preferences()),
+  ]) {
     if (days != null) {
       final (first, last) = days!;
-      final nextDay = display.midnight(last,offset:1);
+      final nextDay = display.midnight(last, offset: 1);
       return (
         start: display.midnight(first),
         end: nextDay.isAfter(latest)

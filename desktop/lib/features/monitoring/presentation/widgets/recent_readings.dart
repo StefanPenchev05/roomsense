@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,13 +48,18 @@ class _RecentReadingsState extends State<RecentReadings> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelTitle(
-            'Recent readings',
+            context.tr('Recent readings'),
             trailing: ChoiceButton<_Match>(
-              label: _filter?.label ?? 'All conditions',
-              hint: 'Filter recent readings',
-              all: 'All conditions',
+              label: _filter == null
+                  ? context.tr('All conditions')
+                  : context.tr(_filter!.label),
+              hint: context.tr('Filter recent readings'),
+              all: context.tr('All conditions'),
               selected: _filter,
-              choices: {for (final match in _Match.values) match: match.label},
+              choices: {
+                for (final match in _Match.values)
+                  match: context.tr(match.label),
+              },
               icon: LucideIcons.listFilter,
               onSelect: (filter) => setState(() {
                 _filter = filter;
@@ -67,7 +73,7 @@ class _RecentReadingsState extends State<RecentReadings> {
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Center(
                 child: Text(
-                  'No matching readings in this period',
+                  context.tr('No matching readings in this period'),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -82,7 +88,7 @@ class _RecentReadingsState extends State<RecentReadings> {
                   final trace = reading?.trace;
                   final metric = trace?.metric;
                   final time = reading == null
-                      ? 'Time'
+                      ? context.tr('Time')
                       : context.display.clock(reading.time, seconds: true);
                   final device = trace?.sensor?.device.id ?? '—';
                   final sensor = trace?.sensorId ?? '—';
@@ -90,10 +96,10 @@ class _RecentReadingsState extends State<RecentReadings> {
                       ? theme.textTheme.bodySmall
                       : theme.textTheme.bodyMedium?.copyWith(fontSize: 13);
                   final badge = reading == null
-                      ? Text('Condition', style: style)
+                      ? Text(context.tr('Condition'), style: style)
                       : reading.condition == Condition.unknown
                       ? Text(
-                          reading.quality.label,
+                          context.tr(reading.quality.label),
                           style: theme.textTheme.bodySmall,
                         )
                       : StatusBadge(reading.condition);
@@ -114,19 +120,22 @@ class _RecentReadingsState extends State<RecentReadings> {
                             children: [
                               cell(Text(time, style: style), 13),
                               cell(
-                                Text(trace?.room.name ?? 'Room', style: style),
+                                Text(
+                                  trace?.room.name ?? context.tr('Room'),
+                                  style: style,
+                                ),
                                 17,
                               ),
                               cell(
                                 Text(
-                                  trace == null ? 'Device' : device,
+                                  trace == null ? context.tr('Device') : device,
                                   style: style,
                                 ),
                                 11,
                               ),
                               cell(
                                 Text(
-                                  trace == null ? 'Sensor' : sensor,
+                                  trace == null ? context.tr('Sensor') : sensor,
                                   style: style,
                                 ),
                                 12,
@@ -144,7 +153,9 @@ class _RecentReadingsState extends State<RecentReadings> {
                                     ],
                                     Flexible(
                                       child: Text(
-                                        metric?.label ?? 'Measurement',
+                                        metric == null
+                                            ? context.tr('Measurement')
+                                            : context.tr(metric.label),
                                         style: style,
                                       ),
                                     ),
@@ -155,8 +166,8 @@ class _RecentReadingsState extends State<RecentReadings> {
                               cell(
                                 Text(
                                   reading == null
-                                      ? 'Value'
-                                      : readingValue(context,reading),
+                                      ? context.tr('Value')
+                                      : readingValue(context, reading),
                                   style: reading == null
                                       ? style
                                       : theme.textTheme.titleSmall,
@@ -185,11 +196,11 @@ class _RecentReadingsState extends State<RecentReadings> {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
-                                    '${trace!.room.name} · ${metric!.label}',
+                                    '${trace!.room.name} · ${context.tr(metric!.label)}',
                                     style: theme.textTheme.titleSmall,
                                   ),
                                   Text(
-                                    readingValue(context,reading!),
+                                    readingValue(context, reading!),
                                     style: theme.textTheme.titleSmall,
                                   ),
                                   badge,
@@ -231,12 +242,12 @@ class _RecentReadingsState extends State<RecentReadings> {
                   if (rows.length > _limit)
                     TextButton(
                       onPressed: () => setState(() => _limit += 12),
-                      child: const Text('Show more'),
+                      child: Text(context.tr('Show more')),
                     ),
                   if (_limit > 12)
                     TextButton(
                       onPressed: () => setState(() => _limit = 12),
-                      child: const Text('Show fewer'),
+                      child: Text(context.tr('Show fewer')),
                     ),
                 ],
               ),

@@ -1,4 +1,6 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -21,8 +23,9 @@ class TrendPanel extends StatelessWidget {
   final Trend trend;
   final VoidCallback onAnalytics;
 
-  String _changeTime(BuildContext context, DateTime time) => trend.period == Period.week
-      ? '${context.display.date(time,short:true)} ${context.display.clock(time)}'
+  String _changeTime(BuildContext context, DateTime time) =>
+      trend.period == Period.week
+      ? '${context.display.date(time, short: true)} ${context.display.clock(time)}'
       : context.display.clock(time);
 
   @override
@@ -42,7 +45,7 @@ class TrendPanel extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               PopupMenuButton<Metric>(
-                tooltip: 'Change measurement',
+                tooltip: context.tr('Change measurement'),
                 initialValue: metric,
                 onSelected: controller.selectMetric,
                 itemBuilder: (_) => [
@@ -53,7 +56,7 @@ class TrendPanel extends StatelessWidget {
                         children: [
                           Icon(item.icon, size: 17, color: item.color),
                           const SizedBox(width: 8),
-                          Text(item.label),
+                          Text(context.tr(item.label)),
                         ],
                       ),
                     ),
@@ -65,7 +68,9 @@ class TrendPanel extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          '${metric.label} trend',
+                          context.tr('{0} trend', {
+                            '0': context.tr(metric.label),
+                          }),
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontSize: 17,
                             letterSpacing: -.45,
@@ -113,7 +118,7 @@ class TrendPanel extends StatelessWidget {
                                 ),
                                 width: 43,
                                 child: Text(
-                                  period.label,
+                                  context.tr(period.label),
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: period == trend.period
                                         ? theme.colorScheme.primary
@@ -138,7 +143,7 @@ class TrendPanel extends StatelessWidget {
               children: [
                 for (final (label, value) in [
                   ('Min', trend.minimum),
-                  ('Avg', trend.average),
+                  (context.tr('Avg'), trend.average),
                   ('Max', trend.maximum),
                 ])
                   Text.rich(
@@ -147,7 +152,7 @@ class TrendPanel extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                       children: [
                         TextSpan(
-                          text: context.display.format(metric,value),
+                          text: context.display.format(metric, value),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurface,
                           ),
@@ -165,8 +170,10 @@ class TrendPanel extends StatelessWidget {
               child: Center(
                 child: Text(
                   trend.availability == Availability.unsupported
-                      ? 'No ${metric.label.toLowerCase()} sensor installed'
-                      : 'No readings in this period',
+                      ? context.tr('No {0} sensor installed', {
+                          '0': context.tr(metric.label).toLowerCase(),
+                        })
+                      : context.tr('No readings in this period'),
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -179,8 +186,8 @@ class TrendPanel extends StatelessWidget {
               change == null
                   ? Text(
                       trend.hasData
-                          ? 'No significant changes'
-                          : 'No trend available',
+                          ? context.tr('No significant changes')
+                          : context.tr('No trend available'),
                       style: theme.textTheme.bodySmall,
                     )
                   : Row(
@@ -190,13 +197,24 @@ class TrendPanel extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${change.delta > 0 ? '+' : ''}${context.display.format(metric,change.delta,difference:true)} in 30 min · ${_changeTime(context,trend.points[change.index].time)}',
+                            context.tr('{0}{1} in 30 min · {2}', {
+                              '0': change.delta > 0 ? '+' : '',
+                              '1': context.display.format(
+                                metric,
+                                change.delta,
+                                difference: true,
+                              ),
+                              '2': _changeTime(
+                                context,
+                                trend.points[change.index].time,
+                              ),
+                            }),
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
                       ],
                     ),
-              LinkButton('Analytics', onAnalytics),
+              LinkButton(context.tr('Analytics'), onAnalytics),
             ],
           ),
         ],
@@ -245,8 +263,11 @@ class _InteractivePlotState extends State<_InteractivePlot> {
     final point = index == null ? null : trend.points[index];
     final value = point?.value;
     final description = point == null
-        ? '${trend.metric.label}, ${trend.period.label}. Use arrow keys to inspect readings.'
-        : '${context.display.timestamp(point.time)} · ${value == null ? 'No data' : context.display.format(trend.metric,value)}';
+        ? context.tr('{0}, {1}. Use arrow keys to inspect readings.', {
+            '0': context.tr(trend.metric.label),
+            '1': context.tr(trend.period.label),
+          })
+        : '${context.display.timestamp(point.time)} · ${value == null ? context.tr('No data') : context.display.format(trend.metric, value)}';
     return LayoutBuilder(
       builder: (context, bounds) {
         final plot = Rect.fromLTRB(
@@ -295,7 +316,13 @@ class _InteractivePlotState extends State<_InteractivePlot> {
                     fit: StackFit.expand,
                     children: [
                       CustomPaint(
-                        painter: _PlotPainter(trend, theme, plot, index,context.display),
+                        painter: _PlotPainter(
+                          trend,
+                          theme,
+                          plot,
+                          index,
+                          context.display,
+                        ),
                       ),
                       if (index != null)
                         Positioned(
@@ -339,7 +366,7 @@ class _InteractivePlotState extends State<_InteractivePlot> {
 }
 
 class _PlotPainter extends CustomPainter {
-  _PlotPainter(this.trend, this.theme, this.plot, this.cursor,this.display);
+  _PlotPainter(this.trend, this.theme, this.plot, this.cursor, this.display);
   final DisplayFormat display;
   final Trend trend;
   final ThemeData theme;
@@ -380,18 +407,23 @@ class _PlotPainter extends CustomPainter {
         canvas.drawLine(Offset(x, y), Offset(x + 3, y), grid);
       }
       label(
-        display.format(metric,
+        display
+            .format(
+              metric,
               low + interval * i,
               units: metric == Metric.humidity || metric == Metric.temperature,
             )
             .replaceAll('.0°C', '°')
-            .replaceAll('°C','°').replaceAll('°F','°'),
+            .replaceAll('°C', '°')
+            .replaceAll('°F', '°'),
         plot.left - 8,
         y,
         1,
       );
     }
-    final ticks = !display.use24 && trend.period != Period.week ? (plot.width/88).floor().clamp(1,6) : plot.width < 300
+    final ticks = !display.use24 && trend.period != Period.week
+        ? (plot.width / 88).floor().clamp(1, 6)
+        : plot.width < 300
         ? 2
         : plot.width < 440
         ? 4
@@ -403,7 +435,9 @@ class _PlotPainter extends CustomPainter {
           trend.points[((trend.points.length - 1) * i / ticks).round()];
       final time = sample.time;
       label(
-        trend.period == Period.week ? display.date(time,short:true) : display.clock(time),
+        trend.period == Period.week
+            ? display.date(time, short: true)
+            : display.clock(time),
         plot.left + i * plot.width / ticks,
         plot.bottom + 18,
         i == 0
@@ -418,7 +452,8 @@ class _PlotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlotPainter old) =>
-      old.display != display || old.trend != trend ||
+      old.display != display ||
+      old.trend != trend ||
       old.cursor != cursor ||
       old.plot != plot ||
       old.theme != theme;

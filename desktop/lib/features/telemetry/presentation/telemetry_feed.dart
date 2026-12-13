@@ -23,7 +23,11 @@ class TelemetryFeed extends ChangeNotifier {
   DateTime? lastSync;
   bool timedOut = false;
 
-  void configure({required bool auto,required bool retry,required Duration limit}) {
+  void configure({
+    required bool auto,
+    required bool retry,
+    required Duration limit,
+  }) {
     reconnect = retry;
     timeout = limit;
     if (automatic == auto) return;
@@ -31,6 +35,7 @@ class TelemetryFeed extends ChangeNotifier {
     _timer?.cancel();
     _timer = automatic && _started ? _poll() : null;
   }
+
   int _generation = 0;
   bool loading = false;
   bool failed = false;
@@ -45,7 +50,9 @@ class TelemetryFeed extends ChangeNotifier {
   }
 
   Timer _poll() => Timer.periodic(_interval, (_) {
-    if (!loading && (reconnect || !failed && snapshot?.online == true)) refresh();
+    if (!loading && (reconnect || !failed && snapshot?.online == true)) {
+      refresh();
+    }
   });
 
   void setInterval(Duration value) {
@@ -75,7 +82,9 @@ class TelemetryFeed extends ChangeNotifier {
     try {
       final limit = timeout;
       final requestData = _repository.fetch();
-      final result = await (limit == null ? requestData : requestData.timeout(limit));
+      final result = await (limit == null
+          ? requestData
+          : requestData.timeout(limit));
       if (request == _generation) {
         snapshot = result;
         if (result.online) {

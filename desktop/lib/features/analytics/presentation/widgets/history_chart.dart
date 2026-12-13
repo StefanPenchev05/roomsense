@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,7 +55,7 @@ class _HistoryChartState extends State<HistoryChart> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${metric.label} trends',
+                    context.tr('{0} trends', {'0': context.tr(metric.label)}),
                     style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
                   ),
                   const SizedBox(height: 4),
@@ -65,11 +66,13 @@ class _HistoryChartState extends State<HistoryChart> {
                 ],
               ),
               ChoiceButton<Resolution>(
-                label: selected.label,
-                hint: 'Chart interval',
+                label: context.tr(selected.label),
+                hint: context.tr('Chart interval'),
                 icon: LucideIcons.chartSpline,
                 selected: selected,
-                choices: {for (final item in available) item: item.label},
+                choices: {
+                  for (final item in available) item: context.tr(item.label),
+                },
                 onSelect: (item) => widget.model.setResolution(item!),
               ),
             ],
@@ -137,18 +140,25 @@ class _HistoryChartState extends State<HistoryChart> {
               ],
             ),
           ] else
-            const Padding(
-              padding: EdgeInsets.all(26),
-              child: Center(child: Text('No readings for this period')),
+            Padding(
+              padding: const EdgeInsets.all(26),
+              child: Center(
+                child: Text(context.tr('No readings for this period')),
+              ),
             ),
           if (report.unsupported.isNotEmpty || report.missing > 0) ...[
             const SizedBox(height: 10),
             Text(
               [
                 if (report.missing > 0)
-                  '${report.missing} missing readings excluded from statistics',
+                  context.tr('{0} missing readings excluded from statistics', {
+                    '0': report.missing,
+                  }),
                 if (report.unsupported.isNotEmpty)
-                  'No ${metric.label.toLowerCase()} sensor in ${report.unsupported.map((r) => r.name).join(', ')}',
+                  context.tr('No {0} sensor in {1}', {
+                    '0': context.tr(metric.label).toLowerCase(),
+                    '1': report.unsupported.map((r) => r.name).join(', '),
+                  }),
               ].join('  ·  '),
               style: theme.textTheme.bodySmall,
             ),
@@ -168,14 +178,19 @@ class _Summary extends StatelessWidget {
     final metric = report.metric;
     final theme = Theme.of(context);
     final values = [
-      ('Average', context.display.format(metric,stats.avg)),
-      ('Minimum', context.display.format(metric,stats.min)),
-      ('Maximum', context.display.format(metric,stats.max)),
+      (context.tr('Average'), context.display.format(metric, stats.avg)),
+      ('Minimum', context.display.format(metric, stats.min)),
+      ('Maximum', context.display.format(metric, stats.max)),
       (
-        'Std. deviation',
-        context.display.format(metric,stats.deviation,difference:true,fallback:2),
+        context.tr('Std. deviation'),
+        context.display.format(
+          metric,
+          stats.deviation,
+          difference: true,
+          fallback: 2,
+        ),
       ),
-      ('In range', '${stats.healthyPercent.toStringAsFixed(1)}%'),
+      (context.tr('In range'), '${stats.healthyPercent.toStringAsFixed(1)}%'),
     ];
     return LayoutBuilder(
       builder: (context, bounds) {

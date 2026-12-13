@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,17 +69,30 @@ class _MetricTile extends StatelessWidget {
     final delta = trend.delta;
     final change = delta == null
         ? null
-        : double.parse(context.display.format(metric,delta,units:false,difference:true,numeric:true));
+        : double.parse(
+            context.display.format(
+              metric,
+              delta,
+              units: false,
+              difference: true,
+              numeric: true,
+            ),
+          );
     final condition = value == null
         ? Condition.unknown
         : metric.evaluate(value);
     final hint = !single && value != null
-        ? 'Average across ${trend.contributors} reporting rooms'
+        ? context.tr('Average across {0} reporting rooms', {
+            '0': trend.contributors,
+          })
         : value == null
-        ? trend.availability.name
-        : condition.label;
+        ? context.tr(trend.availability.name)
+        : context.tr(condition.label);
     return Tooltip(
-      message: '$hint · Show ${metric.label.toLowerCase()} trend',
+      message: context.tr('{0} · Show {1} trend', {
+        '0': hint,
+        '1': context.tr(metric.label).toLowerCase(),
+      }),
       child: Panel(
         selected: selected,
         onTap: onSelect,
@@ -101,7 +115,7 @@ class _MetricTile extends StatelessWidget {
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    metric.label,
+                    context.tr(metric.label),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontSize: 13.5,
@@ -124,7 +138,11 @@ class _MetricTile extends StatelessWidget {
                         TextSpan(
                           text: value == null
                               ? '—'
-                              : context.display.format(metric,value, units: false),
+                              : context.display.format(
+                                  metric,
+                                  value,
+                                  units: false,
+                                ),
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontSize: 28,
                             height: 1.18,
@@ -158,11 +176,11 @@ class _MetricTile extends StatelessWidget {
             const SizedBox(height: 6),
             if (change == null)
               Text(switch (trend.availability) {
-                Availability.current => 'No comparison',
-                Availability.failed => 'Sensor failure',
-                Availability.outdated => 'Outdated',
-                Availability.unavailable => 'Unavailable',
-                Availability.unsupported => 'Unsupported',
+                Availability.current => context.tr('No comparison'),
+                Availability.failed => context.tr('Sensor failure'),
+                Availability.outdated => context.tr('Outdated'),
+                Availability.unavailable => context.tr('Unavailable'),
+                Availability.unsupported => context.tr('Unsupported'),
               }, style: theme.textTheme.bodySmall)
             else
               Wrap(
@@ -179,12 +197,19 @@ class _MetricTile extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   Text(
-                    context.display.format(metric,delta!.abs(),difference:true),
+                    context.display.format(
+                      metric,
+                      delta!.abs(),
+                      difference: true,
+                    ),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  Text('vs 6h ago', style: theme.textTheme.bodySmall),
+                  Text(
+                    context.tr('vs 6h ago'),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
           ],

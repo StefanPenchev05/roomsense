@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,7 +89,7 @@ class ChoiceButton<T extends Object> extends StatelessWidget {
             onPressed: () {},
             leadingIcon: const SizedBox(width: 18),
             child: Text(
-              'Done',
+              context.tr('Done'),
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.primary,
               ),

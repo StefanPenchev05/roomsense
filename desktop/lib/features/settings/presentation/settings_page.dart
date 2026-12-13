@@ -186,7 +186,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   builder: (context, bounds) {
                     final scale =
                         MediaQuery.textScalerOf(context).scale(14) / 14;
-                    if (bounds.maxWidth < 760 * scale)
+                    if (bounds.maxWidth < 760 * scale) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -208,6 +208,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           pane,
                         ],
                       );
+                    }
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

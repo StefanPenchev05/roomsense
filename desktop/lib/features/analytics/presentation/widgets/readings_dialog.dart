@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,13 +77,15 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${metric.label} readings',
+                      context.tr('{0} readings', {
+                        '0': context.tr(metric.label),
+                      }),
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    tooltip: 'Close readings',
+                    tooltip: context.tr('Close readings'),
                     icon: const Icon(LucideIcons.x),
                   ),
                 ],
@@ -96,24 +99,29 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                 children: [
                   Text(
                     widget.bucket == null
-                        ? widget.room?.name ?? 'Selected rooms'
-                        : '${widget.room!.name} · Interval ending ${context.display.timestamp(widget.bucket!.time)}',
+                        ? widget.room?.name ?? context.tr('Selected rooms')
+                        : context.tr('{0} · Interval ending {1}', {
+                            '0': widget.room!.name,
+                            '1': context.display.timestamp(widget.bucket!.time),
+                          }),
                     style: theme.textTheme.titleSmall,
                   ),
                   ChoiceButton<Condition>(
                     label: filter == Condition.unknown
-                        ? 'Missing'
-                        : filter?.label ?? 'All conditions',
-                    hint: 'Filter by condition',
+                        ? context.tr('Missing')
+                        : filter == null
+                        ? context.tr('All conditions')
+                        : context.tr(filter!.label),
+                    hint: context.tr('Filter by condition'),
                     icon: LucideIcons.listFilter,
                     choices: {
                       for (final item in Condition.values)
                         item: item == Condition.unknown
-                            ? 'Missing'
-                            : item.label,
+                            ? context.tr('Missing')
+                            : context.tr(item.label),
                     },
                     selected: filter,
-                    all: 'All conditions',
+                    all: context.tr('All conditions'),
                     onSelect: (value) => setState(() {
                       filter = value;
                       page = 0;
@@ -133,10 +141,10 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (rows.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
+                        Padding(
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            'No matching readings',
+                            context.tr('No matching readings'),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -184,8 +192,11 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                                   width: 90,
                                   child: Text(
                                     reading.value == null
-                                        ? 'Missing'
-                                        : context.display.format(metric,reading.value!),
+                                        ? context.tr('Missing')
+                                        : context.display.format(
+                                            metric,
+                                            reading.value!,
+                                          ),
                                     style: theme.textTheme.titleSmall,
                                   ),
                                 ),
@@ -213,35 +224,39 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                 children: [
                   Text(
                     rows.isEmpty
-                        ? '0 readings'
-                        : '${number(start + 1)}–${number(end)} of ${number(rows.length)}',
+                        ? context.tr('0 readings')
+                        : context.tr('{0}–{1} of {2}', {
+                            '0': number(start + 1),
+                            '1': number(end),
+                            '2': number(rows.length),
+                          }),
                     style: theme.textTheme.bodySmall,
                   ),
                   Wrap(
                     children: [
                       IconButton(
-                        tooltip: 'Newest readings',
+                        tooltip: context.tr('Newest readings'),
                         onPressed: page == 0
                             ? null
                             : () => setState(() => page = 0),
                         icon: const Icon(LucideIcons.chevronsLeft),
                       ),
                       IconButton(
-                        tooltip: 'Newer readings',
+                        tooltip: context.tr('Newer readings'),
                         onPressed: page == 0
                             ? null
                             : () => setState(() => page--),
                         icon: const Icon(LucideIcons.chevronLeft),
                       ),
                       IconButton(
-                        tooltip: 'Older readings',
+                        tooltip: context.tr('Older readings'),
                         onPressed: end == rows.length
                             ? null
                             : () => setState(() => page++),
                         icon: const Icon(LucideIcons.chevronRight),
                       ),
                       IconButton(
-                        tooltip: 'Oldest readings',
+                        tooltip: context.tr('Oldest readings'),
                         onPressed: end == rows.length
                             ? null
                             : () => setState(

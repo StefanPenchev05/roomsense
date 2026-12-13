@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,18 +33,20 @@ class LiveHeader extends StatelessWidget {
         ? Condition.unknown
         : Condition.healthy;
     final label = paused
-        ? 'Paused'
+        ? context.tr('Paused')
         : feed.failed
-        ? 'Error'
+        ? context.tr('Error')
         : data == null
-        ? 'Syncing'
+        ? context.tr('Syncing')
         : offline
-        ? 'Interrupted'
+        ? context.tr('Interrupted')
         : data.groups.isEmpty
-        ? 'Idle'
+        ? context.tr('Idle')
         : !reporting
-        ? 'No signal'
-        : !feed.automatic ? 'Manual' : 'Live';
+        ? context.tr('No signal')
+        : !feed.automatic
+        ? context.tr('Manual')
+        : context.tr('Live');
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -58,7 +61,7 @@ class LiveHeader extends StatelessWidget {
             Semantics(
               header: true,
               child: Text(
-                'Live monitoring',
+                context.tr('Live monitoring'),
                 style: theme.textTheme.headlineMedium,
               ),
             ),
@@ -99,29 +102,36 @@ class LiveHeader extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 5),
                 child: Tooltip(
-                  message:
-                      'Last successful sync · ${context.display.timestamp(data.snapshot.syncedAt)}',
+                  message: context.tr('Last successful sync · {0}', {
+                    '0': context.display.timestamp(data.snapshot.syncedAt),
+                  }),
                   child: Text(
-                    '${paused ? "Frozen at" : "Updated"} ${context.display.clock(data.snapshot.syncedAt, seconds: true)}',
+                    '${paused ? context.tr('Frozen at') : context.tr('Updated')} ${context.display.clock(data.snapshot.syncedAt, seconds: true)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               ),
-            if (feed.automatic) ChoiceButton<Duration>(
-              label: 'Every ${model.interval.inSeconds}s',
-              hint: 'Refresh interval',
-              icon: LucideIcons.timer,
-              selected: model.interval,
-              onSelect: (value) => model.setInterval(value!),
-              choices: {
-                for (final seconds in [5, 10, 15, 30])
-                  Duration(seconds: seconds): 'Every $seconds seconds',
-              },
-            ),
+            if (feed.automatic)
+              ChoiceButton<Duration>(
+                label: context.tr('Every {0}s', {
+                  '0': model.interval.inSeconds,
+                }),
+                hint: context.tr('Refresh interval'),
+                icon: LucideIcons.timer,
+                selected: model.interval,
+                onSelect: (value) => model.setInterval(value!),
+                choices: {
+                  for (final seconds in [5, 10, 15, 30])
+                    Duration(seconds: seconds): context.tr(
+                      'Every {0} seconds',
+                      {'0': seconds},
+                    ),
+                },
+              ),
             IconButton.outlined(
-              tooltip: 'Refresh readings',
+              tooltip: context.tr('Refresh readings'),
               onPressed: feed.loading ? null : model.refresh,
               style: IconButton.styleFrom(
                 backgroundColor: theme.colorScheme.surface,
@@ -146,7 +156,7 @@ class LiveHeader extends StatelessWidget {
                 paused ? LucideIcons.play : LucideIcons.pause,
                 size: 15,
               ),
-              label: Text(paused ? 'Resume' : 'Pause'),
+              label: Text(paused ? context.tr('Resume') : 'Pause'),
               style: FilledButton.styleFrom(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(9),
@@ -174,7 +184,7 @@ class MonitoringFilters extends StatelessWidget {
     final supported = {
       for (final c in channels)
         if (model.sensorId == null || model.sensorId == c.sensor.sensorId)
-          c.metric: c.metric.label,
+          c.metric: context.tr(c.metric.label),
     };
     final selected = model.roomIds;
     final measurements = model.metrics;
@@ -191,61 +201,61 @@ class MonitoringFilters extends StatelessWidget {
           children: [
             ChoiceButton<String>(
               label: selected.isEmpty
-                  ? 'All rooms'
+                  ? context.tr('All rooms')
                   : selected.length == 1
                   ? rooms[selected.first]!
-                  : '${selected.length} rooms',
-              hint: 'Filter rooms',
+                  : context.tr('{0} rooms', {'0': selected.length}),
+              hint: context.tr('Filter rooms'),
               icon: LucideIcons.building2,
-              all: 'All rooms',
+              all: context.tr('All rooms'),
               choices: rooms,
               multiple: selected,
               onChange: model.selectRooms,
             ),
             ChoiceButton<String>(
-              label: model.deviceId ?? 'All devices',
-              hint: 'Filter devices',
+              label: model.deviceId ?? context.tr('All devices'),
+              hint: context.tr('Filter devices'),
               icon: LucideIcons.cpu,
-              all: 'All devices',
+              all: context.tr('All devices'),
               selected: model.deviceId,
               choices: {
                 for (final room in report.snapshot.rooms)
                   for (final d in room.devices)
                     if (report.devices.contains(d))
                       d.id:
-                          '${d.id} · ${room.name}${d.connected ? "" : " · Offline"}',
+                          '${d.id} · ${room.name}${d.connected ? "" : context.tr(' · Offline')}',
               },
               onSelect: model.selectDevice,
             ),
             ChoiceButton<String>(
-              label: model.sensorId ?? 'All sensors',
-              hint: 'Filter sensors',
+              label: model.sensorId ?? context.tr('All sensors'),
+              hint: context.tr('Filter sensors'),
               icon: LucideIcons.radio,
-              all: 'All sensors',
+              all: context.tr('All sensors'),
               selected: model.sensorId,
               choices: {
                 for (final c in channels)
                   ?c.sensor.sensorId:
-                      '${c.sensor.sensorId} · ${c.metric.label} · ${c.room.name}',
+                      '${c.sensor.sensorId} · ${context.tr(c.metric.label)} · ${c.room.name}',
               },
               onSelect: model.selectSensor,
             ),
             ChoiceButton<Metric>(
               label: measurements.isEmpty
-                  ? 'Measurements'
+                  ? context.tr('Measurements')
                   : measurements.length == 1
-                  ? measurements.first.label
-                  : '${measurements.length} metrics',
-              hint: 'Filter measurements',
+                  ? context.tr(measurements.first.label)
+                  : context.tr('{0} metrics', {'0': measurements.length}),
+              hint: context.tr('Filter measurements'),
               icon: LucideIcons.slidersHorizontal,
-              all: 'All supported measurements',
+              all: context.tr('All supported measurements'),
               choices: supported,
               multiple: measurements,
               onChange: model.selectMetrics,
             ),
             if (model.filtered)
               IconButton(
-                tooltip: 'Reset filters',
+                tooltip: context.tr('Reset filters'),
                 onPressed: model.resetFilters,
                 icon: const Icon(LucideIcons.rotateCcw, size: 16),
               ),
@@ -295,7 +305,7 @@ class _Periods extends StatelessWidget {
                         vertical: 6,
                       ),
                       child: Text(
-                        period.label,
+                        context.tr(period.label),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: model.window == period

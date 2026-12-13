@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,8 +62,12 @@ class _OverviewPageState extends State<OverviewPage> {
           listenable: controller,
           builder: (context, _) {
             final report = controller.report;
-            final hide = !context.prefs.get(Pref.showCached) && report!=null &&
-              (controller.failed || !report.snapshot.online || report.outdated);
+            final hide =
+                !context.prefs.get(Pref.showCached) &&
+                report != null &&
+                (controller.failed ||
+                    !report.snapshot.online ||
+                    report.outdated);
             return SingleChildScrollView(
               controller: _scroll,
               padding: EdgeInsets.symmetric(
@@ -93,15 +98,21 @@ class _OverviewPageState extends State<OverviewPage> {
                             MetricTiles(controller: controller),
                             const SizedBox(height: 16),
                           ],
-                          if (hide) AlertsPanel(alerts:report.alertsFor(controller.room),
-                            now:report.now,onOpen:()=>scope.open(OverviewDestination.alerts),
-                            onIncident:(alert)=>_roomDetails(alert.room))
-                          else _OverviewPanels(onRoom: _roomDetails),
+                          if (hide)
+                            AlertsPanel(
+                              alerts: report.alertsFor(controller.room),
+                              now: report.now,
+                              onOpen: () =>
+                                  scope.open(OverviewDestination.alerts),
+                              onIncident: (alert) => _roomDetails(alert.room),
+                            )
+                          else
+                            _OverviewPanels(onRoom: _roomDetails),
                           const SizedBox(height: 12),
                           Align(
                             alignment: Alignment.centerRight,
                             child: LinkButton(
-                              'Live monitoring',
+                              context.tr('Live monitoring'),
                               () => scope.open(OverviewDestination.monitoring),
                             ),
                           ),
@@ -157,15 +168,17 @@ class _OverviewPanels extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     PanelTitle(
-                      'No registered devices',
+                      context.tr('No registered devices'),
                       trailing: LinkButton(
-                        'Devices',
+                        context.tr('Devices'),
                         () => scope.open(OverviewDestination.devices),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Assign a device to a room to start collecting measurements.',
+                      context.tr(
+                        'Assign a device to a room to start collecting measurements.',
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -264,18 +277,24 @@ class _Header extends StatelessWidget {
           children: [
             Semantics(
               header: true,
-              child: Text('Overview', style: theme.textTheme.headlineMedium),
+              child: Text(
+                context.tr('Overview'),
+                style: theme.textTheme.headlineMedium,
+              ),
             ),
             if (report != null && report.devices.isNotEmpty)
               PopupMenuButton<String>(
-                tooltip: 'Filter by room',
+                tooltip: context.tr('Filter by room'),
                 borderRadius: BorderRadius.circular(9),
                 initialValue: room?.id ?? '',
                 onSelected: (id) => controller.selectRoom(
                   report.rooms.where((r) => r.id == id).firstOrNull,
                 ),
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: '', child: Text('All rooms')),
+                  PopupMenuItem(
+                    value: '',
+                    child: Text(context.tr('All rooms')),
+                  ),
                   for (final item in report.rooms)
                     PopupMenuItem(
                       value: item.id,
@@ -310,7 +329,7 @@ class _Header extends StatelessWidget {
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            room?.name ?? 'All rooms',
+                            room?.name ?? context.tr('All rooms'),
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontSize: 13,
                             ),
@@ -344,7 +363,12 @@ class _Header extends StatelessWidget {
                         : Condition.healthy.ink(context),
                   ),
                   label: Text(
-                    'Last sync ${context.display.clock(report.snapshot.syncedAt, seconds: true)}',
+                    context.tr('Last sync {0}', {
+                      '0': context.display.clock(
+                        report.snapshot.syncedAt,
+                        seconds: true,
+                      ),
+                    }),
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -353,7 +377,7 @@ class _Header extends StatelessWidget {
               ),
             const SizedBox(width: 6),
             IconButton.outlined(
-              tooltip: 'Refresh overview',
+              tooltip: context.tr('Refresh overview'),
               style: IconButton.styleFrom(
                 backgroundColor: theme.colorScheme.surface,
                 side: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -403,10 +427,10 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               failed
-                  ? 'Couldn’t load the overview'
+                  ? context.tr('Couldn’t load the overview')
                   : waiting
-                  ? 'Syncing measurements…'
-                  : 'No rooms registered',
+                  ? context.tr('Syncing measurements…')
+                  : context.tr('No rooms registered'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
@@ -417,11 +441,11 @@ class _EmptyState extends StatelessWidget {
                   onPressed: controller.loading
                       ? null
                       : OverviewScope.of(context).refresh,
-                  child: const Text('Retry'),
+                  child: Text(context.tr('Retry')),
                 )
               else
                 LinkButton(
-                  'Manage rooms',
+                  context.tr('Manage rooms'),
                   () =>
                       OverviewScope.of(context).open(OverviewDestination.rooms),
                 ),
@@ -441,12 +465,12 @@ class _SyncNotice extends StatelessWidget {
     final report = controller.report!;
     final snapshot = report.snapshot;
     final title = controller.failed
-        ? 'Refresh failed'
+        ? context.tr('Refresh failed')
         : !snapshot.piOnline
-        ? 'Raspberry Pi offline'
+        ? context.tr('Raspberry Pi offline')
         : !snapshot.backendOnline
-        ? 'Backend disconnected'
-        : 'Outdated readings';
+        ? context.tr('Backend disconnected')
+        : context.tr('Outdated readings');
     return Semantics(
       liveRegion: true,
       child: Panel(
@@ -461,7 +485,14 @@ class _SyncNotice extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                context.prefs.get(Pref.showCached) ? '$title. Showing the last snapshot from ${context.display.timestamp(snapshot.syncedAt)}.' : '$title. Outdated readings hidden.',
+                context.prefs.get(Pref.showCached)
+                    ? context.tr('{0}. Showing the last snapshot from {1}.', {
+                        '0': title,
+                        '1': context.display.timestamp(snapshot.syncedAt),
+                      })
+                    : context.tr('{0}. Outdated readings hidden.', {
+                        '0': title,
+                      }),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
@@ -469,7 +500,7 @@ class _SyncNotice extends StatelessWidget {
               onPressed: controller.loading
                   ? null
                   : OverviewScope.of(context).refresh,
-              child: const Text('Retry'),
+              child: Text(context.tr('Retry')),
             ),
           ],
         ),
