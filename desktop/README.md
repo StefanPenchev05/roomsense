@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. All nine sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on the interactive Overview dashboard. The other eight sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -23,6 +23,15 @@ Choose the command for your host operating system.
 Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Navigation and theme choices last for the current session.
 
 On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens the Settings placeholder.
+
+## Explore the dashboard
+
+- Select a measurement or use the trend menu. Choose **1h**, **6h**, **24h** or **7d**. Hover or drag across the plot, or focus it and use the arrow keys to inspect readings. Escape hides the cursor. The hollow marker identifies the largest significant 30-minute change in a continuous series.
+- **All rooms** averages only reporting rooms at each timestamp. The four cards always compare current readings with six hours ago. The room filter applies to the cards, chart, health summary and alerts. The room table stays visible for comparison.
+- Select a room or alert to inspect the room’s sensors, assigned devices, timestamps and acknowledgement status. Select **Devices online** for the device list or **Last sync** for system connectivity.
+- Use **Simulation mode** in the toolbar to try healthy conditions, sensor issues, infrastructure outages, empty registries, slow loading and request errors. An outage retains the last snapshot. Retry or manual refresh restores the simulated link. A request error affects one fetch.
+
+The live simulation starts with six rooms and twelve devices. It refreshes every 30 seconds. History spans seven days with two-minute samples. A reading becomes outdated after five minutes. Missing values remain gaps. The [metric thresholds](lib/features/overview/domain/environment.dart) are illustrative prototype settings.
 
 ## Feature-first architecture
 
@@ -52,6 +61,8 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 | Presentation | Flutter widgets, view state and formatting | Application and domain |
 
 [RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one profile read, including while it is pending. A failed read can be retried. A new session starts with its own profile. [SessionScope](lib/features/users/presentation/session_scope.dart) makes the same session available above the navigator, including in dialogs.
+
+The [desktop shell](lib/app/navigation/desktop_shell.dart) owns one [overview controller](lib/features/overview/presentation/overview_controller.dart) across navigation and theme changes. The [simulator](lib/features/overview/infrastructure/simulated_overview_repository.dart) produces a timestamped snapshot. The plain Dart [report](lib/features/overview/application/overview_report.dart) derives room status, alerts and trend statistics from it. Supply an [OverviewRepository](lib/features/overview/domain/environment.dart) through `RoomSenseApp.overviewRepository` to replace the simulator. The toolbar exposes scenario controls only for the simulated source.
 
 To connect a backend later, implement [SessionRepository](lib/features/users/domain/session_repository.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
 

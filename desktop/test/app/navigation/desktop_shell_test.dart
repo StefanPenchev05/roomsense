@@ -24,11 +24,16 @@ Future<void> launch(
 void expectPage(WidgetTester tester, Section section) {
   final view = find.byType(SectionPlaceholder);
   expect(find.byWidget(section.page), findsOneWidget);
-  expect(
-    find.descendant(of: view, matching: find.text(section.title)),
-    findsOneWidget,
-  );
-  expect(find.text('Coming soon'), findsOneWidget);
+  if (section == Section.overview) {
+    expect(view, findsNothing);
+    expect(find.text('Room health'), findsOneWidget);
+  } else {
+    expect(
+      find.descendant(of: view, matching: find.text(section.title)),
+      findsOneWidget,
+    );
+    expect(find.text('Coming soon'), findsOneWidget);
+  }
   expect(tester.widget<Sidebar>(find.byType(Sidebar).first).current, section);
   expect(tester.takeException(), isNull);
 }
@@ -118,25 +123,23 @@ void main() {
     expectPage(tester, Section.settings);
   });
 
-  testWidgets(
-    'all nine destinations share the shell and open the correct placeholder',
-    (tester) async {
-      await launch(tester);
-      expectPage(tester, Section.overview);
-      expect(Section.values, hasLength(9));
-      for (final page in Section.values) {
-        final item = find.descendant(
-          of: find.byType(Sidebar),
-          matching: find.text(page.label),
-        );
-        await tester.ensureVisible(item);
-        await tester.tap(item);
-        await tester.pumpAndSettle();
-        expectPage(tester, page);
-      }
-    },
-    variant: TargetPlatformVariant.desktop(),
-  );
+  testWidgets('the dashboard and all eight placeholders share the shell', (
+    tester,
+  ) async {
+    await launch(tester);
+    expectPage(tester, Section.overview);
+    expect(Section.values, hasLength(9));
+    for (final page in Section.values) {
+      final item = find.descendant(
+        of: find.byType(Sidebar),
+        matching: find.text(page.label),
+      );
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expectPage(tester, page);
+    }
+  }, variant: TargetPlatformVariant.desktop());
 
   for (final modifier in [
     LogicalKeyboardKey.controlLeft,

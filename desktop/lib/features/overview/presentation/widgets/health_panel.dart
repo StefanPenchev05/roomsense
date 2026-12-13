@@ -1,0 +1,285 @@
+import 'dart:math' as math;
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../application/overview_report.dart';
+import '../../domain/environment.dart';
+import 'common.dart';
+
+class HealthPanel extends StatelessWidget {
+  const HealthPanel({
+    super.key,
+    required this.report,
+    required this.room,
+    required this.onDevices,
+    required this.onHealth,
+    required this.onRooms,
+  });
+  final OverviewReport report;
+  final Room? room;
+  final VoidCallback onDevices;
+  final VoidCallback onHealth;
+  final VoidCallback onRooms;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = room?.devices.length ?? report.devices.length;
+    final connected = room?.connected ?? report.connected;
+    final online = report.snapshot.online;
+    final counts = {
+      for (final state in Condition.values)
+        if (state != Condition.unknown || report.count(state) > 0)
+          state: report.count(state),
+    };
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(19, 16, 19, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelTitle(
+            'Room health',
+            trailing: IconButton(
+              tooltip: 'Open rooms',
+              onPressed: onRooms,
+              icon: const Icon(LucideIcons.arrowUpRight, size: 17),
+              constraints: const BoxConstraints.tightFor(height: 32, width: 32),
+              padding: EdgeInsets.zero,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height:
+                94 +
+                (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(
+                      0,
+                      3,
+                    ) *
+                    90,
+            child: room == null
+                ? Row(
+                    children: [
+                      Expanded(
+                        flex: 10,
+                        child: Center(
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: CustomPaint(
+                              painter: _Ring(counts),
+                              child: Center(
+                                child: FittedBox(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '${report.rooms.length}',
+                                        style: theme.textTheme.headlineMedium
+                                            ?.copyWith(fontSize: 32),
+                                      ),
+                                      Text(
+                                        'Rooms',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        flex: 9,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width:
+                                128 * MediaQuery.textScalerOf(context).scale(1),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final entry in counts.entries)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Dot(entry.key, size: 9),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            entry.key.label,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(fontSize: 13),
+                                          ),
+                                        ),
+                                        Text(
+                                          '${entry.value}',
+                                          style: theme.textTheme.titleSmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(room!.name, style: theme.textTheme.titleLarge),
+                        const SizedBox(height: 10),
+                        StatusBadge(report.status(room!)),
+                        const SizedBox(height: 8),
+                        Text(
+                          activeAlertCount(report.alertsFor(room).length),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 14),
+          const Divider(),
+          const SizedBox(height: 7),
+          _StatusRow(
+            icon: LucideIcons.cpu,
+            title: 'Devices online',
+            value: '$connected / $total',
+            state: total == 0
+                ? Condition.unknown
+                : connected == total
+                ? Condition.healthy
+                : Condition.warning,
+            onTap: onDevices,
+          ),
+          _StatusRow(
+            icon: LucideIcons.server,
+            title: 'Raspberry Pi',
+            value: !report.snapshot.piOnline ? 'Offline' : 'Online',
+            state: !report.snapshot.piOnline
+                ? Condition.critical
+                : Condition.healthy,
+            onTap: onHealth,
+          ),
+          _StatusRow(
+            icon: LucideIcons.cloud,
+            title: 'Backend',
+            value: online ? 'Connected' : 'Disconnected',
+            state: online ? Condition.healthy : Condition.critical,
+            onTap: onHealth,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.state,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String value;
+  final Condition state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 34),
+        child: Center(
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16, color: theme.colorScheme.outline),
+                    const SizedBox(width: 9),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Dot(state, size: 7),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(value, style: theme.textTheme.labelMedium),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 13,
+                      color: theme.colorScheme.outline,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Ring extends CustomPainter {
+  _Ring(this.counts);
+  final Map<Condition, int> counts;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.shortestSide * .11;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    final total = counts.values.fold(0, (a, b) => a + b);
+    if (total == 0) return;
+    final gap = counts.values.contains(total) ? 0.0 : .045;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    var start = -math.pi / 2;
+    for (final entry in counts.entries) {
+      if (entry.value == 0) continue;
+      final sweep = 2 * math.pi * entry.value / total;
+      canvas.drawArc(
+        rect,
+        start + gap / 2,
+        sweep - gap,
+        false,
+        paint..color = entry.key.color,
+      );
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ring oldDelegate) => oldDelegate.counts != counts;
+}

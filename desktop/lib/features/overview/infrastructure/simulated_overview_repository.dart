@@ -1,0 +1,203 @@
+import 'dart:math' as math;
+
+import '../domain/environment.dart';
+
+enum Scenario {
+  live('Live simulation'),
+  normal('Healthy building'),
+  sensors('Sensor issues'),
+  offline('Server offline'),
+  backend('Backend disconnected'),
+  empty('No rooms'),
+  noDevices('No devices'),
+  slow('Slow connection'),
+  failure('Request error');
+
+  const Scenario(this.label);
+  final String label;
+}
+
+class SimulatedOverviewRepository implements OverviewRepository {
+  SimulatedOverviewRepository({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      _start = (clock ?? DateTime.now)();
+  final DateTime Function() _clock;
+  final DateTime _start;
+  Scenario scenario = Scenario.live;
+  Snapshot? _last;
+
+  static const _names = [
+    'Conference A',
+    'Open Office',
+    'Lab 204',
+    'Studio',
+    'Library',
+    'Lounge',
+  ];
+  static const _base = [
+    [23.1, 47, 815, 49],
+    [22.0, 42, 600, 46],
+    [21.5, 50, 670, 40],
+    [22.7, 46, 710, 45],
+    [21.0, 41, 520, 32],
+    [22.3, 43, 640, 52],
+  ];
+
+  @override
+  Future<Snapshot> fetch() async {
+    final mode = scenario;
+    if (mode == Scenario.failure) throw StateError('Simulated request failure');
+    if (mode == Scenario.slow) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    final now = _clock();
+    if (mode == Scenario.offline || mode == Scenario.backend) {
+      final last =
+          _last ??
+          _build(now.subtract(const Duration(minutes: 8)), Scenario.live);
+      return Snapshot(
+        rooms: last.rooms,
+        timestamps: last.timestamps,
+        acknowledged: last.acknowledged,
+        piOnline: mode != Scenario.offline,
+        backendOnline: false,
+      );
+    }
+    final next = _build(now, mode);
+    if (scenario == mode) _last = next;
+    return next;
+  }
+
+  Snapshot _build(DateTime now, Scenario mode) {
+    final elapsed = now.difference(_start).inMilliseconds / 60000;
+    // Two-minute samples keep period averages evenly weighted across seven days.
+    const steps = 7 * 24 * 30;
+    final times = List.generate(
+      steps + 1,
+      (i) => now.subtract(Duration(minutes: 2 * (steps - i))),
+    );
+    final live = mode == Scenario.live || mode == Scenario.slow;
+    final faults = mode == Scenario.sensors;
+    final phase = elapsed % 12;
+    final minutes = List.generate(
+      times.length,
+      (i) => elapsed - 2 * (steps - i),
+    );
+    final daily = [
+      for (final t in minutes)
+        math.sin(t / 191 + .8) * .85 + math.sin(t / 48 + .45) * .48,
+    ];
+    final event = [
+      for (final t in minutes) math.exp(-math.pow((t + 160) / 18, 2)),
+    ];
+    final rooms = <Room>[];
+    for (
+      var index = 0;
+      index < _names.length && mode != Scenario.empty;
+      index++
+    ) {
+      final id = 'room-${index + 1}';
+      if (mode == Scenario.noDevices) {
+        rooms.add(
+          Room(
+            id: id,
+            name: _names[index],
+            devices: const [],
+            sensors: const {},
+          ),
+        );
+        continue;
+      }
+      final devices = List.generate(2, (i) {
+        final offline =
+            i == 1 &&
+            ((index == 3 && live && (phase < 3 || phase >= 9)) ||
+                (index == 1 && faults));
+        final age = !offline
+            ? 0
+            : faults
+            ? 3 + elapsed
+            : phase < 3
+            ? 3 + phase
+            : phase - 9;
+        return Device(
+          'RS-${(index * 2 + i + 1).toString().padLeft(2, '0')}',
+          connected: !offline,
+          lastSeen: now.subtract(Duration(seconds: (age * 60).round())),
+        );
+      });
+      final variation = List.generate(
+        times.length,
+        (i) =>
+            daily[i] +
+            math.sin(minutes[i] / 18 + index * .35) * .22 +
+            math.sin(minutes[i] / 8 + index) * .13,
+      );
+      final sensors = <Metric, SensorSeries>{};
+      for (final metric in Metric.values) {
+        if (metric == Metric.noise && index == 5) continue;
+        final device = devices[metric == Metric.noise ? 1 : 0];
+        final stale = faults && index == 2 && metric == Metric.humidity;
+        final missing = faults && index == 0 && metric == Metric.co2;
+        final last = stale
+            ? now.subtract(const Duration(minutes: 18))
+            : missing
+            ? now.subtract(const Duration(minutes: 2))
+            : device.lastSeen;
+        final values = List<double?>.generate(times.length, (i) {
+          if (times[i].isAfter(last)) return null;
+          final t = minutes[i];
+          // Keep the Studio gap in history after its device reconnects.
+          if (live &&
+              index == 3 &&
+              metric == Metric.noise &&
+              t > -3 &&
+              (t % 12 < 3 || t % 12 > 9)) {
+            return null;
+          }
+          final wave = variation[i];
+          final base = _base[index][metric.index];
+          final value = switch (metric) {
+            Metric.temperature => base + wave * 1.15 + event[i] * 1.85,
+            Metric.humidity =>
+              base -
+                  wave * 3.2 +
+                  math.sin(t / 36) * 2 +
+                  (live && index == 2 && t > -38 && t < 45 ? 20 : 0),
+            Metric.co2 =>
+              base +
+                  wave * 82 +
+                  math.sin(t / 27) * 44 +
+                  (live && index == 0 && t > -6
+                      ? 805 * (1 - ((t + 6) % 20 - 10).clamp(0, 5) / 6)
+                      : 0),
+            Metric.noise =>
+              base +
+                  3.8 * wave +
+                  math.sin(t / 6 + index * .84) * 3 +
+                  math.sin(t / 17 + index) * 2.4 +
+                  event[i] * 4,
+          };
+          return metric.decimals == 0
+              ? value.roundToDouble()
+              : (value * 10).round() / 10;
+        });
+        sensors[metric] = SensorSeries(
+          device: device,
+          values: values,
+          lastReading: last,
+        );
+      }
+      rooms.add(
+        Room(id: id, name: _names[index], devices: devices, sensors: sensors),
+      );
+    }
+    return Snapshot(
+      rooms: rooms,
+      timestamps: times,
+      piOnline: true,
+      backendOnline: true,
+      acknowledged: const {'RS-05/humidity'},
+    );
+  }
+}
