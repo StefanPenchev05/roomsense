@@ -11,5 +11,5 @@ void main() {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Inter'], license);
   });
-  runApp(const RoomSenseApp());
+  runApp(RoomSenseApp.simulated());
 }

@@ -1,7 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app/session.dart';
+import 'package:roomsense/features/users/presentation/profile_summary.dart';
+
 import 'section.dart';
 
 class Sidebar extends StatelessWidget {
@@ -264,7 +265,6 @@ class _ProfileMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final user = Session.of(context).user;
     return PopupMenuButton<Section>(
       tooltip: 'Account menu',
       borderRadius: BorderRadius.circular(10),
@@ -286,41 +286,9 @@ class _ProfileMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: colors.primaryContainer,
-              child: Text(
-                user.initials,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colors.primary,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-            if (!compact) ...[
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.name,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      user.role,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
+            Expanded(child: ProfileSummary(compact: compact)),
+            if (!compact)
               Icon(LucideIcons.chevronsUpDown, color: colors.outline, size: 16),
-            ],
           ],
         ),
       ),

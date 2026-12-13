@@ -1,11 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/app/navigation/section.dart';
+import 'package:roomsense/app/navigation/section_search.dart';
+import 'package:roomsense/app/navigation/sidebar.dart';
 import 'package:roomsense/app/roomsense_app.dart';
-import 'package:roomsense/navigation/section.dart';
-import 'package:roomsense/navigation/section_search.dart';
-import 'package:roomsense/navigation/sidebar.dart';
-import 'package:roomsense/shared/section_placeholder.dart';
+import 'package:roomsense/features/users/application/user_session.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
+import 'package:roomsense/features/users/presentation/session_scope.dart';
+import 'package:roomsense/shared/presentation/section_placeholder.dart';
 
 Future<void> launch(
   WidgetTester tester, {
@@ -14,19 +17,19 @@ Future<void> launch(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const RoomSenseApp());
+  await tester.pumpWidget(RoomSenseApp.simulated());
   await tester.pumpAndSettle();
 }
 
-void expectPage(WidgetTester tester, Section page) {
+void expectPage(WidgetTester tester, Section section) {
   final view = find.byType(SectionPlaceholder);
-  expect(tester.widget<SectionPlaceholder>(view).section, page);
+  expect(find.byWidget(section.page), findsOneWidget);
   expect(
-    find.descendant(of: view, matching: find.text(page.title)),
+    find.descendant(of: view, matching: find.text(section.title)),
     findsOneWidget,
   );
   expect(find.text('Coming soon'), findsOneWidget);
-  expect(tester.widget<Sidebar>(find.byType(Sidebar).first).current, page);
+  expect(tester.widget<Sidebar>(find.byType(Sidebar).first).current, section);
   expect(tester.takeException(), isNull);
 }
 
@@ -70,8 +73,12 @@ void main() {
   ) async {
     await launch(tester);
     await tester.pumpWidget(
-      const RoomSenseApp(
-        user: (name: 'Sam Lee', initials: 'SL', role: 'Viewer'),
+      RoomSenseApp(
+        session: UserSession(
+          const SimulatedSessionRepository(
+            profile: (name: 'Sam Lee', role: 'Viewer'),
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -80,6 +87,25 @@ void main() {
     expect(find.text('Viewer'), findsOneWidget);
     expect(find.text('Alex Morgan'), findsNothing);
   });
+
+  testWidgets(
+    'pages and dialogs share one session across navigation and theme changes',
+    (tester) async {
+      await launch(tester);
+      UserSession sessionAt(Finder finder) =>
+          SessionScope.of(tester.element(finder));
+      final session = sessionAt(find.byWidget(Section.overview.page));
+      await tester.tap(find.text('Search'));
+      await tester.pumpAndSettle();
+      expect(sessionAt(find.byType(SectionSearch)), same(session));
+      await tester.tap(find.widgetWithText(ListTile, 'Rooms'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Switch to dark mode'));
+      await tester.pumpAndSettle();
+      expect(sessionAt(find.byWidget(Section.rooms.page)), same(session));
+      expect(find.text('Alex Morgan'), findsOneWidget);
+    },
+  );
 
   testWidgets('a 600-pixel-tall rail keeps the last destination visible', (
     tester,

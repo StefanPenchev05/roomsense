@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../shared/section_placeholder.dart';
 import 'macos_menu.dart';
 import 'section.dart';
 import 'section_search.dart';
@@ -101,7 +100,7 @@ class _DesktopShellState extends State<DesktopShell> {
                           duration: MediaQuery.disableAnimationsOf(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 180),
-                          child: _pageFor(_current),
+                          child: _current.page,
                         ),
                       ),
                     ],
@@ -114,8 +113,4 @@ class _DesktopShellState extends State<DesktopShell> {
       ),
     );
   }
-
-  // Replace individual cases with feature widgets as they become available.
-  Widget _pageFor(Section section) =>
-      SectionPlaceholder(key: ValueKey(section), section: section);
 }

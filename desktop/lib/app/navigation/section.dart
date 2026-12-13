@@ -1,6 +1,16 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:roomsense/features/alerts/presentation/alerts_page.dart';
+import 'package:roomsense/features/analytics/presentation/analytics_page.dart';
+import 'package:roomsense/features/devices/presentation/devices_page.dart';
+import 'package:roomsense/features/monitoring/presentation/monitoring_page.dart';
+import 'package:roomsense/features/overview/presentation/overview_page.dart';
+import 'package:roomsense/features/rooms/presentation/rooms_page.dart';
+import 'package:roomsense/features/settings/presentation/settings_page.dart';
+import 'package:roomsense/features/system_health/presentation/system_health_page.dart';
+import 'package:roomsense/features/users/presentation/users_page.dart';
+
 enum SectionGroup {
   workspace('Workspace'),
   management('Management'),
@@ -16,65 +26,65 @@ enum Section {
     SectionGroup.workspace,
     LucideIcons.layoutDashboard,
     'Overview',
-    'Overview dashboard',
-    'Check room conditions, device status, and active alerts across your building.',
+    OverviewPage.title,
+    OverviewPage(),
   ),
   monitoring(
     SectionGroup.workspace,
     LucideIcons.activity,
     'Live monitoring',
-    'Real-time monitoring',
-    'Follow temperature, humidity, CO₂, and sound levels as sensors report new readings.',
+    MonitoringPage.title,
+    MonitoringPage(),
   ),
   analytics(
     SectionGroup.workspace,
     LucideIcons.chartNoAxesCombined,
     'Analytics',
-    'Historical data and analytics',
-    'Explore past measurements and compare trends across rooms and time periods.',
+    AnalyticsPage.title,
+    AnalyticsPage(),
   ),
   rooms(
     SectionGroup.management,
     LucideIcons.doorOpen,
     'Rooms',
-    'Room management',
-    'Organize your rooms and see which sensors are assigned to each space.',
+    RoomsPage.title,
+    RoomsPage(),
   ),
   devices(
     SectionGroup.management,
     LucideIcons.cpu,
     'Devices',
-    'IoT device management',
-    'Register sensor nodes, assign them to rooms, and check their connections.',
+    DevicesPage.title,
+    DevicesPage(),
   ),
   alerts(
     SectionGroup.management,
     LucideIcons.bell,
     'Alerts',
-    'Alerts and notifications',
-    'Review changes in room conditions and choose which events should trigger a notification.',
+    AlertsPage.title,
+    AlertsPage(),
   ),
   health(
     SectionGroup.system,
     LucideIcons.heartPulse,
     'System health',
-    'System health',
-    'Check the Raspberry Pi server, its services, and the connections to your sensor network.',
+    SystemHealthPage.title,
+    SystemHealthPage(),
   ),
   users(
     SectionGroup.system,
     LucideIcons.users,
     'Users & access',
-    'Users and authentication',
-    'Manage user accounts, sign-in permissions, and access to RoomSense.',
+    UsersPage.title,
+    UsersPage(),
     keywords: 'management roles login',
   ),
   settings(
     SectionGroup.system,
     LucideIcons.settings,
     'Settings',
-    'Application settings',
-    'Choose display preferences, measurement units, and connection settings for RoomSense.',
+    SettingsPage.title,
+    SettingsPage(),
   );
 
   const Section(
@@ -82,7 +92,7 @@ enum Section {
     this.icon,
     this.label,
     this.title,
-    this.description, {
+    this.page, {
     this.keywords = '',
   });
 
@@ -90,7 +100,7 @@ enum Section {
   final IconData icon;
   final String label;
   final String title;
-  final String description;
+  final Widget page;
   final String keywords;
 
   bool matches(String query) {

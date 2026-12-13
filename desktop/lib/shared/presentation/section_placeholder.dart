@@ -1,13 +1,17 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../navigation/section.dart';
 import 'study_illustration.dart';
 
 class SectionPlaceholder extends StatelessWidget {
-  const SectionPlaceholder({super.key, required this.section});
+  const SectionPlaceholder({
+    super.key,
+    required this.title,
+    required this.description,
+  });
 
-  final Section section;
+  final String title;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +37,7 @@ class SectionPlaceholder extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      section.title,
+                      title,
                       style: theme.textTheme.headlineMedium,
                       textAlign: TextAlign.center,
                     ),
@@ -42,7 +46,7 @@ class SectionPlaceholder extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 395),
                     child: Text(
-                      section.description,
+                      description,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge,
                     ),

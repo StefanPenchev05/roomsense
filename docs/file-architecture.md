@@ -66,8 +66,24 @@ roomsense/
 │   ├── lib/
 │   │   ├── main.dart
 │   │   ├── app/
-│   │   ├── navigation/
-│   │   └── shared/
+│   │   │   ├── roomsense_app.dart
+│   │   │   ├── theme.dart
+│   │   │   └── navigation/
+│   │   ├── features/
+│   │   │   ├── overview/
+│   │   │   ├── monitoring/
+│   │   │   ├── analytics/
+│   │   │   ├── rooms/
+│   │   │   ├── devices/
+│   │   │   ├── alerts/
+│   │   │   ├── system_health/
+│   │   │   ├── users/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── presentation/
+│   │   │   └── settings/
+│   │   └── shared/presentation/
 │   ├── linux/
 │   ├── macos/
 │   ├── windows/
@@ -124,9 +140,9 @@ flowchart LR
 | Directory | Ownership |
 |---|---|
 | firmware/src and lib | Acquisition loop, sensor drivers and communication adapters |
-| desktop/lib/app | Flutter application and theme |
-| desktop/lib/navigation | Desktop shell, section registry, sidebar, toolbar and search |
-| desktop/lib/shared | Shared placeholder and illustration widgets |
+| desktop/lib/app | Flutter application, dependency wiring, theme and navigation shell |
+| desktop/lib/features | [Feature modules](../desktop/README.md#feature-first-architecture) with internal layers as needed |
+| desktop/lib/shared/presentation | Reusable placeholder and illustration widgets |
 | desktop/linux, macos and windows | Native desktop runners |
 | shared/schemas | Telemetry JSON schemas |
 | shared/contracts | Versioned API contracts |

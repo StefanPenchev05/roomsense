@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../navigation/desktop_shell.dart';
-import 'session.dart';
+import 'package:roomsense/features/users/application/user_session.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
+import 'package:roomsense/features/users/presentation/session_scope.dart';
+
+import 'navigation/desktop_shell.dart';
 import 'theme.dart';
 
 class RoomSenseApp extends StatefulWidget {
-  const RoomSenseApp({super.key, this.user = demoUser});
+  const RoomSenseApp({super.key, required this.session});
 
-  final UserProfile user;
+  factory RoomSenseApp.simulated() =>
+      RoomSenseApp(session: UserSession(const SimulatedSessionRepository()));
+
+  final UserSession session;
 
   @override
   State<RoomSenseApp> createState() => _RoomSenseAppState();
@@ -24,7 +30,7 @@ class _RoomSenseAppState extends State<RoomSenseApp> {
     darkTheme: RoomSenseTheme.dark,
     themeMode: _mode,
     builder: (context, navigator) =>
-        Session(user: widget.user, child: navigator!),
+        SessionScope(session: widget.session, child: navigator!),
     home: DesktopShell(
       onToggleTheme: () => setState(() {
         _mode = _mode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
