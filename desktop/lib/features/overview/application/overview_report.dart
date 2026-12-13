@@ -191,8 +191,9 @@ class Trend {
         start++;
       }
       if (sample.time.difference(points[start].time) !=
-          const Duration(minutes: 30))
+          const Duration(minutes: 30)) {
         continue;
+      }
       final difference = sample.value! - points[start].value!;
       if (difference.abs() >= largest) {
         largest = difference.abs();

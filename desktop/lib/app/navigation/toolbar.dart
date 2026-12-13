@@ -19,8 +19,8 @@ class WorkspaceToolbar extends StatelessWidget {
   });
 
   final Section current;
-  final SimulatedOverviewRepository? simulation;
-  final VoidCallback onScenarioChanged;
+  final Scenario? simulation;
+  final ValueChanged<Scenario> onScenarioChanged;
   final bool collapsed;
   final VoidCallback onMenu;
   final VoidCallback onAlerts;
@@ -79,15 +79,12 @@ class WorkspaceToolbar extends StatelessWidget {
               onPressed: onSearch,
               icon: const Icon(LucideIcons.search),
             ),
-          if (simulation case final source?) ...[
+          if (simulation case final selected?) ...[
             PopupMenuButton<Scenario>(
               tooltip: 'Simulation scenarios',
-              initialValue: source.scenario,
+              initialValue: selected,
               borderRadius: BorderRadius.circular(9),
-              onSelected: (mode) {
-                source.scenario = mode;
-                onScenarioChanged();
-              },
+              onSelected: onScenarioChanged,
               itemBuilder: (context) => [
                 for (final scenario in Scenario.values)
                   PopupMenuItem(
@@ -97,7 +94,7 @@ class WorkspaceToolbar extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: 26,
-                          child: scenario == source.scenario
+                          child: scenario == selected
                               ? Icon(
                                   LucideIcons.check,
                                   size: 16,
@@ -105,7 +102,12 @@ class WorkspaceToolbar extends StatelessWidget {
                                 )
                               : null,
                         ),
-                        Text(scenario.label, style: theme.textTheme.bodyMedium),
+                        Flexible(
+                          child: Text(
+                            scenario.label,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -132,9 +134,9 @@ class WorkspaceToolbar extends StatelessWidget {
                           ),
                           const SizedBox(width: 11),
                           Text(
-                            source.scenario == Scenario.live
+                            selected == Scenario.live
                                 ? 'Simulation mode'
-                                : source.scenario.label,
+                                : selected.label,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontSize: 12.5,
                             ),

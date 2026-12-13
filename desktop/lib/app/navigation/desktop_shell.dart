@@ -28,13 +28,38 @@ class _DesktopShellState extends State<DesktopShell> {
   Section _current = Section.overview;
   bool _collapsed = false;
 
-  late final _source = widget.repository ?? SimulatedOverviewRepository();
-  late final _overview = OverviewController(_source);
+  late OverviewRepository _source;
+  late OverviewController _overview;
+
+  void _startOverview() {
+    _source = widget.repository ?? SimulatedOverviewRepository();
+    _overview = OverviewController(_source)..start();
+  }
+
+  @override
+  void didUpdateWidget(DesktopShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.repository != oldWidget.repository) {
+      _overview.dispose();
+      _startOverview();
+    }
+  }
+
+  void _simulate(Scenario mode) {
+    final source = _source;
+    if (source is! SimulatedOverviewRepository) return;
+    setState(() {
+      source.scenario = mode;
+      _overview.refresh(reset: true);
+      // Fail a single request so Retry and the next automatic sync can recover.
+      if (mode == Scenario.failure) source.scenario = Scenario.live;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
-    _overview.start();
+    _startOverview();
   }
 
   @override
@@ -69,6 +94,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   @override
   Widget build(BuildContext context) {
+    final source = _source;
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 600;
     final useDrawer = width < 880;
@@ -114,13 +140,10 @@ class _DesktopShellState extends State<DesktopShell> {
                     children: [
                       WorkspaceToolbar(
                         current: _current,
-                        simulation: _source is SimulatedOverviewRepository
-                            ? _source
+                        simulation: source is SimulatedOverviewRepository
+                            ? source.scenario
                             : null,
-                        onScenarioChanged: () {
-                          setState(() {});
-                          _overview.refresh(reset: true);
-                        },
+                        onScenarioChanged: _simulate,
                         collapsed: rail,
                         onMenu: () {
                           if (useDrawer) {

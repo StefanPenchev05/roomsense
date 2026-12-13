@@ -152,8 +152,9 @@ class SimulatedOverviewRepository implements OverviewRepository {
               index == 3 &&
               metric == Metric.noise &&
               t > -3 &&
-              (t % 12 < 3 || t % 12 > 9))
+              (t % 12 < 3 || t % 12 > 9)) {
             return null;
+          }
           final wave = variation[i];
           final base = _base[index][metric.index];
           final value = switch (metric) {
