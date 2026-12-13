@@ -103,7 +103,10 @@ class HistoryControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final roomNames = {
-      for (final room in model.report!.snapshot.rooms) room.id: room.name,
+      for (final room in model.report!.snapshot.historyRooms)
+        room.id: room.archived
+            ? context.tr('{0} (removed)', {'0': room.name})
+            : room.name,
     };
     final rooms = model.roomIds;
     final days = model.range.days;

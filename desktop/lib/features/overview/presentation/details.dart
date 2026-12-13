@@ -6,6 +6,9 @@ import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
 import '../application/overview_report.dart';
+
+import 'package:roomsense/features/rooms/presentation/room_scope.dart';
+
 import 'overview_scope.dart';
 import 'widgets/alerts_panel.dart';
 
@@ -16,6 +19,7 @@ Future<bool?> showOverviewDetails(
 }) {
   final scope = OverviewScope.of(context);
   final controller = scope.controller;
+  final rooms = RoomScope.of(context);
   return showDialog<bool>(
     context: context,
     builder: (context) => ListenableBuilder(
@@ -162,7 +166,10 @@ Future<bool?> showOverviewDetails(
                     alignment: WrapAlignment.end,
                     children: [
                       TextButton(
-                        onPressed: () => open(OverviewDestination.rooms),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          rooms.open(selected.id);
+                        },
                         child: Text(context.tr('Manage rooms')),
                       ),
                       if (report!.devices.isNotEmpty)
@@ -219,7 +226,7 @@ class _Measurement extends StatelessWidget {
     final theme = Theme.of(context);
     final series = room.sensors[metric];
     final status = room.availability(metric, now);
-    final value = status == Availability.current ? series!.values.last : null;
+    final value = room.value(metric, now);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -236,7 +243,7 @@ class _Measurement extends StatelessWidget {
                 ),
                 if (series != null)
                   Text(
-                    '${series.device.id} · ${series.lastReading == null ? context.tr('No data') : age(context, series.lastReading!, now)}',
+                    '${room.current(metric).map((s) => s.device.id).join(', ')} · ${series.lastReading == null ? context.tr('No data') : age(context, series.lastReading!, now)}',
                     style: theme.textTheme.bodySmall,
                   ),
               ],
@@ -249,8 +256,8 @@ class _Measurement extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Tooltip(
-              message: context.tr(metric.evaluate(value).label),
-              child: Dot(metric.evaluate(value)),
+              message: context.tr(room.evaluate(metric, value).label),
+              child: Dot(room.evaluate(metric, value)),
             ),
           ] else
             Text(switch (status) {

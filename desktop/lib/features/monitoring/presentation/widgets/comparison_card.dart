@@ -246,7 +246,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                                   const SizedBox(width: 7),
                                   Expanded(
                                     child: Text(
-                                      trace.room.name,
+                                      trace.label,
                                       style: body?.copyWith(
                                         fontWeight: FontWeight.w500,
                                         color: theme.colorScheme.onSurface,

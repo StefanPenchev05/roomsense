@@ -60,18 +60,22 @@ class MonitoringController extends ChangeNotifier {
       _step = false;
       _frame = null;
       report = null;
-    } else if (!feed.loading && (!paused || _step)) {
+    } else if (!feed.loading &&
+        (!paused || _step || _frame?.revision != feed.snapshot!.revision)) {
       _step = false;
       _frame = feed.snapshot;
       _frameTime = feed.observedAt;
       _failed = feed.failed;
       final rooms = _frame!.rooms;
       roomIds = roomIds.where((id) => rooms.any((r) => r.id == id)).toSet();
-      if (!rooms.expand((r) => r.devices).any((d) => d.id == deviceId)) {
+      final selected = rooms.where(
+        (r) => roomIds.isEmpty || roomIds.contains(r.id),
+      );
+      if (!selected.expand((r) => r.devices).any((d) => d.id == deviceId)) {
         deviceId = null;
       }
-      if (!rooms
-          .expand((r) => r.sensors.values)
+      if (!selected
+          .expand((r) => Metric.values.expand(r.current))
           .any((s) => s.sensorId == sensorId)) {
         sensorId = null;
       }
@@ -121,10 +125,11 @@ class MonitoringController extends ChangeNotifier {
       final compatible = <Metric>{
         for (final room in _frame!.rooms)
           if (roomIds.isEmpty || roomIds.contains(room.id))
-            for (final entry in room.sensors.entries)
-              if ((deviceId == null || entry.value.device.id == deviceId) &&
-                  (sensorId == null || entry.value.sensorId == sensorId))
-                entry.key,
+            for (final metric in Metric.values)
+              for (final sensor in room.current(metric))
+                if ((deviceId == null || sensor.device.id == deviceId) &&
+                    (sensorId == null || sensor.sensorId == sensorId))
+                  metric,
       };
       metrics = metrics.intersection(compatible);
     }

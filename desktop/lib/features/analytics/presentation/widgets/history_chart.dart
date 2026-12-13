@@ -126,7 +126,7 @@ class _HistoryChartState extends State<HistoryChart> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                trace.room.name,
+                                trace.label,
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),

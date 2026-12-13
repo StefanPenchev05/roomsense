@@ -42,33 +42,36 @@ class MonitoringReport {
         continue;
       }
       for (final metric in Metric.values) {
-        final sensor = room.sensors[metric];
-        if (deviceId != null && sensor?.device.id != deviceId) continue;
-        if (sensor != null) {
-          sensors.add((room: room, metric: metric, sensor: sensor));
+        final Iterable<SensorSeries?> channels = room.current(metric);
+        for (final sensor
+            in channels.isEmpty ? <SensorSeries?>[null] : channels) {
+          if (deviceId != null && sensor?.device.id != deviceId) continue;
+          if (sensor != null) {
+            sensors.add((room: room, metric: metric, sensor: sensor));
+          }
+          if (sensorId != null && sensor?.sensorId != sensorId) continue;
+          if (metrics.isNotEmpty && !metrics.contains(metric)) continue;
+          final quality = _quality(sensor, now);
+          final data = sensor == null
+              ? List<double?>.filled(times.length, null)
+              : (live ? sensor.liveValues : sensor.values).sublist(offset);
+          if (quality != Quality.received && quality != Quality.cached) {
+            data.last = null;
+          }
+          groups
+              .putIfAbsent(metric, () => [])
+              .add(
+                Trace(
+                  metric: metric,
+                  room: room,
+                  colorIndex: index,
+                  sensor: sensor,
+                  times: times,
+                  values: data,
+                  quality: quality,
+                ),
+              );
         }
-        if (sensorId != null && sensor?.sensorId != sensorId) continue;
-        if (metrics.isNotEmpty && !metrics.contains(metric)) continue;
-        final quality = _quality(sensor, now);
-        final data = sensor == null
-            ? List<double?>.filled(times.length, null)
-            : (live ? sensor.liveValues : sensor.values).sublist(offset);
-        if (quality != Quality.received && quality != Quality.cached) {
-          data.last = null;
-        }
-        groups
-            .putIfAbsent(metric, () => [])
-            .add(
-              Trace(
-                metric: metric,
-                room: room,
-                colorIndex: index,
-                sensor: sensor,
-                times: times,
-                values: data,
-                quality: quality,
-              ),
-            );
       }
     }
   }

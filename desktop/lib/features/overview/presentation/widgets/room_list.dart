@@ -146,7 +146,7 @@ class RoomList extends StatelessWidget {
                           cell(
                             context.display.format(
                               metric,
-                              room.sensors[metric]!.values.last!,
+                              room.value(metric, report.now)!,
                               units: metric != Metric.co2,
                             ),
                             10,

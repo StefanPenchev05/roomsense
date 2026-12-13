@@ -28,7 +28,10 @@ class AnalyticsPage extends StatelessWidget {
             failed ||
             model.feed.observedAt.difference(snapshot.syncedAt) >= staleAfter);
     final hasDevices =
-        snapshot?.rooms.any((room) => room.devices.isNotEmpty) ?? false;
+        snapshot?.historyRooms.any(
+          (room) => room.devices.isNotEmpty || room.history.isNotEmpty,
+        ) ??
+        false;
     const gap = SizedBox(height: 16);
     return SizedBox.expand(
       child: Material(
@@ -98,7 +101,7 @@ class AnalyticsPage extends StatelessWidget {
                     ],
                     if (!hasDevices || snapshot.timestamps.isEmpty)
                       _Message(
-                        snapshot.rooms.isEmpty
+                        snapshot.historyRooms.isEmpty
                             ? context.tr('No rooms registered')
                             : !hasDevices
                             ? context.tr('No registered devices')

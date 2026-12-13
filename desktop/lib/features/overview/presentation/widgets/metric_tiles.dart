@@ -39,7 +39,7 @@ class MetricTiles extends StatelessWidget {
                   room: controller.room,
                 ),
                 selected: metric == controller.metric,
-                single: controller.room != null,
+                room: controller.room,
                 onSelect: () => controller.selectMetric(metric),
               ),
             ),
@@ -53,12 +53,12 @@ class _MetricTile extends StatelessWidget {
   const _MetricTile({
     required this.trend,
     required this.selected,
-    required this.single,
+    required this.room,
     required this.onSelect,
   });
   final Trend trend;
   final bool selected;
-  final bool single;
+  final Room? room;
   final VoidCallback onSelect;
 
   @override
@@ -72,8 +72,8 @@ class _MetricTile extends StatelessWidget {
         : context.display.roundedDelta(metric, delta);
     final condition = value == null
         ? Condition.unknown
-        : metric.evaluate(value);
-    final hint = !single && value != null
+        : metric.evaluate(value, room?.bands(metric));
+    final hint = room == null && value != null
         ? context.tr('Average across {0} reporting rooms', {
             '0': trend.contributors,
           })
@@ -114,7 +114,7 @@ class _MetricTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (single) Dot(condition),
+                if (room != null) Dot(condition),
               ],
             ),
             const SizedBox(height: 10),

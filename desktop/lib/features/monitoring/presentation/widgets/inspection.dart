@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
+import 'package:roomsense/features/rooms/presentation/room_scope.dart';
+
 import '../../application/monitoring_report.dart';
 
 String readingLabel(BuildContext context, Reading reading) =>
@@ -83,7 +85,13 @@ Future<void> inspectReading(BuildContext context, Reading reading) {
           }),
         ),
       ],
-      _Thresholds(metric),
+      _Thresholds(metric, trace.room.bands(metric, reading.time)),
+      Builder(
+        builder: (dialog) => LinkButton(context.tr('Room details'), () {
+          Navigator.pop(dialog);
+          RoomScope.of(context).open(trace.room.id);
+        }),
+      ),
     ],
   );
 }
@@ -95,13 +103,26 @@ Future<void> showLimits(BuildContext context, List<Trace> traces) {
     metric,
     context.tr('{0} thresholds', {'0': context.tr(metric.label)}),
     [
-      Text(
-        context.tr(
-          'Shaded areas on the chart mark warning and critical ranges.',
+      if (traces.map((t) => t.room.bands(metric)).toSet().length == 1) ...[
+        Text(
+          context.tr(
+            'Shaded areas on the chart mark warning and critical ranges.',
+          ),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      _Thresholds(metric),
+        _Thresholds(metric, traces.first.room.bands(metric)),
+      ] else ...[
+        Text(
+          context.tr(
+            'Limits vary by room. Select a room to see its shaded ranges.',
+          ),
+        ),
+        for (final room in traces.map((t) => t.room).toSet()) ...[
+          const SizedBox(height: 14),
+          Text(room.name, style: Theme.of(context).textTheme.titleMedium),
+          _Thresholds(metric, room.bands(metric)),
+        ],
+      ],
       const Divider(height: 24),
       Text(
         context.tr('Current readings'),
@@ -183,11 +204,12 @@ class _Field extends StatelessWidget {
 }
 
 class _Thresholds extends StatelessWidget {
-  const _Thresholds(this.metric);
+  const _Thresholds(this.metric, this.bands);
+  final Bands bands;
   final Metric metric;
   @override
   Widget build(BuildContext context) {
-    final (lc, lw, hw, hc) = metric.bands;
+    final (lc, lw, hw, hc) = bands;
     String number(double value) =>
         context.display.format(metric, value, units: false);
     return Column(
@@ -202,14 +224,14 @@ class _Thresholds extends StatelessWidget {
         for (final (state, limits) in [
           (
             Condition.healthy,
-            lw > 0
+            metric.twoSided
                 ? context.tr('{0} to < {1}', {'0': number(lw), '1': number(hw)})
                 : '< ${number(hw)}',
           ),
           (
             Condition.warning,
             context.tr('{0}{1} to < {2}', {
-              '0': lw > 0
+              '0': metric.twoSided
                   ? context.tr('{0} to < {1}  or  ', {
                       '0': number(lc),
                       '1': number(lw),
@@ -221,7 +243,7 @@ class _Thresholds extends StatelessWidget {
           ),
           (
             Condition.critical,
-            '${lc > 0 ? context.tr('< {0}  or  ', {'0': number(lc)}) : ""}≥ ${number(hc)}',
+            '${metric.twoSided ? context.tr('< {0}  or  ', {'0': number(lc)}) : ""}≥ ${number(hc)}',
           ),
         ])
           Padding(

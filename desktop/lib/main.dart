@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/roomsense_app.dart';
+import 'features/rooms/infrastructure/local_room_store.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
 import 'features/users/infrastructure/local_profile_store.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
     RoomSenseApp.simulated(
       settings: settings,
       profileStore: LocalProfileStore(),
+      roomStore: LocalRoomStore(),
     ),
   );
 }

@@ -356,29 +356,60 @@ class _Lines extends CustomPainter {
             : .5,
       );
     }
-    final (lc, lw, hw, hc) = metric.bands;
-    // Shade only the visible parts of the configured warning and critical bands.
-    for (final (limit, upper, condition) in [
-      (lw, false, Condition.warning),
-      (hw, true, Condition.warning),
-      (lc, false, Condition.critical),
-      (hc, true, Condition.critical),
-    ]) {
-      if (limit == 0) continue;
-      final y = scale.y(limit);
-      if (upper ? y <= rect.top : y >= rect.bottom) continue;
-      final clamped = y.clamp(rect.top, rect.bottom);
-      final area = Rect.fromLTRB(
-        rect.left,
-        upper ? rect.top : clamped,
-        rect.right,
-        upper ? clamped : rect.bottom,
+    // Apply each version only over its effective time span. A common
+    // shaded range would misrepresent rooms with differing thresholds.
+    final rooms = scale.traces.map((t) => t.room).toSet();
+    final first = scale.times.first, last = scale.times.last;
+    final boundaries = <DateTime>{
+      first,
+      for (final room in rooms)
+        for (final revision in room.limits)
+          if (revision.since.isAfter(first) && revision.since.isBefore(last))
+            revision.since,
+    }.toList()..sort();
+    double x(DateTime t) => first == last
+        ? rect.left
+        : rect.left +
+              rect.width *
+                  t.difference(first).inMicroseconds /
+                  last.difference(first).inMicroseconds;
+    for (final (index, time) in boundaries.indexed) {
+      final limits = rooms.map((room) => room.bands(metric, time)).toSet();
+      if (limits.length != 1) continue;
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTRB(
+          x(time),
+          rect.top,
+          index + 1 < boundaries.length ? x(boundaries[index + 1]) : rect.right,
+          rect.bottom,
+        ),
       );
-      canvas.drawRect(
-        area,
-        Paint()..color = condition.color.withValues(alpha: .085),
-      );
-      if (clamped == y) dashed(y, condition.color.withValues(alpha: .8), 4);
+      final (lc, lw, hw, hc) = limits.single;
+      // Shade only the visible parts of the configured warning and critical bands.
+      for (final (limit, upper, condition) in [
+        (lw, false, Condition.warning),
+        (hw, true, Condition.warning),
+        (lc, false, Condition.critical),
+        (hc, true, Condition.critical),
+      ]) {
+        if (!upper && !metric.twoSided) continue;
+        final y = scale.y(limit);
+        if (upper ? y <= rect.top : y >= rect.bottom) continue;
+        final clamped = y.clamp(rect.top, rect.bottom);
+        final area = Rect.fromLTRB(
+          rect.left,
+          upper ? rect.top : clamped,
+          rect.right,
+          upper ? clamped : rect.bottom,
+        );
+        canvas.drawRect(
+          area,
+          Paint()..color = condition.color.withValues(alpha: .085),
+        );
+        if (clamped == y) dashed(y, condition.color.withValues(alpha: .8), 4);
+      }
+      canvas.restore();
     }
     if (cursor != null) {
       final x = scale.x(cursor!);

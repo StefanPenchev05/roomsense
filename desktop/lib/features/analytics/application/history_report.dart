@@ -29,31 +29,35 @@ class HistoryReport {
     final priorIndex = previous.isBefore(timeline.first)
         ? null
         : timeline.indexWhere((t) => !t.isBefore(previous));
-    for (final (index, room) in snapshot.rooms.indexed) {
+    for (final (index, room) in snapshot.historyRooms.indexed) {
       if (roomIds.isNotEmpty && !roomIds.contains(room.id)) continue;
-      final sensor = room.sensors[metric];
-      if (sensor == null) {
+      final channels = room.channels(metric);
+      if (channels.isEmpty) {
         unsupported.add(room);
         continue;
       }
-      final values = sensor.values.sublist(start, end);
-      traces.add(
-        Trace(
-          metric: metric,
-          room: room,
-          colorIndex: index,
-          sensor: sensor,
-          times: times,
-          values: values,
-          quality: values.last == null ? Quality.missing : Quality.received,
-        ),
-      );
-      if (priorIndex != null && priorIndex < start) {
-        final before = MeasurementStats.calculate(
-          metric,
-          sensor.values.getRange(priorIndex, start),
+      for (final sensor in channels) {
+        if (sensor.intervals.isNotEmpty && !times.any(sensor.assignedAt))
+          continue;
+        final values = sensor.values.sublist(start, end);
+        traces.add(
+          Trace(
+            metric: metric,
+            room: room,
+            colorIndex: index,
+            sensor: sensor,
+            times: times,
+            values: values,
+            quality: values.last == null ? Quality.missing : Quality.received,
+          ),
         );
-        if (before != null) previousMeans[room.id] = before.avg;
+        if (priorIndex != null && priorIndex < start) {
+          final before = MeasurementStats.calculate(
+            metric,
+            sensor.values.getRange(priorIndex, start),
+          );
+          if (before != null) previousMeans[traces.last.key] = before.avg;
+        }
       }
     }
   }
@@ -65,28 +69,27 @@ class HistoryReport {
   final traces = <Trace>[];
   final unsupported = <Room>[];
   final previousMeans = <String, double>{};
-  late final statistics = MeasurementStats.calculate(
-    metric,
-    traces.expand((trace) => trace.values),
-  );
-  int get slots => times.length * traces.length;
+  late final statistics = MeasurementStats.forTraces(traces);
+  late final int slots = traces.fold<int>(0, (n, t) => n + t.slots);
   int get missing => slots - (statistics?.count ?? 0);
 
   /// Iterate chronologically, including missing packets on supported channels.
   Iterable<Reading> get readings sync* {
     for (var i = 0; i < times.length; i++) {
       for (final trace in traces) {
-        yield Reading(trace, i);
+        if (trace.sensor!.assignedAt(times[i])) yield Reading(trace, i);
       }
     }
   }
 
   /// Use the same boundaries as the chart when inspecting an average.
   Iterable<Reading> bucketReadings(Reading point) sync* {
-    final trace = traces.firstWhere((t) => t.room.id == point.trace.room.id);
+    final trace = traces.firstWhere((t) => t.sensor == point.trace.sensor);
     final after = point.index == 0 ? null : point.trace.times[point.index - 1];
     for (var i = 0; i < times.length && !times[i].isAfter(point.time); i++) {
-      if (after == null || times[i].isAfter(after)) yield Reading(trace, i);
+      if (trace.sensor!.assignedAt(times[i]) &&
+          (after == null || times[i].isAfter(after)))
+        yield Reading(trace, i);
     }
   }
 
