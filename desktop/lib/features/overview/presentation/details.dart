@@ -138,13 +138,14 @@ Future<bool?> showOverviewDetails(
                         onPressed: () => open(OverviewDestination.rooms),
                         child: const Text('Manage rooms'),
                       ),
-                      FilledButton(
-                        onPressed: () {
-                          Navigator.pop(context, true);
-                          controller.selectRoom(selected);
-                        },
-                        child: const Text('Show room trends'),
-                      ),
+                      if (report!.devices.isNotEmpty)
+                        FilledButton(
+                          onPressed: () {
+                            Navigator.pop(context, true);
+                            controller.selectRoom(selected);
+                          },
+                          child: const Text('Show room trends'),
+                        ),
                     ],
                   ),
                 ],
@@ -169,7 +170,7 @@ class _Line extends StatelessWidget {
         Expanded(
           child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
         ),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             style: Theme.of(context).textTheme.titleSmall,
@@ -277,7 +278,7 @@ class _Devices extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
-                Flexible(
+                Expanded(
                   child: Text(
                     device.connected
                         ? 'Connected'

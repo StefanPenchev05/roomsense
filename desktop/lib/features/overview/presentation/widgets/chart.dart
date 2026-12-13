@@ -171,33 +171,30 @@ class TrendPanel extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 4),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: change == null
-                    ? Text(
-                        trend.hasData
-                            ? 'No significant changes'
-                            : 'No trend available',
-                        style: theme.textTheme.bodySmall,
-                      )
-                    : Row(
-                        children: [
-                          Icon(
-                            LucideIcons.circle,
-                            size: 10,
-                            color: metric.color,
+              change == null
+                  ? Text(
+                      trend.hasData
+                          ? 'No significant changes'
+                          : 'No trend available',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.circle, size: 10, color: metric.color),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${change.delta > 0 ? '+' : ''}${metric.format(change.delta)} in 30 min · ${_changeTime(trend.points[change.index].time)}',
+                            style: theme.textTheme.bodySmall,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              '${change.delta > 0 ? '+' : ''}${metric.format(change.delta)} in 30 min · ${_changeTime(trend.points[change.index].time)}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
+                        ),
+                      ],
+                    ),
               LinkButton('Analytics', onAnalytics),
             ],
           ),
@@ -397,6 +394,8 @@ class _PlotPainter extends CustomPainter {
         ? 2
         : plot.width < 440
         ? 4
+        : trend.period == Period.week
+        ? 7
         : 6;
     for (var i = 0; i <= ticks; i++) {
       final sample =

@@ -16,10 +16,12 @@ class OverviewScope extends InheritedWidget {
     super.key,
     required this.controller,
     required this.open,
+    required this.refresh,
     required super.child,
   });
 
   final OverviewController controller;
+  final VoidCallback refresh;
   final ValueChanged<OverviewDestination> open;
 
   static OverviewScope of(BuildContext context) =>
@@ -27,5 +29,7 @@ class OverviewScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(OverviewScope oldWidget) =>
-      controller != oldWidget.controller || open != oldWidget.open;
+      controller != oldWidget.controller ||
+      open != oldWidget.open ||
+      refresh != oldWidget.refresh;
 }

@@ -51,165 +51,186 @@ class _OverviewPageState extends State<OverviewPage> {
     final controller = scope.controller;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Material(
-      color: theme.brightness == Brightness.dark
-          ? colors.surfaceContainerLow
-          : const Color(0xFFF6F8FC),
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) {
-          final report = controller.report;
-          final room = controller.room;
-          return SingleChildScrollView(
-            controller: _scroll,
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
-              vertical: 22,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1440),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(controller),
-                    const SizedBox(height: 18),
-                    if (report == null)
-                      _EmptyState(controller)
-                    else ...[
-                      if (controller.failed ||
-                          !report.snapshot.online ||
-                          report.outdated) ...[
-                        _SyncNotice(controller),
-                        const SizedBox(height: 16),
-                      ],
-                      if (report.rooms.isEmpty)
+    return SizedBox.expand(
+      child: Material(
+        color: theme.brightness == Brightness.dark
+            ? colors.surfaceContainerLow
+            : const Color(0xFFF6F8FC),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final report = controller.report;
+            return SingleChildScrollView(
+              controller: _scroll,
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
+                vertical: 22,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(controller),
+                      const SizedBox(height: 18),
+                      if (report == null)
                         _EmptyState(controller)
                       else ...[
-                        if (report.devices.isEmpty) ...[
-                          Panel(
-                            child: PanelTitle(
-                              'No registered devices',
-                              trailing: LinkButton(
-                                'Devices',
-                                () => scope.open(OverviewDestination.devices),
-                              ),
-                            ),
-                          ),
+                        if (controller.failed ||
+                            !report.snapshot.online ||
+                            report.outdated) ...[
+                          _SyncNotice(controller),
                           const SizedBox(height: 16),
                         ],
-                        MetricTiles(controller: controller),
-                        const SizedBox(height: 16),
-                        LayoutBuilder(
-                          builder: (context, bounds) {
-                            final scale =
-                                MediaQuery.textScalerOf(context).scale(14) / 14;
-                            final wide = bounds.maxWidth >= 810 * scale;
-                            final right = (bounds.maxWidth * .335).clamp(
-                              280.0,
-                              420.0,
-                            );
-                            final chart = TrendPanel(
-                              controller: controller,
-                              trend: report.trend(
-                                controller.metric,
-                                controller.period,
-                                room: room,
-                              ),
-                              onAnalytics: () =>
-                                  scope.open(OverviewDestination.analytics),
-                            );
-                            final health = SizedBox(
-                              height: 304 + (scale - 1).clamp(0, 3) * 190,
-                              child: HealthPanel(
-                                report: report,
-                                room: room,
-                                onRooms: () =>
-                                    scope.open(OverviewDestination.rooms),
-                                onDevices: () => showOverviewDetails(
-                                  context,
-                                  devices: true,
-                                  room: room,
-                                ),
-                                onHealth: () => showOverviewDetails(context),
-                              ),
-                            );
-                            final table = RoomList(
-                              report: report,
-                              selected: room,
-                              onRoom: _roomDetails,
-                              onManage: () =>
-                                  scope.open(OverviewDestination.rooms),
-                            );
-                            final alerts = AlertsPanel(
-                              alerts: report.alertsFor(room),
-                              now: report.now,
-                              onOpen: () =>
-                                  scope.open(OverviewDestination.alerts),
-                              onIncident: (alert) => _roomDetails(alert.room),
-                            );
-                            const gap = SizedBox(height: 16);
-                            if (wide) {
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      children: [chart, gap, table],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  SizedBox(
-                                    width: right,
-                                    child: Column(
-                                      children: [health, gap, alerts],
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }
-                            return Column(
-                              children: [
-                                chart,
-                                gap,
-                                if (bounds.maxWidth >= 570 * scale)
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(child: health),
-                                      const SizedBox(width: 14),
-                                      Expanded(child: alerts),
-                                    ],
-                                  )
-                                else ...[
-                                  health,
-                                  gap,
-                                  alerts,
-                                ],
-                                gap,
-                                table,
-                              ],
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: LinkButton(
-                            'Live monitoring',
-                            () => scope.open(OverviewDestination.monitoring),
+                        if (report.rooms.isEmpty)
+                          _EmptyState(controller)
+                        else ...[
+                          if (report.devices.isNotEmpty) ...[
+                            MetricTiles(controller: controller),
+                            const SizedBox(height: 16),
+                          ],
+                          _OverviewPanels(onRoom: _roomDetails),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: LinkButton(
+                              'Live monitoring',
+                              () => scope.open(OverviewDestination.monitoring),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _OverviewPanels extends StatelessWidget {
+  const _OverviewPanels({required this.onRoom});
+  final ValueChanged<Room> onRoom;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = OverviewScope.of(context);
+    final controller = scope.controller;
+    final report = controller.report!;
+    final room = controller.room;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final wide = bounds.maxWidth >= 810 * scale;
+        final right = (bounds.maxWidth * .335).clamp(280.0, 420.0);
+        final health = HealthPanel(
+          report: report,
+          room: room,
+          onRooms: () => scope.open(OverviewDestination.rooms),
+          onDevices: () =>
+              showOverviewDetails(context, devices: true, room: room),
+          onHealth: () => showOverviewDetails(context),
+        );
+        final table = RoomList(
+          report: report,
+          selected: room,
+          onRoom: onRoom,
+          onManage: () => scope.open(OverviewDestination.rooms),
+        );
+        if (report.devices.isEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PanelTitle(
+                      'No registered devices',
+                      trailing: LinkButton(
+                        'Devices',
+                        () => scope.open(OverviewDestination.devices),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Assign a device to a room to start collecting measurements.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(height: 16),
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: table),
+                    const SizedBox(width: 16),
+                    SizedBox(width: right, child: health),
+                  ],
+                )
+              else ...[
+                health,
+                const SizedBox(height: 16),
+                table,
+              ],
+            ],
           );
-        },
-      ),
+        }
+        final chart = TrendPanel(
+          controller: controller,
+          trend: report.trend(controller.metric, controller.period, room: room),
+          onAnalytics: () => scope.open(OverviewDestination.analytics),
+        );
+        final alerts = AlertsPanel(
+          alerts: report.alertsFor(room),
+          now: report.now,
+          onOpen: () => scope.open(OverviewDestination.alerts),
+          onIncident: (alert) => onRoom(alert.room),
+        );
+        const gap = SizedBox(height: 16);
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Column(children: [chart, gap, table])),
+              const SizedBox(width: 16),
+              SizedBox(
+                width: right,
+                child: Column(children: [health, gap, alerts]),
+              ),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            chart,
+            gap,
+            if (bounds.maxWidth >= 570 * scale)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: health),
+                  const SizedBox(width: 14),
+                  Expanded(child: alerts),
+                ],
+              )
+            else ...[
+              health,
+              gap,
+              alerts,
+            ],
+            gap,
+            table,
+          ],
+        );
+      },
     );
   }
 }
@@ -239,7 +260,7 @@ class _Header extends StatelessWidget {
               header: true,
               child: Text('Overview', style: theme.textTheme.headlineMedium),
             ),
-            if (report != null && report.rooms.isNotEmpty)
+            if (report != null && report.devices.isNotEmpty)
               PopupMenuButton<String>(
                 tooltip: 'Filter by room',
                 borderRadius: BorderRadius.circular(9),
@@ -335,7 +356,9 @@ class _Header extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              onPressed: controller.loading ? null : controller.refresh,
+              onPressed: controller.loading
+                  ? null
+                  : OverviewScope.of(context).refresh,
               icon: controller.loading
                   ? const SizedBox.square(
                       dimension: 16,
@@ -385,7 +408,9 @@ class _EmptyState extends StatelessWidget {
             if (!waiting)
               if (failed)
                 TextButton(
-                  onPressed: controller.refresh,
+                  onPressed: controller.loading
+                      ? null
+                      : OverviewScope.of(context).refresh,
                   child: const Text('Retry'),
                 )
               else
@@ -435,7 +460,9 @@ class _SyncNotice extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: controller.refresh,
+              onPressed: controller.loading
+                  ? null
+                  : OverviewScope.of(context).refresh,
               child: const Text('Retry'),
             ),
           ],

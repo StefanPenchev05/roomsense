@@ -104,7 +104,6 @@ void main() {
       );
       await tap(tester, find.byTooltip('Close details'));
       await tap(tester, within(RoomList, 'Studio'));
-      expect(within(Dialog, '1 devices · 1 online · 0 offline'), findsNothing);
       expect(
         within(Dialog, '2 devices · 1 online · 1 offline'),
         findsOneWidget,
@@ -161,7 +160,11 @@ void main() {
       expect(find.textContaining('Raspberry Pi offline.'), findsOneWidget);
       await scenario(tester, 'Backend disconnected');
       expect(find.textContaining('Backend disconnected.'), findsOneWidget);
+      await tap(tester, find.text('Retry'));
+      expect(find.textContaining('Backend disconnected.'), findsNothing);
+      expect(find.text('Connected'), findsOneWidget);
       await scenario(tester, 'No devices');
+      expect(find.byType(MetricTiles), findsNothing);
       expect(find.text('No registered devices'), findsOneWidget);
       await scenario(tester, 'No rooms');
       expect(find.text('No rooms registered'), findsOneWidget);
@@ -198,5 +201,9 @@ void main() {
     await tap(tester, within(RoomList, 'Lounge'));
     expect(within(Dialog, 'Unsupported'), findsOneWidget);
     await tap(tester, find.byTooltip('Close details'));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

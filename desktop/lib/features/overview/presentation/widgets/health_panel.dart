@@ -49,7 +49,14 @@ class HealthPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(
+          SizedBox(
+            height:
+                94 +
+                (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(
+                      0,
+                      3,
+                    ) *
+                    90,
             child: room == null
                 ? Row(
                     children: [
@@ -198,26 +205,47 @@ class _StatusRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 34),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: theme.colorScheme.outline),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                title,
-                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
-              ),
+        child: Center(
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16, color: theme.colorScheme.outline),
+                    const SizedBox(width: 9),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Dot(state, size: 7),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(value, style: theme.textTheme.labelMedium),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 13,
+                      color: theme.colorScheme.outline,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            Dot(state, size: 7),
-            const SizedBox(width: 6),
-            Text(value, style: theme.textTheme.labelMedium),
-            const SizedBox(width: 6),
-            Icon(
-              LucideIcons.chevronRight,
-              size: 13,
-              color: theme.colorScheme.outline,
-            ),
-          ],
+          ),
         ),
       ),
     );

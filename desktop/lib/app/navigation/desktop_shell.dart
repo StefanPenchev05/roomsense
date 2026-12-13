@@ -56,6 +56,17 @@ class _DesktopShellState extends State<DesktopShell> {
     });
   }
 
+  void _manualRefresh() {
+    final source = _source;
+    if (source is SimulatedOverviewRepository &&
+        (source.scenario == Scenario.offline ||
+            source.scenario == Scenario.backend)) {
+      // Manual retries restore the simulated link. Polls keep the outage active.
+      setState(() => source.scenario = Scenario.live);
+    }
+    _overview.refresh();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -160,6 +171,7 @@ class _DesktopShellState extends State<DesktopShell> {
                         child: OverviewScope(
                           controller: _overview,
                           open: _open,
+                          refresh: _manualRefresh,
                           child: AnimatedSwitcher(
                             duration: MediaQuery.disableAnimationsOf(context)
                                 ? Duration.zero

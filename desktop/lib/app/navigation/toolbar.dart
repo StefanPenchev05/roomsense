@@ -33,7 +33,10 @@ class WorkspaceToolbar extends StatelessWidget {
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final narrow = onSearch != null;
-    final wide = MediaQuery.sizeOf(context).width >= 810;
+    final width = MediaQuery.sizeOf(context).width;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final wide = width >= 810 * scale;
+    final compact = narrow || width < 600 * scale;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 22),
       height: 66,
@@ -114,7 +117,7 @@ class WorkspaceToolbar extends StatelessWidget {
               ],
               child: Padding(
                 padding: const EdgeInsets.all(9),
-                child: narrow
+                child: compact
                     ? Icon(LucideIcons.radio, size: 18, color: colors.primary)
                     : Row(
                         children: [

@@ -71,6 +71,10 @@ roomsense/
 │   │   │   └── navigation/
 │   │   ├── features/
 │   │   │   ├── overview/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── presentation/
 │   │   │   ├── monitoring/
 │   │   │   ├── analytics/
 │   │   │   ├── rooms/

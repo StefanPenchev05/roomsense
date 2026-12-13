@@ -129,10 +129,14 @@ class PanelTitle extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Text(
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        Text(
           title,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontSize: 17,
@@ -140,9 +144,9 @@ class PanelTitle extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-      ),
-      ?trailing,
-    ],
+        ?trailing,
+      ],
+    ),
   );
 }
 
@@ -201,7 +205,7 @@ class LinkButton extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label),
+        Flexible(child: Text(label)),
         const SizedBox(width: 5),
         const Icon(LucideIcons.arrowUpRight, size: 14),
       ],

@@ -38,7 +38,9 @@ class OverviewController extends ChangeNotifier {
       final data = await _repository.fetch();
       if (request != _generation) return;
       report = OverviewReport(data, _clock());
-      if (room == null) _roomId = null;
+      if (room == null || data.rooms.every((r) => r.devices.isEmpty)) {
+        _roomId = null;
+      }
     } catch (_) {
       if (request != _generation) return;
       failed = true;
