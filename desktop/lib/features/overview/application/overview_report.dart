@@ -74,44 +74,52 @@ class OverviewReport {
         'offline',
       );
     }
-    for (final entry in room.sensors.entries) {
-      final metric = entry.key;
-      final sensor = entry.value;
-      if (!sensor.device.connected) continue;
-      // An old snapshot must not turn a single outage into dozens of sensor
-      // incidents or silently resolve existing threshold violations.
-      final state = sensor.availability(outdated ? snapshot.syncedAt : now);
-      if (state != Availability.current) {
+    for (final metric in Metric.values) {
+      for (final sensor in room.current(metric)) {
+        if (!sensor.device.connected) continue;
+        // An old snapshot must not turn a single outage into dozens of sensor
+        // incidents or silently resolve existing threshold violations.
+        final state = sensor.availability(outdated ? snapshot.syncedAt : now);
+        if (state != Availability.current) {
+          issue(
+            sensor.device,
+            Condition.warning,
+            '${metric.label} ${state.name}',
+            sensor.lastReading ?? snapshot.syncedAt,
+            metric.name,
+          );
+          continue;
+        }
+        if (status == Condition.unknown) status = Condition.healthy;
+        final value = sensor.values.last!;
+        final severity = room.evaluate(metric, value);
+        if (severity == Condition.healthy) continue;
+        // Resolve recent crossings at the same precision as Live monitoring.
+        DateTime? crossing(List<double?> values, List<DateTime> times) {
+          for (var i = values.length - 2; i >= 0; i--) {
+            final previous = values[i];
+            if (previous == null ||
+                room.evaluate(metric, previous, times[i]) != severity) {
+              return times[i + 1];
+            }
+          }
+          return null;
+        }
+
+        final since =
+            crossing(sensor.liveValues, snapshot.liveTimestamps) ??
+            crossing(sensor.values, snapshot.timestamps) ??
+            snapshot.timestamps.first;
+        final high = value >= room.bands(metric).$3;
+        final label = metric == Metric.co2 ? 'CO₂' : metric.label.toLowerCase();
         issue(
           sensor.device,
-          Condition.warning,
-          '${metric.label} ${state.name}',
-          sensor.lastReading ?? snapshot.syncedAt,
+          severity,
+          '${high ? 'High' : 'Low'} $label',
+          since,
           metric.name,
         );
-        continue;
       }
-      if (status == Condition.unknown) status = Condition.healthy;
-      final value = sensor.values.last!;
-      final severity = metric.evaluate(value);
-      if (severity == Condition.healthy) continue;
-      // Resolve recent crossings at the same precision as Live monitoring.
-      bool outsideIncident(double? value) =>
-          value == null || metric.evaluate(value) != severity;
-      final recent = sensor.liveValues.lastIndexWhere(outsideIncident);
-      final since = recent >= 0
-          ? snapshot.liveTimestamps[recent + 1]
-          : snapshot.timestamps[sensor.values.lastIndexWhere(outsideIncident) +
-                1];
-      final high = value >= metric.bands.$3;
-      final label = metric == Metric.co2 ? 'CO₂' : metric.label.toLowerCase();
-      issue(
-        sensor.device,
-        severity,
-        '${high ? 'High' : 'Low'} $label',
-        since,
-        metric.name,
-      );
     }
     _conditions[room.id] = outdated ? Condition.unknown : status;
   }
@@ -119,19 +127,28 @@ class OverviewReport {
   Trend trend(Metric metric, Period period, {Room? room}) {
     final times = snapshot.timestamps;
     final start = times.last.subtract(period.duration);
-    final sensors = [
-      for (final item in room == null ? rooms : [room]) ?item.sensors[metric],
-    ];
-    final current = sensors
-        .where((s) => s.availability(now) == Availability.current)
-        .toList();
+    final selected = room == null ? rooms : [room];
+    final active = [for (final item in selected) ...item.current(metric)];
+    final current = [for (final item in selected) ?item.value(metric, now)];
+    final history = [for (final item in selected) item.channels(metric)];
     final points = <Sample>[];
     for (var i = 0; i < times.length; i++) {
       if (times[i].isBefore(start)) continue;
-      final readings = [
-        for (final sensor in i == times.length - 1 ? current : sensors)
-          ?sensor.values[i],
-      ];
+      // Give each reporting room one vote, regardless of sensor count.
+      final readings = i == times.length - 1 ? current : <double>[];
+      if (i != times.length - 1) {
+        for (final group in history) {
+          var count = 0, total = 0.0;
+          for (final sensor in group) {
+            final value = sensor.values[i];
+            if (value != null) {
+              total += value;
+              count++;
+            }
+          }
+          if (count != 0) readings.add(total / count);
+        }
+      }
       points.add((
         time: times[i],
         value: readings.isEmpty ? null : _mean(readings),
@@ -139,11 +156,11 @@ class OverviewReport {
     }
     final availability = current.isNotEmpty
         ? Availability.current
-        : sensors.isEmpty
+        : active.isEmpty
         ? Availability.unsupported
-        : sensors.any((s) => s.failed)
+        : active.any((s) => s.failed)
         ? Availability.failed
-        : sensors.any((s) => s.availability(now) == Availability.outdated)
+        : active.any((s) => s.availability(now) == Availability.outdated)
         ? Availability.outdated
         : Availability.unavailable;
     return Trend(metric, period, points, availability, current.length);

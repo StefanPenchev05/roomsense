@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
+import 'package:roomsense/features/rooms/domain/room_directory.dart';
 import 'package:roomsense/features/users/application/profile_service.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_account_source.dart';
@@ -25,10 +27,12 @@ class RoomSenseApp extends StatefulWidget {
   factory RoomSenseApp.simulated({
     SettingsController? settings,
     ProfileStore? profileStore,
+    RoomStore? roomStore,
   }) => RoomSenseApp(
     session: UserSession(const SimulatedSessionRepository()),
     settings: settings,
     profileStore: profileStore,
+    overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore),
   );
 
   final ProfileStore? profileStore;

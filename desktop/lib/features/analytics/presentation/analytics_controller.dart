@@ -59,9 +59,9 @@ class AnalyticsController extends ChangeNotifier {
 
   void _sync() {
     final snapshot = feed.snapshot;
-    if (snapshot != null && snapshot.rooms.isNotEmpty && _roomIds.isNotEmpty) {
+    if (snapshot != null && _roomIds.isNotEmpty) {
       _roomIds = Set.unmodifiable(
-        _roomIds.intersection(snapshot.rooms.map((r) => r.id).toSet()),
+        _roomIds.intersection(snapshot.historyRooms.map((r) => r.id).toSet()),
       );
     }
     if (snapshot != _report?.snapshot) _report = null;

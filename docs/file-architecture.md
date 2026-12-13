@@ -88,6 +88,10 @@ roomsense/
 │   │   │   │   ├── infrastructure/
 │   │   │   │   └── presentation/
 │   │   │   ├── rooms/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── presentation/
 │   │   │   ├── devices/
 │   │   │   ├── alerts/
 │   │   │   ├── system_health/

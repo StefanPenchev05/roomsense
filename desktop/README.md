@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. Settings configures these views and the shared simulation. The other five sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring, Analytics and Rooms share its simulated data. Settings configures these views and the shared simulation. The other four sidebar sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -23,6 +23,18 @@ Choose the command for your host operating system.
 Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Your theme persists across launches.
 
 On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settings.
+
+## Manage rooms
+
+Open **Rooms** from the sidebar. The summary filters by health. Search by name, code, location or device ID, filter for reading issues or disconnected devices, or sort by name, device count or latest reading. Select a room for its hour-long trends, assignments, threshold ranges and recent alerts.
+
+- **Add room** accepts a unique name, an optional room code, type, location and description. A room can start without devices. Cancel or press Escape to discard a draft after confirmation.
+- **Manage assignments** lists the simulated inventory. Select devices to assign them, or clear their checkboxes to release them. Moving a device from another room requires confirmation. When several sensors report the same metric, the room displays their mean and lists individual readings. Health checks evaluate each channel separately.
+- **Edit thresholds** enables per-room warning and critical bands. Temperature and humidity have both lower and upper limits. CO₂ and noise have upper limits. RoomSense converts temperature entries back to Celsius before evaluation. Restoring defaults affects subsequent observations.
+- **Compare rooms** shows current values, health, device availability and active alert counts. Select rooms and choose **Compare history** to carry the selection into Analytics. The room detail view also links to filtered Live monitoring and Analytics.
+- **Remove room** asks for confirmation, unassigns its devices and retires its unique ID. Analytics still offers removed rooms. A new room with the same name receives a different ID.
+
+The app saves room edits, changes of assignment, limit revisions and the simulation start time in `roomsense-rooms.json` in the application support directory. The simulator regenerates its rolling seven-day history using the room and limits in effect at each timestamp. Room configuration is separate from application preferences and the personal profile. **No rooms** and **No devices** temporarily hide data. Editing from either preview resumes live simulation. A failed write leaves the previous configuration in place.
 
 ## My profile
 
@@ -85,7 +97,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [monitoring](lib/features/monitoring) | Live comparisons, inspection, filters and display controls |
 | [telemetry](lib/features/telemetry) | Shared rooms, devices, channels, measurement rules, simulated source and polling |
 | [analytics](lib/features/analytics) | Historical exploration, statistics, comparisons and CSV export |
-| [rooms](lib/features/rooms) | Room identity, details and assignments |
+| [rooms](lib/features/rooms) | Room information, timed device assignments, threshold revisions and room comparisons |
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Raspberry Pi and service health |
@@ -107,7 +119,9 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 
 [SettingsController](lib/features/settings/presentation/settings_controller.dart) saves validated [preferences](lib/features/settings/domain/preferences.dart) through an injected [local store](lib/features/settings/infrastructure/local_preferences.dart). [SettingsScope](lib/features/settings/presentation/settings_scope.dart) shares one display formatter above the navigator. The shell applies monitoring defaults on launch and when the corresponding preference changes. [Notification policy](lib/features/settings/application/notification_policy.dart) is independent of the alert records.
 
-The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all three screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
+The [room service](lib/features/rooms/application/room_service.dart) validates changes against the [directory](lib/features/rooms/domain/room_directory.dart) before it replaces the saved configuration. The [room projection](lib/features/rooms/application/room_projection.dart) assigns the simulator’s physical sensor channels to rooms for each interval. Reports, CSV exports and charts use this shared snapshot. Future permission checks can run at the room service boundary.
+
+The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all four screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
 
 Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for all three sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 

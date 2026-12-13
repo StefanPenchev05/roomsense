@@ -44,7 +44,7 @@ class ComparisonTable extends StatelessWidget {
               final compact = width < 610;
               Widget row(Trace? trace) {
                 final stats = trace?.statistics;
-                final prior = report.previousMeans[trace?.room.id];
+                final prior = report.previousMeans[trace?.key];
                 final diff = stats == null || prior == null
                     ? null
                     : stats.avg - prior;
@@ -99,7 +99,7 @@ class ComparisonTable extends StatelessWidget {
                               ],
                               Flexible(
                                 child: Text(
-                                  trace?.room.name ?? context.tr('Room'),
+                                  trace?.label ?? context.tr('Room'),
                                   style: trace == null
                                       ? textStyle
                                       : style?.copyWith(

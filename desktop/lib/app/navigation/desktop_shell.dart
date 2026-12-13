@@ -18,6 +18,8 @@ import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_
 import 'package:roomsense/features/users/presentation/profile_page.dart';
 import 'package:roomsense/features/settings/presentation/settings_page.dart';
 
+import 'package:roomsense/features/rooms/presentation/room_scope.dart';
+
 import 'macos_menu.dart';
 import 'section.dart';
 import 'section_search.dart';
@@ -38,6 +40,7 @@ class DesktopShell extends StatefulWidget {
 class _DesktopShellState extends State<DesktopShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   Section _current = Section.overview;
+  String? _roomId;
   bool _collapsed = false;
   bool _profileOpen = false;
   SettingsGroup _initialGroup = SettingsGroup.appearance;
@@ -207,7 +210,7 @@ class _DesktopShellState extends State<DesktopShell> {
   Widget get _page {
     if (_profileOpen) {
       return ProfilePage(
-        onBack: () => _select(_current, group: _initialGroup),
+        onBack: () => _select(_current, group: _initialGroup, roomId: _roomId),
         onSettings: (group) => _select(Section.settings, group: group),
       );
     }
@@ -220,6 +223,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   void _select(
     Section section, {
+    String? roomId,
     SettingsGroup group = SettingsGroup.appearance,
   }) {
     _scaffold.currentState?.closeDrawer();
@@ -227,6 +231,7 @@ class _DesktopShellState extends State<DesktopShell> {
     setState(() {
       _profileOpen = false;
       _current = section;
+      _roomId = roomId;
       _initialGroup = group;
     });
   }
@@ -264,7 +269,7 @@ class _DesktopShellState extends State<DesktopShell> {
       },
       onSelect: (section) {
         if (ModalRoute.isCurrentOf(context) != true) {
-          if (_profileOpen) {
+          if (_profileOpen || _current == Section.rooms) {
             Navigator.of(context).maybePop();
             return;
           }
@@ -351,12 +356,42 @@ class _DesktopShellState extends State<DesktopShell> {
                                     : (_, _) async => context.tr(
                                         'Connection test unavailable',
                                       ),
-                                child: AnimatedSwitcher(
-                                  duration:
-                                      MediaQuery.disableAnimationsOf(context)
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 180),
-                                  child: _page,
+                                child: RoomScope(
+                                  service:
+                                      source is SimulatedTelemetryRepository
+                                      ? source.management
+                                      : null,
+                                  resumeSimulation:
+                                      source is SimulatedTelemetryRepository &&
+                                          (source.scenario == Scenario.empty ||
+                                              source.scenario ==
+                                                  Scenario.noDevices)
+                                      ? () async {
+                                          setState(
+                                            () =>
+                                                source.scenario = Scenario.live,
+                                          );
+                                          await _overview.refresh(reset: true);
+                                        }
+                                      : null,
+                                  selected: _roomId,
+                                  open: (id) =>
+                                      _select(Section.rooms, roomId: id),
+                                  live: (id) {
+                                    _monitoring.selectRooms({id});
+                                    _select(Section.monitoring);
+                                  },
+                                  history: (ids) {
+                                    _analytics.select(rooms: ids);
+                                    _select(Section.analytics);
+                                  },
+                                  child: AnimatedSwitcher(
+                                    duration:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
+                                    child: _page,
+                                  ),
                                 ),
                               ),
                             ),

@@ -19,7 +19,13 @@ Color traceColor(Trace trace, Brightness brightness) {
     Color(0xFFE55191),
     Color(0xFF5595B8),
   ];
-  final color = palette[trace.colorIndex % palette.length];
+  final source = trace.sensor;
+  final channel = source == null
+      ? 0
+      : trace.room.channels(trace.metric).indexOf(source);
+  final color =
+      palette[(trace.colorIndex + (channel < 0 ? 0 : channel)) %
+          palette.length];
   return brightness == Brightness.dark
       ? Color.lerp(color, Colors.white, .24)!
       : color;
@@ -70,7 +76,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
     final theme = Theme.of(context);
     final traces = widget.traces;
     final selected = traces.indexWhere(
-      (trace) => trace.room.id == widget.highlightedRoom,
+      (trace) => trace.key == widget.highlightedRoom,
     );
     final metric = traces.first.metric;
     final times = traces.first.times;
@@ -85,7 +91,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
             '{0} chart. Use left and right for time, up and down for rooms, Enter for details.',
             {'0': context.tr(metric.label)},
           )
-        : '${reading.trace.room.name}, $timeLabel, ${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}';
+        : '${reading.trace.label}, $timeLabel, ${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}';
     void move(int delta, int line) => setState(() {
       _cursor = ((_cursor ?? end) + delta).clamp(0, end);
       _line = (_line + line).clamp(0, traces.length - 1);
@@ -195,7 +201,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
-                                '$timeLabel · ${reading.trace.room.name}\n${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}',
+                                '$timeLabel · ${reading.trace.label}\n${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.surface,
                                 ),
@@ -356,29 +362,60 @@ class _Lines extends CustomPainter {
             : .5,
       );
     }
-    final (lc, lw, hw, hc) = metric.bands;
-    // Shade only the visible parts of the configured warning and critical bands.
-    for (final (limit, upper, condition) in [
-      (lw, false, Condition.warning),
-      (hw, true, Condition.warning),
-      (lc, false, Condition.critical),
-      (hc, true, Condition.critical),
-    ]) {
-      if (limit == 0) continue;
-      final y = scale.y(limit);
-      if (upper ? y <= rect.top : y >= rect.bottom) continue;
-      final clamped = y.clamp(rect.top, rect.bottom);
-      final area = Rect.fromLTRB(
-        rect.left,
-        upper ? rect.top : clamped,
-        rect.right,
-        upper ? clamped : rect.bottom,
+    // Apply each version only over its effective time span. A common
+    // shaded range would misrepresent rooms with differing thresholds.
+    final rooms = scale.traces.map((t) => t.room).toSet();
+    final first = scale.times.first, last = scale.times.last;
+    final boundaries = <DateTime>{
+      first,
+      for (final room in rooms)
+        for (final revision in room.limits)
+          if (revision.since.isAfter(first) && revision.since.isBefore(last))
+            revision.since,
+    }.toList()..sort();
+    double x(DateTime t) => first == last
+        ? rect.left
+        : rect.left +
+              rect.width *
+                  t.difference(first).inMicroseconds /
+                  last.difference(first).inMicroseconds;
+    for (final (index, time) in boundaries.indexed) {
+      final limits = rooms.map((room) => room.bands(metric, time)).toSet();
+      if (limits.length != 1) continue;
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTRB(
+          x(time),
+          rect.top,
+          index + 1 < boundaries.length ? x(boundaries[index + 1]) : rect.right,
+          rect.bottom,
+        ),
       );
-      canvas.drawRect(
-        area,
-        Paint()..color = condition.color.withValues(alpha: .085),
-      );
-      if (clamped == y) dashed(y, condition.color.withValues(alpha: .8), 4);
+      final (lc, lw, hw, hc) = limits.single;
+      // Shade only the visible parts of the configured warning and critical bands.
+      for (final (limit, upper, condition) in [
+        (lw, false, Condition.warning),
+        (hw, true, Condition.warning),
+        (lc, false, Condition.critical),
+        (hc, true, Condition.critical),
+      ]) {
+        if (!upper && !metric.twoSided) continue;
+        final y = scale.y(limit);
+        if (upper ? y <= rect.top : y >= rect.bottom) continue;
+        final clamped = y.clamp(rect.top, rect.bottom);
+        final area = Rect.fromLTRB(
+          rect.left,
+          upper ? rect.top : clamped,
+          rect.right,
+          upper ? clamped : rect.bottom,
+        );
+        canvas.drawRect(
+          area,
+          Paint()..color = condition.color.withValues(alpha: .085),
+        );
+        if (clamped == y) dashed(y, condition.color.withValues(alpha: .8), 4);
+      }
+      canvas.restore();
     }
     if (cursor != null) {
       final x = scale.x(cursor!);
