@@ -19,7 +19,9 @@ extension MetricDisplay on Metric {
   };
 
   String format(double value, {bool units = true}) {
-    final suffix = !units ? '' : (this == Metric.noise || this == Metric.co2 ? ' $unit' : unit);
+    final suffix = !units
+        ? ''
+        : (this == Metric.noise || this == Metric.co2 ? ' $unit' : unit);
     return '${value.toStringAsFixed(decimals)}$suffix';
   }
 }
@@ -39,7 +41,8 @@ extension ConditionDisplay on Condition {
     Condition.unknown => const Color(0xFF94A3B8),
   };
 
-  Color ink(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+  Color ink(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
       ? Color.lerp(color, Colors.white, .32)!
       : Color.lerp(color, Colors.black, this == Condition.warning ? .40 : .30)!;
 }
@@ -49,7 +52,11 @@ String clock(DateTime time, {bool seconds = false}) {
   return '${part(time.hour)}:${part(time.minute)}${seconds ? ':${part(time.second)}' : ''}';
 }
 
-String timestamp(DateTime time) => '${time.day}/${time.month}/${time.year} · ${clock(time, seconds: true)}';
+String timestamp(DateTime time) =>
+    '${time.day}/${time.month}/${time.year} · ${clock(time, seconds: true)}';
+
+String activeAlertCount(int count) =>
+    '$count active alert${count == 1 ? '' : 's'}';
 
 String age(DateTime time, DateTime now) {
   final difference = now.difference(time);
@@ -60,7 +67,13 @@ String age(DateTime time, DateTime now) {
 }
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.onTap, this.selected = false, this.padding = const EdgeInsets.all(20)});
+  const Panel({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.selected = false,
+    this.padding = const EdgeInsets.all(20),
+  });
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsets padding;
@@ -72,19 +85,39 @@ class Panel extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(17));
     final content = Padding(padding: padding, child: child);
     return DecoratedBox(
-      decoration: const BoxDecoration(borderRadius: radius, boxShadow: [
-        BoxShadow(color: Color(0x07243867), blurRadius: 10, offset: Offset(0, 3)),
-      ]),
+      decoration: const BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x07243867),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
       child: Material(
         color: colors.surface,
-        shape: RoundedRectangleBorder(borderRadius: radius,
-          side: BorderSide(color: selected || MediaQuery.highContrastOf(context)
-            ? colors.primary : colors.outlineVariant, width: selected ? 1.5 : 1)),
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null ? content : Semantics(
-          button: true, selected: selected,
-          child: InkWell(onTap: onTap, hoverColor: colors.primary.withValues(alpha: .04), child: content),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected || MediaQuery.highContrastOf(context)
+                ? colors.primary
+                : colors.outlineVariant,
+            width: selected ? 1.5 : 1,
+          ),
         ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? content
+            : Semantics(
+                button: true,
+                selected: selected,
+                child: InkWell(
+                  onTap: onTap,
+                  hoverColor: colors.primary.withValues(alpha: .04),
+                  child: content,
+                ),
+              ),
       ),
     );
   }
@@ -96,10 +129,21 @@ class PanelTitle extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-    Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17, letterSpacing: -.45, fontWeight: FontWeight.w600))),
-    ?trailing,
-  ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontSize: 17,
+            letterSpacing: -.45,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
 }
 
 class Dot extends StatelessWidget {
@@ -108,8 +152,11 @@ class Dot extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(width: size, height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: condition.color));
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: condition.color),
+  );
 }
 
 class StatusBadge extends StatelessWidget {
@@ -119,12 +166,22 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(color: condition.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Dot(condition, size: 6),
-      const SizedBox(width: 5),
-      Text(condition.label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: condition.ink(context), fontSize: 11.5)),
-    ]),
+    decoration: BoxDecoration(
+      color: condition.color.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Dot(condition, size: 6),
+        const SizedBox(width: 5),
+        Text(
+          condition.label,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: condition.ink(context), fontSize: 11.5),
+        ),
+      ],
+    ),
   );
 }
 
@@ -136,10 +193,18 @@ class LinkButton extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: action,
     style: TextButton.styleFrom(
-      minimumSize: const Size(32, 32), padding: const EdgeInsets.symmetric(horizontal: 6),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap, textStyle: Theme.of(context).textTheme.labelMedium),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(label), const SizedBox(width: 5), const Icon(LucideIcons.arrowUpRight, size: 14),
-    ]),
+      minimumSize: const Size(32, 32),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: Theme.of(context).textTheme.labelMedium,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        const SizedBox(width: 5),
+        const Icon(LucideIcons.arrowUpRight, size: 14),
+      ],
+    ),
   );
 }

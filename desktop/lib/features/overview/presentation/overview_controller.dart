@@ -7,7 +7,8 @@ import '../domain/environment.dart';
 
 /// The shell owns one controller so that navigation retains filters and sync state.
 class OverviewController extends ChangeNotifier {
-  OverviewController(this._repository, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  OverviewController(this._repository, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
   final OverviewRepository _repository;
   final DateTime Function() _clock;
   OverviewReport? report;

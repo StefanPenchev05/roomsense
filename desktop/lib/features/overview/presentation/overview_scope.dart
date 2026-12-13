@@ -2,7 +2,14 @@ import 'package:flutter/widgets.dart';
 
 import 'overview_controller.dart';
 
-enum OverviewDestination { monitoring, analytics, rooms, devices, alerts, health }
+enum OverviewDestination {
+  monitoring,
+  analytics,
+  rooms,
+  devices,
+  alerts,
+  health,
+}
 
 class OverviewScope extends InheritedWidget {
   const OverviewScope({
@@ -15,7 +22,8 @@ class OverviewScope extends InheritedWidget {
   final OverviewController controller;
   final ValueChanged<OverviewDestination> open;
 
-  static OverviewScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<OverviewScope>()!;
+  static OverviewScope of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<OverviewScope>()!;
 
   @override
   bool updateShouldNotify(OverviewScope oldWidget) =>

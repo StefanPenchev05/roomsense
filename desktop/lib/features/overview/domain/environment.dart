@@ -1,5 +1,7 @@
 enum Condition { healthy, warning, critical, unknown }
 
+const staleAfter = Duration(minutes: 5);
+
 enum Availability { current, unavailable, outdated, unsupported }
 
 /// Illustrative demo bands, configurable independently of the widgets.
@@ -9,7 +11,13 @@ enum Metric {
   co2('CO₂', 'ppm', 0, (0, 0, 1000, 1500), 200),
   noise('Noise', 'dBA', 0, (0, 0, 65, 80), 12);
 
-  const Metric(this.label, this.unit, this.decimals, this.bands, this.changeLimit);
+  const Metric(
+    this.label,
+    this.unit,
+    this.decimals,
+    this.bands,
+    this.changeLimit,
+  );
   final String label;
   final String unit;
   final int decimals;
@@ -44,22 +52,32 @@ class Device {
 
 /// Values are aligned with the snapshot's timestamps. Gaps remain null.
 class SensorSeries {
-  const SensorSeries({required this.device, required this.values, required this.lastReading});
+  const SensorSeries({
+    required this.device,
+    required this.values,
+    required this.lastReading,
+  });
   final Device device;
   final List<double?> values;
   final DateTime? lastReading;
 
   Availability availability(DateTime now) {
-    if (lastReading != null && now.difference(lastReading!) >= const Duration(minutes: 5)) {
+    if (lastReading != null && now.difference(lastReading!) >= staleAfter) {
       return Availability.outdated;
     }
-    return values.last == null || !device.connected
-        ? Availability.unavailable : Availability.current;
+    return lastReading == null || values.last == null || !device.connected
+        ? Availability.unavailable
+        : Availability.current;
   }
 }
 
 class Room {
-  const Room({required this.id, required this.name, required this.devices, required this.sensors});
+  const Room({
+    required this.id,
+    required this.name,
+    required this.devices,
+    required this.sensors,
+  });
   final String id;
   final String name;
   final List<Device> devices;

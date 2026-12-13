@@ -114,7 +114,9 @@ class _DesktopShellState extends State<DesktopShell> {
                     children: [
                       WorkspaceToolbar(
                         current: _current,
-                        simulation: _source is SimulatedOverviewRepository ? _source : null,
+                        simulation: _source is SimulatedOverviewRepository
+                            ? _source
+                            : null,
                         onScenarioChanged: () {
                           setState(() {});
                           _overview.refresh(reset: true);
@@ -136,10 +138,10 @@ class _DesktopShellState extends State<DesktopShell> {
                           controller: _overview,
                           open: _open,
                           child: AnimatedSwitcher(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 180),
-                          child: _current.page,
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 180),
+                            child: _current.page,
                           ),
                         ),
                       ),

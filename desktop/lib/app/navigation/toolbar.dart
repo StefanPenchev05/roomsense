@@ -93,35 +93,64 @@ class WorkspaceToolbar extends StatelessWidget {
                   PopupMenuItem(
                     height: 40,
                     value: scenario,
-                    child: Row(children: [
-                      SizedBox(width: 26, child: scenario == source.scenario
-                        ? Icon(LucideIcons.check, size: 16, color: colors.primary) : null),
-                      Text(scenario.label, style: theme.textTheme.bodyMedium),
-                    ]),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 26,
+                          child: scenario == source.scenario
+                              ? Icon(
+                                  LucideIcons.check,
+                                  size: 16,
+                                  color: colors.primary,
+                                )
+                              : null,
+                        ),
+                        Text(scenario.label, style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
                   ),
               ],
               child: Padding(
                 padding: const EdgeInsets.all(9),
                 child: narrow
                     ? Icon(LucideIcons.radio, size: 18, color: colors.primary)
-                    : Row(children: [
-                        Container(
-                          width: 7, height: 7,
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: colors.primary.withValues(alpha: .13), spreadRadius: 4)],
+                    : Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.primary.withValues(alpha: .13),
+                                  spreadRadius: 4,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 11),
-                        Text(source.scenario == Scenario.live ? 'Simulation mode' : source.scenario.label,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5)),
-                        const SizedBox(width: 6),
-                        Icon(LucideIcons.chevronDown, size: 14, color: colors.outline),
-                      ]),
+                          const SizedBox(width: 11),
+                          Text(
+                            source.scenario == Scenario.live
+                                ? 'Simulation mode'
+                                : source.scenario.label,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            LucideIcons.chevronDown,
+                            size: 14,
+                            color: colors.outline,
+                          ),
+                        ],
+                      ),
               ),
             ),
-            if (!narrow) const VerticalDivider(width: 24, indent: 23, endIndent: 23),
+            if (!narrow)
+              const VerticalDivider(width: 24, indent: 23, endIndent: 23),
           ],
           IconButton(
             tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
