@@ -108,6 +108,13 @@ class _OverviewPageState extends State<OverviewPage> {
                               ],
                               if (report.rooms.isEmpty)
                                 _EmptyState(controller)
+                              else if (report.snapshot.timestamps.isEmpty &&
+                                  report.devices.isNotEmpty)
+                                Panel(
+                                  child: Text(
+                                    context.tr('No recorded measurements'),
+                                  ),
+                                )
                               else ...[
                                 if (!hide && report.devices.isNotEmpty) ...[
                                   MetricTiles(controller: controller),
@@ -396,7 +403,7 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
-            if (report != null)
+            if (report != null && report.snapshot.timestamps.isNotEmpty)
               Flexible(
                 child: TextButton.icon(
                   onPressed: () => showOverviewDetails(context),
@@ -524,7 +531,9 @@ class _SyncNotice extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                context.prefs.get(Pref.showCached)
+                snapshot.timestamps.isEmpty
+                    ? title
+                    : context.prefs.get(Pref.showCached)
                     ? context.tr('{0}. Showing the last snapshot from {1}.', {
                         '0': title,
                         '1': context.display.timestamp(snapshot.syncedAt),

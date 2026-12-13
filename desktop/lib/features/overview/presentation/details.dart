@@ -77,6 +77,7 @@ Future<bool?> showOverviewDetails(
                             ),
                           )
                         else if (report == null ||
+                            report.snapshot.timestamps.isEmpty ||
                             (room != null && selected == null))
                           Text(context.tr('Details unavailable'))
                         else ...[

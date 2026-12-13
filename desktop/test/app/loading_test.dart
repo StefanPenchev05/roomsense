@@ -291,4 +291,165 @@ void main() {
     expect(find.text('Edit profile'), findsOneWidget);
     expect(find.byType(Skeleton), findsNothing);
   });
+
+  testWidgets(
+    'pulse follows system appearance, high contrast and reduced motion',
+    (tester) async {
+      final platform = tester.platformDispatcher;
+      addTearDown(platform.clearPlatformBrightnessTestValue);
+      addTearDown(platform.clearAccessibilityFeaturesTestValue);
+      platform.platformBrightnessTestValue = Brightness.dark;
+      final settings = SettingsController();
+      addTearDown(settings.dispose);
+      final repo = await launch(tester, settings: settings);
+      final shape = find.byType(SkeletonBar).first;
+      Brightness appearance() => Theme.of(tester.element(shape)).brightness;
+      final fade = find.descendant(
+        of: shape,
+        matching: find.byType(FadeTransition),
+      );
+      double opacity() => tester.widget<FadeTransition>(fade).opacity.value;
+      expect(appearance(), Brightness.dark);
+      final initial = opacity();
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(opacity(), isNot(initial));
+      settings
+        ..set(Pref.theme, 'light')
+        ..set(Pref.reduceMotion, true);
+      await frame(tester);
+      expect(appearance(), Brightness.light);
+      expect(opacity(), 1);
+      await tester.pump(const Duration(milliseconds: 440));
+      expect(opacity(), 1);
+      settings.set(Pref.reduceMotion, false);
+      platform.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      await frame(tester);
+      expect(opacity(), 1);
+      platform.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        highContrast: true,
+      );
+      await frame(tester);
+      expect(fade, findsNothing);
+      final container = tester.widget<Container>(
+        find.descendant(of: shape, matching: find.byType(Container)),
+      );
+      expect((container.decoration! as BoxDecoration).border, isNotNull);
+      settings.set(Pref.language, 'fr');
+      await frame(tester);
+      expect(
+        find.bySemanticsLabel('Synchronisation des mesures…'),
+        findsOneWidget,
+      );
+      await repo.resolve();
+      await tester.pumpAndSettle();
+      expect(find.byType(SkeletonBar), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'pending sections reflow from compact to fullscreen and ultrawide',
+    (tester) async {
+      final settings = SettingsController()
+        ..set(Pref.timeout, 60)
+        ..set(Pref.size, 130);
+      addTearDown(settings.dispose);
+      final repo = await launch(tester, settings: settings);
+      final shell = tester.state<DesktopShellState>(find.byType(DesktopShell));
+      for (final section in [
+        Section.overview,
+        Section.monitoring,
+        Section.analytics,
+        Section.rooms,
+        Section.devices,
+      ]) {
+        shell.selectSection(section);
+        await frame(tester);
+        for (final size in const [
+          Size(320, 640),
+          Size(680, 720),
+          Size(1920, 1080),
+          Size(3440, 1440),
+        ]) {
+          tester.view.physicalSize = size;
+          await frame(tester);
+          final shapes = find.descendant(
+            of: find.byWidget(section.page),
+            matching: find.byType(SkeletonBar),
+          );
+          expect(shapes, findsWidgets);
+          final page = tester.getRect(find.byWidget(section.page));
+          for (final shape in shapes.evaluate()) {
+            final box = shape.renderObject! as RenderBox;
+            final left = box.localToGlobal(Offset.zero).dx;
+            expect(left, greaterThanOrEqualTo(page.left - .1));
+            expect(left + box.size.width, lessThanOrEqualTo(page.right + .1));
+          }
+          expect(tester.takeException(), isNull);
+        }
+      }
+      await repo.resolve();
+      await tester.pumpAndSettle();
+      expect(find.byType(Skeleton), findsNothing);
+    },
+  );
+
+  testWidgets('failed device request retries to a completed inventory', (
+    tester,
+  ) async {
+    final repo = await launch(tester);
+    await open(tester, Section.devices);
+    repo.requests.single.completeError(StateError('offline'));
+    await frame(tester);
+    expect(find.byType(Skeleton), findsNothing);
+    expect(find.text('Couldn’t load devices.'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    await frame(tester);
+    expect(find.bySemanticsLabel('Loading devices…'), findsOneWidget);
+    await repo.resolve();
+    await tester.pumpAndSettle();
+    expect(find.byType(Skeleton), findsNothing);
+    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('No registered devices'), findsNothing);
+  });
+
+  testWidgets(
+    'a registered device with no samples is neither loading nor disconnected',
+    (tester) async {
+      final settings = SettingsController()..set(Pref.automatic, false);
+      addTearDown(settings.dispose);
+      final repo = await launch(tester, settings: settings);
+      final device = Device('empty', connected: true, lastSeen: DateTime.now());
+      repo.requests.single.complete(
+        Snapshot(
+          rooms: [
+            Room(
+              id: 'empty',
+              name: 'New room',
+              devices: [device],
+              sensors: const {},
+            ),
+          ],
+          timestamps: const [],
+          piOnline: true,
+          backendOnline: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final section in [
+        Section.overview,
+        Section.monitoring,
+        Section.analytics,
+      ]) {
+        if (section != Section.overview) await open(tester, section);
+        expect(find.text('No recorded measurements'), findsOneWidget);
+        expect(find.byType(Skeleton), findsNothing);
+        expect(find.text('Retry'), findsNothing);
+      }
+      await open(tester, Section.rooms);
+      expect(find.text('New room'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

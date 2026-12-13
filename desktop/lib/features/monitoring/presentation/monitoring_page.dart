@@ -98,6 +98,11 @@ class MonitoringPage extends StatelessWidget {
                                     'Monitoring starts when a room has a device with a supported sensor.',
                                   ),
                                 )
+                              else if (data.times.isEmpty)
+                                _Message(
+                                  icon: LucideIcons.radio,
+                                  title: context.tr('No recorded measurements'),
+                                )
                               else ...[
                                 MonitoringFilters(model),
                                 gap,
@@ -196,6 +201,8 @@ class _Notice extends StatelessWidget {
                     ? context.tr(
                         'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.',
                       )
+                    : snapshot.timestamps.isEmpty
+                    ? reason
                     : !context.prefs.get(Pref.showCached)
                     ? context.tr('{0}. Outdated readings hidden.', {
                         '0': reason,

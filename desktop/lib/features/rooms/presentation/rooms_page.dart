@@ -67,7 +67,8 @@ class _RoomsPageState extends State<RoomsPage> {
         id: room.id,
         info: null,
         devices: {},
-        observed: model.feed.snapshot!.syncedAt,
+        observed:
+            model.feed.snapshot!.timestamps.lastOrNull ?? model.feed.observedAt,
       );
       if (!mounted) return;
       if (context.prefs.get(Pref.room) == room.id) {

@@ -101,7 +101,7 @@ class LiveHeader extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (data != null)
+            if (data != null && data.times.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(right: 5),
                 child: Tooltip(
