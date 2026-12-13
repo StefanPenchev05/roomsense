@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/roomsense_app.dart';
+import 'features/alerts/infrastructure/alert_store.dart';
 import 'features/rooms/infrastructure/local_room_store.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
@@ -24,6 +25,7 @@ void main() {
       profileStore: LocalProfileStore(),
       authStore: LocalAuthStore(),
       roomStore: LocalRoomStore(),
+      alertStore: LocalAlertStore(),
     ),
   );
 }

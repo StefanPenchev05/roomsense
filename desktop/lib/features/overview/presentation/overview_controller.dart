@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:roomsense/features/alerts/domain/alerts.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_feed.dart';
 
@@ -34,6 +35,18 @@ class OverviewController extends ChangeNotifier {
         _roomId = null;
       }
     }
+    notifyListeners();
+  }
+
+  void applyAlerts(AlertBook book, String user) {
+    final snapshot = feed.snapshot;
+    if (snapshot == null) return;
+    report = OverviewReport(
+      snapshot,
+      feed.observedAt,
+      active: book.active,
+      user: user,
+    );
     notifyListeners();
   }
 

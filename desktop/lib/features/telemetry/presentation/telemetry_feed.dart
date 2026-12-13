@@ -23,6 +23,7 @@ class TelemetryFeed extends ChangeNotifier {
   DateTime? lastConnection;
   DateTime? lastSync;
   bool timedOut = false;
+  bool slow = false;
 
   void recordConnection() {
     lastConnection = _clock();
@@ -96,6 +97,7 @@ class TelemetryFeed extends ChangeNotifier {
   Future<void> refresh({bool reset = false}) async {
     _expiry?.cancel();
     final request = ++_generation;
+    final started = _clock();
     if (reset) {
       snapshot = null;
       // A new simulation starts a fresh interval. A pending periodic tick
@@ -132,6 +134,7 @@ class TelemetryFeed extends ChangeNotifier {
     } finally {
       if (request == _generation) {
         observedAt = _clock();
+        slow = observedAt.difference(started) >= const Duration(seconds: 2);
         loading = false;
         _scheduleExpiry();
         notifyListeners();
