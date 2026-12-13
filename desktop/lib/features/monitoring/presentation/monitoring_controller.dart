@@ -11,6 +11,11 @@ class MonitoringController extends ChangeNotifier {
   }
   final TelemetryFeed feed;
   final VoidCallback requestRefresh;
+  Duration backgroundInterval = TelemetryFeed.defaultInterval;
+  void setBackgroundInterval(Duration value) {
+    backgroundInterval = value;
+    if (!_active) feed.setInterval(value);
+  }
   bool _active = false;
   bool paused = false;
   bool _step = false;
@@ -34,8 +39,8 @@ class MonitoringController extends ChangeNotifier {
   void setActive(bool value) {
     if (_active == value) return;
     _active = value;
-    feed.setInterval(value ? interval : TelemetryFeed.defaultInterval);
-    if (value &&
+    feed.setInterval(value ? interval : backgroundInterval);
+    if (value && feed.automatic && (feed.reconnect || feed.snapshot?.online == true) &&
         !paused &&
         !feed.loading &&
         !feed.failed &&

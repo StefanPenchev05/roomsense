@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -60,7 +61,9 @@ class MonitoringPage extends StatelessWidget {
                           _Notice(model),
                           gap,
                         ],
-                        if (!hasDevices)
+                        if ((data.cached || feed.failed) && !context.prefs.get(Pref.showCached))
+                          const SizedBox.shrink()
+                        else if (!hasDevices)
                           _Message(
                             icon: LucideIcons.radio,
                             title: snapshot!.rooms.isEmpty
@@ -156,7 +159,7 @@ class _Notice extends StatelessWidget {
               child: Text(
                 paused
                     ? 'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.'
-                    : '$reason. Showing the last snapshot from ${timestamp(snapshot.syncedAt)}.',
+                    : !context.prefs.get(Pref.showCached) ? '$reason. Outdated readings hidden.' : '$reason. Showing the last snapshot from ${context.display.timestamp(snapshot.syncedAt)}.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -9,8 +10,8 @@ String readingLabel(Reading reading) => reading.quality == Quality.received
     ? reading.condition.label
     : reading.quality.label;
 
-String readingValue(Reading reading) =>
-    reading.value == null ? '—' : reading.trace.metric.format(reading.value!);
+String readingValue(BuildContext context,Reading reading) =>
+    reading.value == null ? '—' : context.display.format(reading.trace.metric,reading.value!);
 
 /// Inspection captures a specific packet, even when the feed advances.
 Future<void> inspectReading(BuildContext context, Reading reading) {
@@ -27,7 +28,7 @@ Future<void> inspectReading(BuildContext context, Reading reading) {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          readingValue(reading),
+          readingValue(context,reading),
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         if (reading.condition != Condition.unknown)
@@ -39,7 +40,7 @@ Future<void> inspectReading(BuildContext context, Reading reading) {
     const SizedBox(height: 14),
     _Field(
       reading.value == null ? 'Checked' : 'Received',
-      timestamp(reading.time),
+      context.display.timestamp(reading.time),
     ),
     if (source != null) ...[
       _Field('Device', source.device.id),
@@ -47,14 +48,14 @@ Future<void> inspectReading(BuildContext context, Reading reading) {
       _Field('Quality', reading.quality.label),
       _Field(
         'Last received',
-        source.lastReading == null ? 'Never' : timestamp(source.lastReading!),
+        source.lastReading == null ? 'Never' : context.display.timestamp(source.lastReading!),
       ),
     ],
     if (stats != null) ...[
       const Divider(height: 24),
-      _Field('Period minimum', metric.format(stats.min)),
-      _Field('Period average', metric.format(stats.avg)),
-      _Field('Period maximum', metric.format(stats.max)),
+      _Field('Period minimum', context.display.format(metric,stats.min)),
+      _Field('Period average', context.display.format(metric,stats.avg)),
+      _Field('Period maximum', context.display.format(metric,stats.max)),
       _Field(
         'Outside healthy range',
         '${stats.violations} of ${stats.count} samples',
@@ -78,7 +79,7 @@ Future<void> showLimits(BuildContext context, List<Trace> traces) {
     for (final trace in traces)
       _Field(
         '${trace.room.name} · ${trace.sensorId}',
-        '${readingValue(trace.latest)} · ${readingLabel(trace.latest)}',
+        '${readingValue(context,trace.latest)} · ${readingLabel(trace.latest)}',
       ),
   ]);
 }
@@ -154,13 +155,13 @@ class _Thresholds extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (lc, lw, hw, hc) = metric.bands;
-    String number(double value) => metric.format(value, units: false);
+    String number(double value) => context.display.format(metric,value, units: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Divider(height: 24),
         Text(
-          'Thresholds (${metric.unit})',
+          'Thresholds (${context.display.unit(metric)})',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),

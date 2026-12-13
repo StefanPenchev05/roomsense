@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -71,7 +72,7 @@ class AnalyticsPage extends StatelessWidget {
                   else ...[
                     if (cached) ...[
                       _Message(
-                        'Showing saved history through ${timestamp(snapshot.syncedAt)}. Connection interrupted.',
+                        'Showing saved history through ${context.display.timestamp(snapshot.syncedAt)}. Connection interrupted.',
                         action: model.feed.loading ? null : model.refresh,
                       ),
                       gap,

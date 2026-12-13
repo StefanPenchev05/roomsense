@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -19,11 +20,12 @@ class _ExportButtonState extends State<ExportButton> {
   Future<void> _export() async {
     final report = widget.model.report!;
     setState(() => saving = true);
+    final rows = context.prefs.get(Pref.csvGaps) ? report.slots : report.slots-report.missing;
     String message;
     try {
       final path = await widget.model.save(report);
       if (path == null) return;
-      message = 'Saved ${report.slots} rows to $path';
+      message = 'Saved $rows rows to $path';
     } catch (_) {
       message = 'Couldn’t save the CSV. Check the destination and try again.';
     } finally {
@@ -60,8 +62,8 @@ class HistoryControls extends StatelessWidget {
   Future<void> _custom(BuildContext context) async {
     final times = model.report!.snapshot.timestamps;
     final selected = model.range.days;
-    final first = DateUtils.dateOnly(times.first);
-    final last = DateUtils.dateOnly(times.last);
+    final first = DateUtils.dateOnly(context.display.local(times.first));
+    final last = DateUtils.dateOnly(context.display.local(times.last));
     final result = await showDateRangePicker(
       context: context,
       firstDate: first,
@@ -98,7 +100,7 @@ class HistoryControls extends StatelessWidget {
     final rooms = model.roomIds;
     final days = model.range.days;
     String date(DateTime day) =>
-        MaterialLocalizations.of(context).formatShortMonthDay(day);
+        context.display.date(context.display.midnight(day), short:true);
     const periods = {
       Period.hour: 'Last hour',
       Period.sixHours: 'Last 6 hours',

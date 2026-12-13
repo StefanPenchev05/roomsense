@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -42,7 +43,7 @@ class LiveHeader extends StatelessWidget {
         ? 'Idle'
         : !reporting
         ? 'No signal'
-        : 'Live';
+        : !feed.automatic ? 'Manual' : 'Live';
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -99,16 +100,16 @@ class LiveHeader extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 5),
                 child: Tooltip(
                   message:
-                      'Last successful sync · ${timestamp(data.snapshot.syncedAt)}',
+                      'Last successful sync · ${context.display.timestamp(data.snapshot.syncedAt)}',
                   child: Text(
-                    '${paused ? "Frozen at" : "Updated"} ${clock(data.snapshot.syncedAt, seconds: true)}',
+                    '${paused ? "Frozen at" : "Updated"} ${context.display.clock(data.snapshot.syncedAt, seconds: true)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               ),
-            ChoiceButton<Duration>(
+            if (feed.automatic) ChoiceButton<Duration>(
               label: 'Every ${model.interval.inSeconds}s',
               hint: 'Refresh interval',
               icon: LucideIcons.timer,

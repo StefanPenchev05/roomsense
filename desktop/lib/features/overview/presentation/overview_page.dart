@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -60,6 +61,8 @@ class _OverviewPageState extends State<OverviewPage> {
           listenable: controller,
           builder: (context, _) {
             final report = controller.report;
+            final hide = !context.prefs.get(Pref.showCached) && report!=null &&
+              (controller.failed || !report.snapshot.online || report.outdated);
             return SingleChildScrollView(
               controller: _scroll,
               padding: EdgeInsets.symmetric(
@@ -86,11 +89,14 @@ class _OverviewPageState extends State<OverviewPage> {
                         if (report.rooms.isEmpty)
                           _EmptyState(controller)
                         else ...[
-                          if (report.devices.isNotEmpty) ...[
+                          if (!hide && report.devices.isNotEmpty) ...[
                             MetricTiles(controller: controller),
                             const SizedBox(height: 16),
                           ],
-                          _OverviewPanels(onRoom: _roomDetails),
+                          if (hide) AlertsPanel(alerts:report.alertsFor(controller.room),
+                            now:report.now,onOpen:()=>scope.open(OverviewDestination.alerts),
+                            onIncident:(alert)=>_roomDetails(alert.room))
+                          else _OverviewPanels(onRoom: _roomDetails),
                           const SizedBox(height: 12),
                           Align(
                             alignment: Alignment.centerRight,
@@ -338,7 +344,7 @@ class _Header extends StatelessWidget {
                         : Condition.healthy.ink(context),
                   ),
                   label: Text(
-                    'Last sync ${clock(report.snapshot.syncedAt, seconds: true)}',
+                    'Last sync ${context.display.clock(report.snapshot.syncedAt, seconds: true)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -455,7 +461,7 @@ class _SyncNotice extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '$title. Showing the last snapshot from ${timestamp(snapshot.syncedAt)}.',
+                context.prefs.get(Pref.showCached) ? '$title. Showing the last snapshot from ${context.display.timestamp(snapshot.syncedAt)}.' : '$title. Outdated readings hidden.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),

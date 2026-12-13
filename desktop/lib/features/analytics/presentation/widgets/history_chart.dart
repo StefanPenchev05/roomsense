@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/trace.dart';
@@ -27,9 +28,9 @@ class _HistoryChartState extends State<HistoryChart> {
     final metric = report.metric;
     final stats = report.statistics;
     final theme = Theme.of(context);
-    final locale = MaterialLocalizations.of(context);
+
     String date(DateTime time) =>
-        '${locale.formatShortMonthDay(time)} · ${clock(time)}';
+        '${context.display.date(time)} · ${context.display.clock(time)}';
     final available = Resolution.values.where(
       (r) =>
           r == Resolution.samples ||
@@ -167,12 +168,12 @@ class _Summary extends StatelessWidget {
     final metric = report.metric;
     final theme = Theme.of(context);
     final values = [
-      ('Average', metric.format(stats.avg)),
-      ('Minimum', metric.format(stats.min)),
-      ('Maximum', metric.format(stats.max)),
+      ('Average', context.display.format(metric,stats.avg)),
+      ('Minimum', context.display.format(metric,stats.min)),
+      ('Maximum', context.display.format(metric,stats.max)),
       (
         'Std. deviation',
-        '${stats.deviation.toStringAsFixed(2)} ${metric.unit}',
+        context.display.format(metric,stats.deviation,difference:true,fallback:2),
       ),
       ('In range', '${stats.healthyPercent.toStringAsFixed(1)}%'),
     ];

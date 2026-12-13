@@ -22,7 +22,25 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     : _clock = clock ?? DateTime.now,
       _start = (clock ?? DateTime.now)();
   final DateTime Function() _clock;
-  final DateTime _start;
+  DateTime _start;
+  void reset() {
+    _start = _clock();
+    _scenarioStart = _start;
+    _scenario = Scenario.live;
+    _last = null;
+    _received.clear();
+  }
+
+  Future<String?> testConnection(String address, int seconds) async {
+    if (Uri.parse(address).host.endsWith('.invalid')) return 'Address unavailable in simulation';
+    if (scenario == Scenario.slow && seconds < 2) return 'Connection timed out';
+    return switch(scenario) {
+      Scenario.offline => 'Raspberry Pi offline',
+      Scenario.backend => 'Backend disconnected',
+      Scenario.failure => 'Request failed',
+      _ => null,
+    };
+  }
   Scenario _scenario = Scenario.live;
   Scenario get scenario => _scenario;
   late DateTime _scenarioStart = _start;

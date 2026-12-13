@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -96,7 +97,7 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                   Text(
                     widget.bucket == null
                         ? widget.room?.name ?? 'Selected rooms'
-                        : '${widget.room!.name} · Interval ending ${timestamp(widget.bucket!.time)}',
+                        : '${widget.room!.name} · Interval ending ${context.display.timestamp(widget.bucket!.time)}',
                     style: theme.textTheme.titleSmall,
                   ),
                   ChoiceButton<Condition>(
@@ -166,7 +167,7 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                                         style: theme.textTheme.titleSmall,
                                       ),
                                       Text(
-                                        timestamp(reading.time),
+                                        context.display.timestamp(reading.time),
                                         style: theme.textTheme.bodySmall,
                                       ),
                                     ],
@@ -184,7 +185,7 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                                   child: Text(
                                     reading.value == null
                                         ? 'Missing'
-                                        : metric.format(reading.value!),
+                                        : context.display.format(metric,reading.value!),
                                     style: theme.textTheme.titleSmall,
                                   ),
                                 ),

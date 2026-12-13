@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -20,9 +21,9 @@ class TrendPanel extends StatelessWidget {
   final Trend trend;
   final VoidCallback onAnalytics;
 
-  String _changeTime(DateTime time) => trend.period == Period.week
-      ? '${time.day}/${time.month} ${clock(time)}'
-      : clock(time);
+  String _changeTime(BuildContext context, DateTime time) => trend.period == Period.week
+      ? '${context.display.date(time,short:true)} ${context.display.clock(time)}'
+      : context.display.clock(time);
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +147,7 @@ class TrendPanel extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                       children: [
                         TextSpan(
-                          text: metric.format(value),
+                          text: context.display.format(metric,value),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurface,
                           ),
@@ -189,7 +190,7 @@ class TrendPanel extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${change.delta > 0 ? '+' : ''}${metric.format(change.delta)} in 30 min · ${_changeTime(trend.points[change.index].time)}',
+                            '${change.delta > 0 ? '+' : ''}${context.display.format(metric,change.delta,difference:true)} in 30 min · ${_changeTime(context,trend.points[change.index].time)}',
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
@@ -245,7 +246,7 @@ class _InteractivePlotState extends State<_InteractivePlot> {
     final value = point?.value;
     final description = point == null
         ? '${trend.metric.label}, ${trend.period.label}. Use arrow keys to inspect readings.'
-        : '${timestamp(point.time)} · ${value == null ? 'No data' : trend.metric.format(value)}';
+        : '${context.display.timestamp(point.time)} · ${value == null ? 'No data' : context.display.format(trend.metric,value)}';
     return LayoutBuilder(
       builder: (context, bounds) {
         final plot = Rect.fromLTRB(
@@ -294,7 +295,7 @@ class _InteractivePlotState extends State<_InteractivePlot> {
                     fit: StackFit.expand,
                     children: [
                       CustomPaint(
-                        painter: _PlotPainter(trend, theme, plot, index),
+                        painter: _PlotPainter(trend, theme, plot, index,context.display),
                       ),
                       if (index != null)
                         Positioned(
@@ -338,7 +339,8 @@ class _InteractivePlotState extends State<_InteractivePlot> {
 }
 
 class _PlotPainter extends CustomPainter {
-  _PlotPainter(this.trend, this.theme, this.plot, this.cursor);
+  _PlotPainter(this.trend, this.theme, this.plot, this.cursor,this.display);
+  final DisplayFormat display;
   final Trend trend;
   final ThemeData theme;
   final Rect plot;
@@ -378,19 +380,18 @@ class _PlotPainter extends CustomPainter {
         canvas.drawLine(Offset(x, y), Offset(x + 3, y), grid);
       }
       label(
-        metric
-            .format(
+        display.format(metric,
               low + interval * i,
               units: metric == Metric.humidity || metric == Metric.temperature,
             )
             .replaceAll('.0°C', '°')
-            .replaceAll('°C', '°'),
+            .replaceAll('°C','°').replaceAll('°F','°'),
         plot.left - 8,
         y,
         1,
       );
     }
-    final ticks = plot.width < 300
+    final ticks = !display.use24 && trend.period != Period.week ? (plot.width/88).floor().clamp(1,6) : plot.width < 300
         ? 2
         : plot.width < 440
         ? 4
@@ -402,7 +403,7 @@ class _PlotPainter extends CustomPainter {
           trend.points[((trend.points.length - 1) * i / ticks).round()];
       final time = sample.time;
       label(
-        trend.period == Period.week ? '${time.day}/${time.month}' : clock(time),
+        trend.period == Period.week ? display.date(time,short:true) : display.clock(time),
         plot.left + i * plot.width / ticks,
         plot.bottom + 18,
         i == 0
@@ -417,7 +418,7 @@ class _PlotPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlotPainter old) =>
-      old.trend != trend ||
+      old.display != display || old.trend != trend ||
       old.cursor != cursor ||
       old.plot != plot ||
       old.theme != theme;

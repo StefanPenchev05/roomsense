@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -70,14 +71,14 @@ Future<bool?> showOverviewDetails(
                               ),
                             ),
                           Text(
-                            'Last sync · ${timestamp(report.snapshot.syncedAt)}',
+                            'Last sync · ${context.display.timestamp(report.snapshot.syncedAt)}',
                             style: theme.textTheme.bodySmall,
                           ),
                           const SizedBox(height: 16),
                           if (selected != null && !devices) ...[
                             StatusBadge(report.status(selected)),
                             const SizedBox(height: 12),
-                            for (final metric in Metric.values)
+                            if (context.prefs.get(Pref.showCached) || (report.snapshot.online && !controller.failed && !report.outdated)) for (final metric in Metric.values)
                               _Measurement(metric, selected, report.now),
                             const SizedBox(height: 14),
                             Text(
@@ -115,7 +116,8 @@ Future<bool?> showOverviewDetails(
                                   ? 'Outdated'
                                   : age(report.snapshot.syncedAt, report.now),
                             ),
-                            const _Line('Auto-refresh', 'Every 30 seconds'),
+                            _Line('API', context.prefs.get(Pref.address)),
+                            _Line('Auto-refresh', context.prefs.get(Pref.automatic) ? 'Every ${context.prefs.get(Pref.refresh)} seconds' : 'Manual'),
                             const SizedBox(height: 12),
                             LinkButton(
                               'System health',
@@ -213,7 +215,7 @@ class _Measurement extends StatelessWidget {
             ),
           ),
           if (value != null) ...[
-            Text(metric.format(value), style: theme.textTheme.titleSmall),
+            Text(context.display.format(metric,value), style: theme.textTheme.titleSmall),
             const SizedBox(width: 8),
             Tooltip(
               message: metric.evaluate(value).label,

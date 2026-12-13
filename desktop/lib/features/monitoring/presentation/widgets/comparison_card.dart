@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_plot.dart';
@@ -88,7 +89,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       ),
                     ),
                     const SizedBox(width: 7),
-                    Text(metric.unit, style: theme.textTheme.bodySmall),
+                    Text(context.display.unit(metric), style: theme.textTheme.bodySmall),
                   ],
                 ),
                 InkWell(
@@ -181,7 +182,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       ? readingLabel(reading)
                       : value == null
                       ? '—'
-                      : metric.format(value, units: false);
+                      : context.display.format(metric,value, units: false);
                   return Expanded(
                     flex: primary ? 18 : 13,
                     child: Align(
@@ -279,7 +280,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       child: Tooltip(
                         message: trace.sensor == null
                             ? 'Unsupported'
-                            : '${trace.sensor!.device.id} · ${trace.sensorId} · ${readingLabel(trace.latest)}\nLast received ${trace.sensor!.lastReading == null ? "—" : clock(trace.sensor!.lastReading!, seconds: true)}',
+                            : '${trace.sensor!.device.id} · ${trace.sensorId} · ${readingLabel(trace.latest)}\nLast received ${trace.sensor!.lastReading == null ? "—" : context.display.clock(trace.sensor!.lastReading!, seconds: true)}',
                         child: InkWell(
                           onHover: (active) => _highlight(trace, active),
                           onFocusChange: (active) => _highlight(trace, active),

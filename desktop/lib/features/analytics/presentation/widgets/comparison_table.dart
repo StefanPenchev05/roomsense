@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -68,7 +69,7 @@ class ComparisonTable extends StatelessWidget {
                   ),
                 );
                 String? formatted(double? value) =>
-                    value == null ? null : metric.format(value);
+                    value == null ? null : context.display.format(metric,value);
                 return InkWell(
                   onTap: trace == null
                       ? null
@@ -121,7 +122,7 @@ class ComparisonTable extends StatelessWidget {
                             'Change',
                             diff == null
                                 ? null
-                                : '${diff >= .05 ? "+" : ""}${diff.abs() < .05 ? "0.0" : diff.toStringAsFixed(1)} ${metric.unit}',
+                                : '${diff > 0 && double.parse(context.display.format(metric,diff,units:false,difference:true,numeric:true,fallback:1)) > 0 ? "+" : ""}${context.display.format(metric,diff,difference:true,fallback:1)}',
                             flex: 13,
                           ),
                         if (width > 380)

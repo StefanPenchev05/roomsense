@@ -1,3 +1,5 @@
+import 'package:roomsense/features/settings/domain/display_format.dart';
+import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/domain/trace.dart';
 
@@ -8,13 +10,13 @@ import '../domain/history_range.dart';
 class HistoryReport {
   HistoryReport(
     this.snapshot, {
-    required this.metric,
+    required this.metric, DisplayFormat display = const DisplayFormat(Preferences()),
     required this.range,
     required Set<String> roomIds,
   }) {
     if (snapshot.timestamps.isEmpty) return;
     final timeline = snapshot.timestamps;
-    final window = range.resolve(snapshot.syncedAt);
+    final window = range.resolve(snapshot.syncedAt,display);
     final start = timeline.indexWhere((t) => !t.isBefore(window.start));
     final end = timeline.lastIndexWhere((t) => !t.isAfter(window.end)) + 1;
     if (start < 0 || start >= end) return;
@@ -87,6 +89,8 @@ class HistoryReport {
     }
   }
 
+  int get cachedPlots => _plots.length;
+  void clearPlots()=>_plots.clear();
   final _plots = <Resolution, List<Trace>>{};
   List<Trace> plot(Resolution resolution) =>
       _plots.putIfAbsent(resolution, () => _buildPlot(resolution));

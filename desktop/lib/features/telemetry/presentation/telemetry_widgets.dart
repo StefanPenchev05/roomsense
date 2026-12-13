@@ -18,12 +18,6 @@ extension MetricDisplay on Metric {
     Metric.noise => LucideIcons.audioLines,
   };
 
-  String format(double value, {bool units = true}) {
-    final suffix = !units
-        ? ''
-        : (this == Metric.noise || this == Metric.co2 ? ' $unit' : unit);
-    return '${value.toStringAsFixed(decimals)}$suffix';
-  }
 }
 
 extension ConditionDisplay on Condition {
@@ -46,14 +40,6 @@ extension ConditionDisplay on Condition {
       ? Color.lerp(color, Colors.white, .32)!
       : Color.lerp(color, Colors.black, this == Condition.warning ? .40 : .30)!;
 }
-
-String clock(DateTime time, {bool seconds = false}) {
-  String part(int n) => n.toString().padLeft(2, '0');
-  return '${part(time.hour)}:${part(time.minute)}${seconds ? ':${part(time.second)}' : ''}';
-}
-
-String timestamp(DateTime time) =>
-    '${time.day}/${time.month}/${time.year} · ${clock(time, seconds: true)}';
 
 String activeAlertCount(int count) =>
     '$count active alert${count == 1 ? '' : 's'}';

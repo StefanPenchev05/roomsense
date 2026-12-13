@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -67,7 +68,7 @@ class _MetricTile extends StatelessWidget {
     final delta = trend.delta;
     final change = delta == null
         ? null
-        : double.parse(delta.toStringAsFixed(metric.decimals));
+        : double.parse(context.display.format(metric,delta,units:false,difference:true,numeric:true));
     final condition = value == null
         ? Condition.unknown
         : metric.evaluate(value);
@@ -123,7 +124,7 @@ class _MetricTile extends StatelessWidget {
                         TextSpan(
                           text: value == null
                               ? '—'
-                              : metric.format(value, units: false),
+                              : context.display.format(metric,value, units: false),
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontSize: 28,
                             height: 1.18,
@@ -131,7 +132,7 @@ class _MetricTile extends StatelessWidget {
                           children: [
                             if (value != null)
                               TextSpan(
-                                text: ' ${metric.unit}',
+                                text: ' ${context.display.unit(metric)}',
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w500,
@@ -178,7 +179,7 @@ class _MetricTile extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   Text(
-                    metric.format(change.abs()),
+                    context.display.format(metric,delta!.abs(),difference:true),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

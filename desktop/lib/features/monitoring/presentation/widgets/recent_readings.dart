@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -82,7 +83,7 @@ class _RecentReadingsState extends State<RecentReadings> {
                   final metric = trace?.metric;
                   final time = reading == null
                       ? 'Time'
-                      : clock(reading.time, seconds: true);
+                      : context.display.clock(reading.time, seconds: true);
                   final device = trace?.sensor?.device.id ?? '—';
                   final sensor = trace?.sensorId ?? '—';
                   final style = reading == null
@@ -155,7 +156,7 @@ class _RecentReadingsState extends State<RecentReadings> {
                                 Text(
                                   reading == null
                                       ? 'Value'
-                                      : readingValue(reading),
+                                      : readingValue(context,reading),
                                   style: reading == null
                                       ? style
                                       : theme.textTheme.titleSmall,
@@ -188,7 +189,7 @@ class _RecentReadingsState extends State<RecentReadings> {
                                     style: theme.textTheme.titleSmall,
                                   ),
                                   Text(
-                                    readingValue(reading!),
+                                    readingValue(context,reading!),
                                     style: theme.textTheme.titleSmall,
                                   ),
                                   badge,

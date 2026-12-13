@@ -38,7 +38,11 @@ class OverviewController extends ChangeNotifier {
   }
 
   void selectRoom(Room? value) {
-    _roomId = value?.id;
+    selectRoomId(value?.id);
+  }
+
+  void selectRoomId(String? id) {
+    _roomId = id;
     notifyListeners();
   }
 

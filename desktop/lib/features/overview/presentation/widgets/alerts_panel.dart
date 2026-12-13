@@ -1,3 +1,4 @@
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -107,7 +108,7 @@ class IncidentRow extends StatelessWidget {
     final state = alert.severity;
     final ack = alert.acknowledged ? 'Acknowledged' : 'Unacknowledged';
     return Tooltip(
-      message: '${state.label} · $ack\n${timestamp(alert.since)}',
+      message: '${state.label} · $ack\n${context.display.timestamp(alert.since)}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
@@ -164,7 +165,7 @@ class IncidentRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   if (expanded)
                     Text(
-                      '${state.label} · ${timestamp(alert.since)}',
+                      '${state.label} · ${context.display.timestamp(alert.since)}',
                       style: theme.textTheme.bodySmall,
                     ),
                   Row(
