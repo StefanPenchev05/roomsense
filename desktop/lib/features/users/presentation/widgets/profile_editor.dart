@@ -120,7 +120,7 @@ class _EditorState extends State<_Editor> {
     if (!ok) {
       setState(() {
         _saving = false;
-        _error =
+        _error = profile.failure?.message ??
             'Couldn’t save your profile. Your edits are still here. Try again.';
       });
       return;

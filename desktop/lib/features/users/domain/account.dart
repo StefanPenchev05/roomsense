@@ -31,6 +31,14 @@ typedef PersonalInfo = ({
 
 enum ProfileField { first, last, username, email, bio }
 
+bool validEmail(String email) => !(email.length > 254 ||
+        email.contains('..') ||
+        email.contains('.@') ||
+        !RegExp(
+          r'^[^\s@.<>][^\s@<>]{0,63}@'
+          r'(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$',
+        ).hasMatch(email));
+
 extension PersonalInfoRules on PersonalInfo {
   String get fullName => '$first $last'.trim();
 
@@ -51,13 +59,7 @@ extension PersonalInfoRules on PersonalInfo {
     if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$').hasMatch(username)) {
       errors[ProfileField.username] = 'Use 3–32 letters, numbers, dots, underscores or hyphens. Start with a letter or number.';
     }
-    if (email.length > 254 ||
-        email.contains('..') ||
-        email.contains('.@') ||
-        !RegExp(
-          r'^[^\s@.<>][^\s@<>]{0,63}@'
-          r'(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$',
-        ).hasMatch(email)) {
+    if (!validEmail(email)) {
       errors[ProfileField.email] = 'Enter a valid email address.';
     }
     if (bio.length > 280) {

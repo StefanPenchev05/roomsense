@@ -1,13 +1,10 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
-import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart'
-    show feedback;
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 
 import 'profile_controller.dart';
-import 'profile_summary.dart';
 import 'widgets/account_cards.dart';
 import 'widgets/profile_banner.dart';
 import 'widgets/security_cards.dart';
@@ -70,8 +67,7 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (data != null)
-                        TextButton.icon(
+                      TextButton.icon(
                           onPressed: model.busy
                               ? null
                               : () => confirmSecurityChange(
@@ -174,64 +170,3 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class SignedOutPage extends StatelessWidget {
-  const SignedOutPage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final model = ProfileScope.of(context);
-    final theme = Theme.of(context);
-    final info = model.data!.info;
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 430),
-            child: Panel(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                children: [
-                  ProfileAvatar(info, radius: 36),
-                  const SizedBox(height: 16),
-                  Text(
-                    context.tr('Signed out'),
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr(
-                      'This is a simulated session. You can return without a password.',
-                    ),
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: model.busy
-                        ? null
-                        : () async {
-                            final ok = await model.change(ProfileEvent.login);
-                            if (!ok && context.mounted) {
-                              feedback(
-                                context,
-                                'Couldn’t update the session. Try again.',
-                              );
-                            }
-                          },
-                    child: Text(
-                      context.tr('Continue as {name}', {
-                        'name': displayName(context, info),
-                      }),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

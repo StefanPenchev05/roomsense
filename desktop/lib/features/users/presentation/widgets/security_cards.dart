@@ -8,6 +8,7 @@ import 'package:roomsense/features/settings/presentation/widgets/setting_control
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 
+import '../auth/change_password.dart';
 import '../profile_controller.dart';
 import 'account_cards.dart';
 
@@ -17,11 +18,6 @@ Future<void> confirmSecurityChange(
 ) async {
   final model = ProfileScope.of(context);
   final (title, details, action) = switch (event) {
-    ProfileEvent.password => (
-      'Change password',
-      'Simulate a password change for this account. No password is requested or stored.',
-      'Simulate change',
-    ),
     ProfileEvent.enabled => (
       'Enable two-factor authentication?',
       'This only updates the simulated status. No verification code will be requested.',
@@ -92,7 +88,7 @@ class SecurityCard extends StatelessWidget {
                 }),
           action: busy
               ? null
-              : () => confirmSecurityChange(context, ProfileEvent.password),
+              : () => changePassword(context),
         ),
         ProfileRow(
           LucideIcons.shieldCheck,

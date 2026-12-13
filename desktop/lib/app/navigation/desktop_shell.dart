@@ -27,11 +27,13 @@ import 'sidebar.dart';
 import 'toolbar.dart';
 
 class DesktopShell extends StatefulWidget {
-  const DesktopShell({super.key, required this.onToggleTheme, this.repository});
+  const DesktopShell({super.key, required this.onToggleTheme, this.repository, this.initialSection = Section.overview, this.openProfile = false});
 
   final TelemetryRepository? repository;
 
   final VoidCallback onToggleTheme;
+  final Section initialSection;
+  final bool openProfile;
 
   @override
   State<DesktopShell> createState() => _DesktopShellState();
@@ -39,10 +41,10 @@ class DesktopShell extends StatefulWidget {
 
 class _DesktopShellState extends State<DesktopShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
-  Section _current = Section.overview;
+  late Section _current = widget.initialSection;
   String? _roomId;
   bool _collapsed = false;
-  bool _profileOpen = false;
+  late bool _profileOpen = widget.openProfile;
   SettingsGroup _initialGroup = SettingsGroup.appearance;
 
   late TelemetryRepository _source;

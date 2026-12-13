@@ -96,3 +96,15 @@ class LocalProfileStore implements ProfileStore {
     await temp.rename(file.path);
   }
 }
+
+class MemoryProfileStore implements ProfileStore {
+  final _profiles = <String, ProfileRecord>{};
+
+  @override
+  Future<ProfileRecord?> read(String accountId) async => _profiles[accountId];
+
+  @override
+  Future<void> write(String accountId, ProfileRecord profile) async {
+    _profiles[accountId] = profile;
+  }
+}

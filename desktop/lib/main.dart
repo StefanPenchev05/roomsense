@@ -8,6 +8,7 @@ import 'features/rooms/infrastructure/local_room_store.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
 import 'features/users/infrastructure/local_profile_store.dart';
+import 'features/users/infrastructure/local_auth_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ Future<void> main() async {
     RoomSenseApp.simulated(
       settings: settings,
       profileStore: LocalProfileStore(),
+      authStore: LocalAuthStore(),
       roomStore: LocalRoomStore(),
     ),
   );

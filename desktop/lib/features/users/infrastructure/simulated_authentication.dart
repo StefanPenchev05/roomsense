@@ -1,0 +1,310 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../domain/account.dart';
+import '../domain/authentication.dart';
+import 'local_auth_store.dart';
+import 'local_profile_store.dart';
+import 'simulated_account_source.dart';
+
+/// Public samples, not secrets. A password change replaces the sample verifier.
+const demoPassword = 'RoomSense42';
+const demoEmails = ['alex.morgan@roomsense.example', 'sam.lee@roomsense.example'];
+
+final _demos = [
+  for (final owner in [
+    (name: 'Alex Morgan', role: 'Administrator'),
+    (name: 'Sam Lee', role: 'Viewer'),
+  ])
+    const SimulatedAccountSource().accountFor(owner),
+];
+
+String _randomId() {
+  final random = Random.secure();
+  return base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
+}
+
+class _Credential {
+  const _Credential(this.created, this.changed, this.salt, this.hash);
+  final DateTime created;
+  final DateTime changed;
+  final String salt;
+  final String hash;
+
+  factory _Credential.decode(Map<String, dynamic> json) => _Credential(
+    DateTime.parse(json['created']),
+    DateTime.parse(json['changed']),
+    json['salt'], json['hash'],
+  );
+
+  Map<String, Object> toJson() => {
+    'created': created.toIso8601String(),
+    'changed': changed.toIso8601String(),
+    'salt': salt,
+    'hash': hash,
+  };
+}
+
+class _Link {
+  _Link(this.email, this.accountId, this.sent);
+  final String email;
+  final String? accountId;
+  final DateTime sent;
+  bool used = false;
+}
+
+/// Local prototype. The profile store is the sole source of editable details,
+/// including the login email. The registry only owns credentials and dates.
+class SimulatedAuthentication implements AuthenticationRepository {
+  SimulatedAuthentication({
+    this.store,
+    ProfileStore? profiles,
+    this.clock = DateTime.now,
+    this.iterations = 60000,
+  }) : profiles = profiles ?? MemoryProfileStore();
+
+  final LocalAuthStore? store;
+  final ProfileStore profiles;
+  final DateTime Function() clock;
+  final int iterations;
+  bool available = true;
+  static const rememberDuration = Duration(days: 30);
+  static const sessionDuration = Duration(hours: 8);
+  static const linkDuration = Duration(minutes: 15);
+  static const resendDelay = Duration(seconds: 30);
+
+  final _links = <String, _Link>{};
+  Map<String, _Credential> _credentials = {};
+  Object? _remembered;
+  AuthSession? _active;
+  bool _loaded = false;
+  Future<void> _queue = Future.value();
+
+  DateTime get _now => clock().toUtc();
+
+  // Serialize credential mutations, including two submissions of the same link.
+  Future<T> _run<T>(Future<T> Function() action, {bool local = false}) {
+    final request = _queue.then((_) async {
+      if (!local && !available) throw AuthFailure.unavailable;
+      try {
+        if (!_loaded) {
+          final data = await store?.read();
+          if (data != null) {
+            if (data['version'] != 1) throw const FormatException();
+            _credentials = (data['accounts'] as Map<String, dynamic>).map(
+              (id, value) => MapEntry(id, _Credential.decode(value)),
+            );
+            _remembered = data['session'];
+          }
+          _loaded = true;
+        }
+        return await action();
+      } on AuthFailure {
+        rethrow;
+      } catch (_) {
+        throw AuthFailure.unavailable;
+      }
+    });
+    _queue = request.then<void>((_) {}, onError: (Object _) {});
+    return request;
+  }
+
+  Future<void> _save(Map<String, _Credential> accounts, Object? session) async {
+    await store?.write({
+      'version': 1,
+      'accounts': accounts.map((id, entry) => MapEntry(id, entry.toJson())),
+      if (session != null) 'session': session,
+    });
+    _credentials = accounts;
+    _remembered = session;
+  }
+
+  Future<String> _hash(String password, String salt) async {
+    final key = await Pbkdf2(
+      macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256,
+    ).deriveKeyFromPassword(password: password, nonce: base64Url.decode(salt));
+    return base64Encode(await key.extractBytes());
+  }
+
+  Future<bool> _matches(String id, String password) async {
+    final entry = _credentials[id];
+    if (entry == null) {
+      return _demos.any((demo) => demo.id == id) && password == demoPassword;
+    }
+    return await _hash(password, entry.salt) == entry.hash;
+  }
+
+  Future<_Credential> _credential(String password, DateTime created) async {
+    if (!PasswordPolicy.accepts(password)) throw AuthFailure.password;
+    final salt = _randomId();
+    final hash = await _hash(password, salt);
+    return _Credential(created, _now, salt, hash);
+  }
+
+  String _address(String input) {
+    final email = input.trim().toLowerCase();
+    if (!validEmail(email)) throw AuthFailure.email;
+    return email;
+  }
+
+  Future<({Account account, String email})?> _identity(String id) async {
+    final demo = _demos.where((a) => a.id == id).firstOrNull;
+    final entry = _credentials[id];
+    if (demo == null && entry == null) return null;
+    ProfileRecord? record;
+    try {
+      record = await profiles.read(id);
+    } on FormatException {
+      if (demo == null) return null;
+    }
+    if (record == null && demo == null) return null;
+    final info = record?.info ?? const SimulatedAccountSource().initialProfile(demo!, _now).info;
+    final account = Account(
+      id: id,
+      owner: (name: info.fullName, role: demo?.owner.role ?? 'Viewer'),
+      workspace: 'RoomSense Lab',
+      created: demo?.created ?? entry!.created,
+      active: true,
+      permissions: demo?.permissions ?? const ['View measurements and history'],
+    );
+    return (account: account, email: info.email.toLowerCase());
+  }
+
+  Future<Account?> _find(String email) async {
+    final ids = {..._demos.map((a) => a.id), ..._credentials.keys};
+    for (final id in ids) {
+      final identity = await _identity(id);
+      if (identity?.email == email) return identity!.account;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> checkEmail(String email, {required String accountId}) => _run(() async {
+    final other = await _find(_address(email));
+    if (other != null && other.id != accountId) throw AuthFailure.duplicate;
+  });
+
+  @override
+  Future<void> register({required String first, required String last, required String email, required String password}) => _run(() async {
+    final address = _address(email);
+    if (await _find(address) != null) throw AuthFailure.duplicate;
+    final id = 'RS-${_randomId()}';
+    final PersonalInfo info = (
+      first: first.trim(), last: last.trim(), email: address,
+      username: 'user-${id.substring(3, 11)}', bio: '', photo: null,
+    );
+    if (info.errors.isNotEmpty) throw ArgumentError('Invalid account details');
+    final credential = await _credential(password, _now);
+    await profiles.write(id, ProfileRecord(info, const []).record(ProfileEvent.password, credential.changed));
+    await _save({..._credentials, id: credential}, _remembered);
+  });
+
+  @override
+  Future<AuthSession> signIn(String email, String password, {required bool remember}) => _run(() async {
+    final account = await _find(_address(email));
+    if (account == null || !await _matches(account.id, password)) throw AuthFailure.credentials;
+    final now = _now;
+    final expires = now.add(remember ? rememberDuration : sessionDuration);
+    if (remember || _remembered != null) {
+      await _save(_credentials, remember ? {
+        'id': account.id, 'start': now.toIso8601String(), 'expires': expires.toIso8601String(),
+      } : null);
+    }
+    return _active = AuthSession(account, expires, _credentials[account.id]?.changed);
+  });
+
+  @override
+  Future<AuthSession?> restore() => _run(() async {
+    final marker = _remembered;
+    if (marker == null) return null;
+    if (marker is Map && marker['id'] is String && marker['start'] is String && marker['expires'] is String) {
+      final id = marker['id'] as String;
+      final start = DateTime.tryParse(marker['start']);
+      final end = DateTime.tryParse(marker['expires']);
+      final identity = await _identity(id);
+      if (start != null && end == start.add(rememberDuration) &&
+          !start.isAfter(_now) && identity != null &&
+          !(_credentials[id]?.changed.isAfter(start) ?? false)) {
+        if (_now.isBefore(end!)) return _active = AuthSession(identity.account, end, _credentials[id]?.changed);
+        await _save(_credentials, null);
+        throw AuthFailure.expired;
+      }
+    }
+    await _save(_credentials, null);
+    throw AuthFailure.invalidSession;
+  });
+
+  @override
+  Future<void> signOut() => _run(() async {
+    if (_remembered != null) await _save(_credentials, null);
+    _active = null;
+  }, local: true);
+
+  @override
+  Future<RecoveryRequest> requestRecovery(String email) => _run(() async {
+    final address = _address(email);
+    final now = _now;
+    final previous = _links.values.where((l) => l.email == address).lastOrNull;
+    if (previous != null && now.isBefore(previous.sent.add(resendDelay))) {
+      throw AuthFailure.cooldown;
+    }
+    final account = await _find(address);
+    final link = _randomId();
+    // Even an unknown address gets the same demo inbox and reset experience.
+    _links[link] = _Link(address, account?.id, now);
+    if (_links.length > 100) _links.remove(_links.keys.first);
+    return (resendAt: now.add(resendDelay), demoLink: link);
+  });
+
+  _Link _validLink(String link) {
+    final item = _links[link];
+    if (item == null) throw AuthFailure.invalidLink;
+    if (item.used) throw AuthFailure.usedLink;
+    if (!_now.isBefore(item.sent.add(linkDuration))) throw AuthFailure.expiredLink;
+    if (_links.values.any((other) => other.email == item.email && other.sent.isAfter(item.sent))) {
+      throw AuthFailure.invalidLink;
+    }
+    return item;
+  }
+
+  @override
+  Future<void> validateLink(String link) => _run(() async { _validLink(link); });
+
+  @override
+  Future<void> resetPassword(String link, String password) => _run(() async {
+    final item = _validLink(link);
+    final account = await _find(item.email);
+    final credential = await _credential(password, account?.created ?? _now);
+    _validLink(link);
+    if (account != null && account.id == item.accountId) {
+      await _replace(account, credential, revoke: true);
+    }
+    item.used = true;
+  });
+
+  Future<void> _replace(Account account, _Credential next, {required bool revoke}) async {
+    final id = account.id;
+    final marker = _remembered;
+    final belongs = marker is Map && marker['id'] == id;
+    await _save({..._credentials, id: next}, belongs ? null : marker);
+    if (revoke && _active?.account.id == id) _active = null;
+    for (final item in _links.values.where((item) => item.accountId == id)) {
+      item.used = true;
+    }
+  }
+
+  @override
+  Future<void> changePassword(String current, String password) => _run(() async {
+    final session = _active;
+    if (session == null) throw AuthFailure.invalidSession;
+    if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
+    if (!await _matches(session.account.id, current)) throw AuthFailure.currentPassword;
+    if (current == password) throw AuthFailure.samePassword;
+    final next = await _credential(password, session.account.created);
+    if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
+    await _replace(session.account, next, revoke: false);
+  });
+}
