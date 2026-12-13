@@ -252,10 +252,12 @@ const _fr = <String, String>{
   'Coming soon': 'Bientôt disponible',
   'name@example.com': 'nom@example.com',
   'Welcome back': 'Bon retour',
-  'Sign in to your RoomSense workspace.': 'Connectez-vous à votre espace RoomSense.',
+  'Sign in to your RoomSense workspace.':
+      'Connectez-vous à votre espace RoomSense.',
   'Sign in': 'Se connecter',
   'Create account': 'Créer un compte',
-  'Use sample details for this local simulation.': 'Utilisez des données fictives pour cette simulation locale.',
+  'Use sample details for this local simulation.':
+      'Utilisez des données fictives pour cette simulation locale.',
   'Forgot password?': 'Mot de passe oublié ?',
   'Enter your email to request a password reset link.': 'Saisissez votre adresse e-mail pour demander un lien de réinitialisation.',
   'Request reset link': 'Demander un lien',
@@ -263,24 +265,37 @@ const _fr = <String, String>{
   'If an account exists for this address, we’ve requested a reset link.': 'Si un compte est associé à cette adresse, une demande de réinitialisation a été envoyée.',
   'Open demo link': 'Ouvrir le lien de démonstration',
   'Reset password': 'Réinitialiser le mot de passe',
-  'Choose a new password for your account.': 'Choisissez un nouveau mot de passe pour votre compte.',
+  'Choose a new password for your account.':
+      'Choisissez un nouveau mot de passe pour votre compte.',
   'Incorrect email or password.': 'Adresse e-mail ou mot de passe incorrect.',
-  'This email address is already in use.': 'Cette adresse e-mail est déjà utilisée.',
-  'Use at least 8 characters, including a letter and a number.': 'Utilisez au moins 8 caractères, dont une lettre et un chiffre.',
+  'This email address is already in use.':
+      'Cette adresse e-mail est déjà utilisée.',
+  'Use at least 8 characters, including a letter and a number.':
+      'Utilisez au moins 8 caractères, dont une lettre et un chiffre.',
   'Choose a different password.': 'Choisissez un mot de passe différent.',
-  'Your current password is incorrect.': 'Votre mot de passe actuel est incorrect.',
-  'Authentication is unavailable. Try again.': 'Le service d’authentification est indisponible. Réessayez.',
-  'Your session expired. Sign in again.': 'Votre session a expiré. Reconnectez-vous.',
-  'This session is no longer valid. Sign in again.': 'Cette session n’est plus valide. Reconnectez-vous.',
-  'This recovery link is invalid. Request a new link.': 'Ce lien de récupération est invalide. Demandez un nouveau lien.',
-  'This recovery link expired. Request a new link.': 'Ce lien de récupération a expiré. Demandez un nouveau lien.',
-  'This recovery link has already been used. Request a new link.': 'Ce lien de récupération a déjà été utilisé. Demandez un nouveau lien.',
-  'Please wait 30 seconds between requests.': 'Patientez 30 secondes entre deux demandes.',
+  'Your current password is incorrect.':
+      'Votre mot de passe actuel est incorrect.',
+  'Authentication is unavailable. Try again.':
+      'Le service d’authentification est indisponible. Réessayez.',
+  'Your session expired. Sign in again.':
+      'Votre session a expiré. Reconnectez-vous.',
+  'This session is no longer valid. Sign in again.':
+      'Cette session n’est plus valide. Reconnectez-vous.',
+  'This recovery link is invalid. Request a new link.':
+      'Ce lien de récupération est invalide. Demandez un nouveau lien.',
+  'This recovery link expired. Request a new link.':
+      'Ce lien de récupération a expiré. Demandez un nouveau lien.',
+  'This recovery link has already been used. Request a new link.':
+      'Ce lien de récupération a déjà été utilisé. Demandez un nouveau lien.',
+  'Please wait 30 seconds between requests.':
+      'Patientez 30 secondes entre deux demandes.',
   'You signed out.': 'Vous avez été déconnecté.',
-  'Sign in to open this section.': 'Connectez-vous pour accéder à cette section.',
+  'Sign in to open this section.':
+      'Connectez-vous pour accéder à cette section.',
   'Signed in successfully.': 'Connexion réussie.',
   'Another link was requested.': 'Un nouveau lien a été demandé.',
-  'Account created. Sign in to continue.': 'Compte créé. Connectez-vous pour continuer.',
+  'Account created. Sign in to continue.':
+      'Compte créé. Connectez-vous pour continuer.',
   'Password reset complete. Sign in with your new password.': 'Mot de passe réinitialisé. Connectez-vous avec votre nouveau mot de passe.',
   'Restore authentication': 'Rétablir l’authentification',
   'Simulate service outage': 'Simuler une panne du service',
@@ -288,7 +303,8 @@ const _fr = <String, String>{
   'Test invalid link': 'Tester un lien invalide',
   'Password': 'Mot de passe',
   'Enter your password.': 'Saisissez votre mot de passe.',
-  'Stay signed in for 30 days on this computer.': 'Rester connecté pendant 30 jours sur cet ordinateur.',
+  'Stay signed in for 30 days on this computer.':
+      'Rester connecté pendant 30 jours sur cet ordinateur.',
   'Remember me': 'Se souvenir de moi',
   'Demo email': 'E-mail de démonstration',
   'No email was sent. This link works once for 15 minutes while RoomSense is open.': 'Aucun e-mail n’a été envoyé. Ce lien est valable une seule fois pendant 15 minutes, tant que RoomSense reste ouvert.',

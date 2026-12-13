@@ -5,7 +5,9 @@ import 'package:roomsense/shared/presentation/strings.dart';
 import '../../domain/authentication.dart';
 
 class AccessField extends StatefulWidget {
-  const AccessField(this.label, this.controller, {
+  const AccessField(
+    this.label,
+    this.controller, {
     super.key,
     this.icon,
     this.password = false,
@@ -37,8 +39,11 @@ class _AccessFieldState extends State<AccessField> {
     final label = context.tr(widget.label);
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: MediaQuery.highContrastOf(context)
-          ? colors.outline : Color.lerp(colors.outlineVariant, colors.outline, .23)!),
+      borderSide: BorderSide(
+        color: MediaQuery.highContrastOf(context)
+            ? colors.outline
+            : Color.lerp(colors.outlineVariant, colors.outline, .23)!,
+      ),
     );
     return TextField(
       controller: widget.controller,
@@ -49,7 +54,9 @@ class _AccessFieldState extends State<AccessField> {
       autocorrect: false,
       enableSuggestions: !widget.password,
       enableIMEPersonalizedLearning: !widget.password,
-      textInputAction: widget.onSubmit == null ? TextInputAction.next : TextInputAction.done,
+      textInputAction: widget.onSubmit == null
+          ? TextInputAction.next
+          : TextInputAction.done,
       onSubmitted: widget.onSubmit == null ? null : (_) => widget.onSubmit!(),
       style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurface),
       decoration: InputDecoration(
@@ -58,16 +65,30 @@ class _AccessFieldState extends State<AccessField> {
         hintText: widget.hint,
         errorText: widget.error == null ? null : context.tr(widget.error!),
         errorMaxLines: 5,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 17,
+        ),
         border: border,
         enabledBorder: border,
-        focusedBorder: border.copyWith(borderSide: BorderSide(color: colors.primary, width: 1.6)),
-        prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 18),
-        suffixIcon: !widget.password ? null : IconButton(
-          tooltip: context.tr(_visible ? 'Hide password' : 'Show password'),
-          onPressed: widget.enabled ? () => setState(() => _visible = !_visible) : null,
-          icon: Icon(_visible ? LucideIcons.eyeOff : LucideIcons.eye, size: 18),
+        focusedBorder: border.copyWith(
+          borderSide: BorderSide(color: colors.primary, width: 1.6),
         ),
+        prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 18),
+        suffixIcon: !widget.password
+            ? null
+            : IconButton(
+                tooltip: context.tr(
+                  _visible ? 'Hide password' : 'Show password',
+                ),
+                onPressed: widget.enabled
+                    ? () => setState(() => _visible = !_visible)
+                    : null,
+                icon: Icon(
+                  _visible ? LucideIcons.eyeOff : LucideIcons.eye,
+                  size: 18,
+                ),
+              ),
       ),
     );
   }
@@ -94,33 +115,68 @@ class NewPasswordFields extends StatelessWidget {
     final colors = theme.colorScheme;
     final score = PasswordPolicy.strength(password.text);
     final strength = ['Strength', 'Weak', 'Good', 'Strong'][score];
-    final ink = [colors.outline, colors.error, colors.primary,
-      colors.brightness == Brightness.dark ? const Color(0xff60d9b8) : const Color(0xff007759)][score];
+    final ink = [
+      colors.outline,
+      colors.error,
+      colors.primary,
+      colors.brightness == Brightness.dark
+          ? const Color(0xff60d9b8)
+          : const Color(0xff007759),
+    ][score];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AccessField(registration ? 'Password' : 'New password', password,
+        AccessField(
+          registration ? 'Password' : 'New password',
+          password,
           key: const ValueKey('new-password'),
-          icon: LucideIcons.lockKeyhole, password: true, enabled: enabled),
+          icon: LucideIcons.lockKeyhole,
+          password: true,
+          enabled: enabled,
+        ),
         const SizedBox(height: 10),
-        Row(children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(child: Container(
-              height: 4, margin: const EdgeInsets.only(right: 5),
-              decoration: BoxDecoration(color: i < score ? ink : colors.outlineVariant, borderRadius: BorderRadius.circular(4)),
-            )),
-          const SizedBox(width: 6),
-          Text(context.tr(strength), style: theme.textTheme.labelMedium?.copyWith(color: ink)),
-        ]),
+        Row(
+          children: [
+            for (var i = 0; i < 3; i++)
+              Expanded(
+                child: Container(
+                  height: 4,
+                  margin: const EdgeInsets.only(right: 5),
+                  decoration: BoxDecoration(
+                    color: i < score ? ink : colors.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 6),
+            Text(
+              context.tr(strength),
+              style: theme.textTheme.labelMedium?.copyWith(color: ink),
+            ),
+          ],
+        ),
         const SizedBox(height: 5),
-        Text(context.tr(AuthFailure.password.message), style: theme.textTheme.bodySmall?.copyWith(
-          color: validating && score < 2 ? colors.error : colors.onSurfaceVariant,
-        )),
+        Text(
+          context.tr(AuthFailure.password.message),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: validating && score < 2
+                ? colors.error
+                : colors.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 18),
-        AccessField('Confirm password', confirm, key: const ValueKey('confirm-password'),
-          icon: LucideIcons.lockKeyhole, password: true, enabled: enabled,
-          error: (validating || confirm.text.isNotEmpty) && (confirm.text.isEmpty || confirm.text != password.text)
-              ? 'Passwords do not match.' : null,
+        AccessField(
+          'Confirm password',
+          confirm,
+          key: const ValueKey('confirm-password'),
+          icon: LucideIcons.lockKeyhole,
+          password: true,
+          enabled: enabled,
+          error:
+              (validating || confirm.text.isNotEmpty) &&
+                  (confirm.text.isEmpty || confirm.text != password.text)
+              ? 'Passwords do not match.'
+              : null,
           onSubmit: submit,
         ),
       ],
@@ -140,13 +196,28 @@ class AccessNotice extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        decoration: BoxDecoration(color: ink.withValues(alpha: .08), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(
+          color: ink.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(10),
+        ),
         padding: const EdgeInsets.all(12),
-        child: Row(children: [
-          Icon(error ? LucideIcons.circleAlert : LucideIcons.info, color: ink, size: 17),
-          const SizedBox(width: 10),
-          Expanded(child: Text(context.tr(message), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ink))),
-        ]),
+        child: Row(
+          children: [
+            Icon(
+              error ? LucideIcons.circleAlert : LucideIcons.info,
+              color: ink,
+              size: 17,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                context.tr(message),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: ink),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

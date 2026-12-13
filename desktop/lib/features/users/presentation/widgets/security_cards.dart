@@ -86,9 +86,7 @@ class SecurityCard extends StatelessWidget {
               : context.tr('Changed {date}', {
                   'date': context.display.date(changed),
                 }),
-          action: busy
-              ? null
-              : () => changePassword(context),
+          action: busy ? null : () => changePassword(context),
         ),
         ProfileRow(
           LucideIcons.shieldCheck,

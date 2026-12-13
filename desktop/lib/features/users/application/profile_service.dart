@@ -26,7 +26,8 @@ class ProfileService {
   final DateTime Function() _clock;
 
   Future<({Account account, ProfileRecord data, bool recovered})> open() async {
-    final account = grant?.account ?? source.accountFor(await session.currentUser);
+    final account =
+        grant?.account ?? source.accountFor(await session.currentUser);
     ProfileRecord? saved;
     var recovered = false;
     try {
@@ -41,10 +42,7 @@ class ProfileService {
     if (changed != null && (previous == null || changed.isAfter(previous))) {
       profile = profile.record(ProfileEvent.password, changed);
     }
-    final data = profile.record(
-      ProfileEvent.login,
-      now,
-    );
+    final data = profile.record(ProfileEvent.login, now);
     return (account: account, data: data, recovered: recovered);
   }
 
@@ -66,7 +64,11 @@ class ProfileService {
       await store?.write(account.id, next);
     } catch (_) {
       // A failure to log activity must not lock users out of the simulation.
-      if (event != ProfileEvent.login && event != ProfileEvent.logout && event != ProfileEvent.password) rethrow;
+      if (event != ProfileEvent.login &&
+          event != ProfileEvent.logout &&
+          event != ProfileEvent.password) {
+        rethrow;
+      }
     }
     return next;
   }

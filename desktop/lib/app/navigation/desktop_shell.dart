@@ -26,7 +26,13 @@ import 'sidebar.dart';
 import 'toolbar.dart';
 
 class DesktopShell extends StatefulWidget {
-  const DesktopShell({super.key, required this.onToggleTheme, this.repository, this.initialSection = Section.overview, this.openProfile = false});
+  const DesktopShell({
+    super.key,
+    required this.onToggleTheme,
+    this.repository,
+    this.initialSection = Section.overview,
+    this.openProfile = false,
+  });
 
   final TelemetryRepository? repository;
 
@@ -279,133 +285,132 @@ class DesktopShellState extends State<DesktopShell> {
     );
 
     return CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): search,
-          const SingleActivator(LogicalKeyboardKey.keyK, control: true):
-              search,
-        },
-        child: Focus(
-          autofocus: true,
-          child: Scaffold(
-            key: _scaffold,
-            drawer: useDrawer
-                ? Drawer(
-                    width: Sidebar.width,
-                    shape: const RoundedRectangleBorder(),
-                    child: sidebar(compact: false),
-                  )
-                : null,
-            body: Row(
-              children: [
-                if (!narrow) sidebar(compact: rail),
-                Expanded(
-                  child: Column(
-                    children: [
-                      WorkspaceToolbar(
-                        current: _profileOpen ? null : _current,
-                        simulation: source is SimulatedTelemetryRepository
-                            ? source.scenario
-                            : null,
-                        onScenarioChanged: _simulate,
-                        collapsed: rail,
-                        onMenu: () {
-                          if (useDrawer) {
-                            _scaffold.currentState!.openDrawer();
-                          } else {
-                            setState(() => _collapsed = !_collapsed);
-                          }
-                        },
-                        onToggleTheme: widget.onToggleTheme,
-                        onAlerts: () => _select(Section.alerts),
-                        onSearch: narrow ? search : null,
-                      ),
-                      Expanded(
-                        child: OverviewScope(
-                          controller: _overview,
-                          open: _open,
-                          refresh: _manualRefresh,
-                          child: MonitoringScope(
-                            controller: _monitoring,
-                            child: AnalyticsScope(
-                              notifier: _analytics,
-                              child: SettingsServices(
-                                openProfile: () =>
-                                    _openProfile(fromAccount: true),
-                                feed: _overview.feed,
-                                cachedPlots: () => _analytics.cachedPlots,
-                                clearCache: _analytics.clearPlots,
-                                resetSimulation:
-                                    source is SimulatedTelemetryRepository
-                                    ? () {
-                                        setState(source.reset);
-                                        _overview.refresh(reset: true);
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): search,
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): search,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          key: _scaffold,
+          drawer: useDrawer
+              ? Drawer(
+                  width: Sidebar.width,
+                  shape: const RoundedRectangleBorder(),
+                  child: sidebar(compact: false),
+                )
+              : null,
+          body: Row(
+            children: [
+              if (!narrow) sidebar(compact: rail),
+              Expanded(
+                child: Column(
+                  children: [
+                    WorkspaceToolbar(
+                      current: _profileOpen ? null : _current,
+                      simulation: source is SimulatedTelemetryRepository
+                          ? source.scenario
+                          : null,
+                      onScenarioChanged: _simulate,
+                      collapsed: rail,
+                      onMenu: () {
+                        if (useDrawer) {
+                          _scaffold.currentState!.openDrawer();
+                        } else {
+                          setState(() => _collapsed = !_collapsed);
+                        }
+                      },
+                      onToggleTheme: widget.onToggleTheme,
+                      onAlerts: () => _select(Section.alerts),
+                      onSearch: narrow ? search : null,
+                    ),
+                    Expanded(
+                      child: OverviewScope(
+                        controller: _overview,
+                        open: _open,
+                        refresh: _manualRefresh,
+                        child: MonitoringScope(
+                          controller: _monitoring,
+                          child: AnalyticsScope(
+                            notifier: _analytics,
+                            child: SettingsServices(
+                              openProfile: () =>
+                                  _openProfile(fromAccount: true),
+                              feed: _overview.feed,
+                              cachedPlots: () => _analytics.cachedPlots,
+                              clearCache: _analytics.clearPlots,
+                              resetSimulation:
+                                  source is SimulatedTelemetryRepository
+                                  ? () {
+                                      setState(source.reset);
+                                      _overview.refresh(reset: true);
+                                    }
+                                  : null,
+                              testConnection:
+                                  source is SimulatedTelemetryRepository
+                                  ? (address, timeout) async {
+                                      final feed = _overview.feed;
+                                      final error = await source.testConnection(
+                                        address,
+                                        timeout,
+                                      );
+                                      if (error == null &&
+                                          mounted &&
+                                          feed == _overview.feed) {
+                                        feed.recordConnection();
+                                      }
+                                      return error;
+                                    }
+                                  : (_, _) async => context.tr(
+                                      'Connection test unavailable',
+                                    ),
+                              child: RoomScope(
+                                service: source is SimulatedTelemetryRepository
+                                    ? source.management
+                                    : null,
+                                resumeSimulation:
+                                    source is SimulatedTelemetryRepository &&
+                                        (source.scenario == Scenario.empty ||
+                                            source.scenario ==
+                                                Scenario.noDevices)
+                                    ? () async {
+                                        setState(
+                                          () => source.scenario = Scenario.live,
+                                        );
+                                        await _overview.refresh(reset: true);
                                       }
                                     : null,
-                                testConnection:
-                                    source is SimulatedTelemetryRepository
-                                    ? (address, timeout) async {
-                                        final feed = _overview.feed;
-                                        final error = await source
-                                            .testConnection(address, timeout);
-                                        if (error == null &&
-                                            mounted &&
-                                            feed == _overview.feed) {
-                                          feed.recordConnection();
-                                        }
-                                        return error;
-                                      }
-                                    : (_, _) async => context.tr(
-                                        'Connection test unavailable',
-                                      ),
-                                child: RoomScope(
-                                  service:
-                                      source is SimulatedTelemetryRepository
-                                      ? source.management
-                                      : null,
-                                  resumeSimulation:
-                                      source is SimulatedTelemetryRepository &&
-                                          (source.scenario == Scenario.empty ||
-                                              source.scenario ==
-                                                  Scenario.noDevices)
-                                      ? () async {
-                                          setState(
-                                            () =>
-                                                source.scenario = Scenario.live,
-                                          );
-                                          await _overview.refresh(reset: true);
-                                        }
-                                      : null,
-                                  selected: _roomId,
-                                  open: (id) =>
-                                      _select(Section.rooms, roomId: id),
-                                  live: (id) {
-                                    _monitoring.selectRooms({id});
-                                    _select(Section.monitoring);
-                                  },
-                                  history: (ids) {
-                                    _analytics.select(rooms: ids);
-                                    _select(Section.analytics);
-                                  },
-                                  child: AnimatedSwitcher(
-                                    duration:
-                                        MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 180),
-                                    child: _page,
-                                  ),
+                                selected: _roomId,
+                                open: (id) =>
+                                    _select(Section.rooms, roomId: id),
+                                live: (id) {
+                                  _monitoring.selectRooms({id});
+                                  _select(Section.monitoring);
+                                },
+                                history: (ids) {
+                                  _analytics.select(rooms: ids);
+                                  _select(Section.analytics);
+                                },
+                                child: AnimatedSwitcher(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  child: _page,
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+      ),
     );
   }
 }

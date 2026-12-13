@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart' show feedback;
+import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart'
+    show feedback;
 import 'package:roomsense/shared/presentation/strings.dart';
 
 import '../../domain/authentication.dart';
@@ -41,13 +42,25 @@ class _ChangePasswordState extends State<_ChangePassword> {
     final profile = ProfileScope.of(context);
     if (profile.busy) return;
     setState(() => _validate = true);
-    if (_current.text.isEmpty || !PasswordPolicy.accepts(_new.text) || _new.text != _confirm.text) return;
-    final ok = await profile.change(ProfileEvent.password, current: _current.text, password: _new.text);
+    if (_current.text.isEmpty ||
+        !PasswordPolicy.accepts(_new.text) ||
+        _new.text != _confirm.text) {
+      return;
+    }
+    final ok = await profile.change(
+      ProfileEvent.password,
+      current: _current.text,
+      password: _new.text,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context, true);
     } else {
-      setState(() => _error = profile.failure?.message ?? 'Couldn’t save account changes. Try again.');
+      setState(
+        () => _error =
+            profile.failure?.message ??
+            'Couldn’t save account changes. Try again.',
+      );
     }
   }
 
@@ -66,14 +79,32 @@ class _ChangePasswordState extends State<_ChangePassword> {
             builder: (_, _) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(context.tr('Use a sample password. Changing it turns off automatic sign-in on the next launch.')),
+                Text(
+                  context.tr(
+                    'Use a sample password. Changing it turns off automatic sign-in on the next launch.',
+                  ),
+                ),
                 const SizedBox(height: 20),
-                AccessField('Current password', _current,
-                  key: const ValueKey('current-password'), password: true,
-                  icon: LucideIcons.keyRound, autofocus: true, enabled: !busy,
-                  error: _validate && _current.text.isEmpty ? 'Enter your password.' : null),
+                AccessField(
+                  'Current password',
+                  _current,
+                  key: const ValueKey('current-password'),
+                  password: true,
+                  icon: LucideIcons.keyRound,
+                  autofocus: true,
+                  enabled: !busy,
+                  error: _validate && _current.text.isEmpty
+                      ? 'Enter your password.'
+                      : null,
+                ),
                 const SizedBox(height: 18),
-                NewPasswordFields(password: _new, confirm: _confirm, submit: _submit, validating: _validate, enabled: !busy),
+                NewPasswordFields(
+                  password: _new,
+                  confirm: _confirm,
+                  submit: _submit,
+                  validating: _validate,
+                  enabled: !busy,
+                ),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
                   AccessNotice(_error!, error: true),
@@ -83,8 +114,14 @@ class _ChangePasswordState extends State<_ChangePassword> {
           ),
         ),
         actions: [
-          TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: Text(context.tr('Cancel'))),
-          FilledButton(onPressed: busy ? null : _submit, child: Text(context.tr(busy ? 'Saving…' : 'Save password'))),
+          TextButton(
+            onPressed: busy ? null : () => Navigator.pop(context),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton(
+            onPressed: busy ? null : _submit,
+            child: Text(context.tr(busy ? 'Saving…' : 'Save password')),
+          ),
         ],
       ),
     );

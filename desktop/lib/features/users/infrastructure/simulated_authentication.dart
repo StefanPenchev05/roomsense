@@ -11,7 +11,10 @@ import 'simulated_account_source.dart';
 
 /// Public samples, not secrets. A password change replaces the sample verifier.
 const demoPassword = 'RoomSense42';
-const demoEmails = ['alex.morgan@roomsense.example', 'sam.lee@roomsense.example'];
+const demoEmails = [
+  'alex.morgan@roomsense.example',
+  'sam.lee@roomsense.example',
+];
 
 final _demos = [
   for (final owner in [
@@ -36,7 +39,8 @@ class _Credential {
   factory _Credential.decode(Map<String, dynamic> json) => _Credential(
     DateTime.parse(json['created']),
     DateTime.parse(json['changed']),
-    json['salt'], json['hash'],
+    json['salt'],
+    json['hash'],
   );
 
   Map<String, Object> toJson() => {
@@ -123,7 +127,9 @@ class SimulatedAuthentication implements AuthenticationRepository {
 
   Future<String> _hash(String password, String salt) async {
     final key = await Pbkdf2(
-      macAlgorithm: Hmac.sha256(), iterations: iterations, bits: 256,
+      macAlgorithm: Hmac.sha256(),
+      iterations: iterations,
+      bits: 256,
     ).deriveKeyFromPassword(password: password, nonce: base64Url.decode(salt));
     return base64Encode(await key.extractBytes());
   }
@@ -160,7 +166,9 @@ class SimulatedAuthentication implements AuthenticationRepository {
       if (demo == null) return null;
     }
     if (record == null && demo == null) return null;
-    final info = record?.info ?? const SimulatedAccountSource().initialProfile(demo!, _now).info;
+    final info =
+        record?.info ??
+        const SimulatedAccountSource().initialProfile(demo!, _now).info;
     final account = Account(
       id: id,
       owner: (name: info.fullName, role: demo?.owner.role ?? 'Viewer'),
@@ -194,53 +202,97 @@ class SimulatedAuthentication implements AuthenticationRepository {
   }, local: true);
 
   @override
-  Future<void> checkEmail(String email, {required String accountId}) => _run(() async {
-    final other = await _find(_address(email));
-    if (other != null && other.id != accountId) throw AuthFailure.duplicate;
-  });
+  Future<void> checkEmail(String email, {required String accountId}) =>
+      _run(() async {
+        final other = await _find(_address(email));
+        if (other != null && other.id != accountId) throw AuthFailure.duplicate;
+      });
 
   @override
-  Future<void> register({required String first, required String last, required String email, required String password}) => _run(() async {
+  Future<void> register({
+    required String first,
+    required String last,
+    required String email,
+    required String password,
+  }) => _run(() async {
     final address = _address(email);
     if (await _find(address) != null) throw AuthFailure.duplicate;
     final id = 'RS-${_randomId()}';
     final PersonalInfo info = (
-      first: first.trim(), last: last.trim(), email: address,
-      username: 'user-${id.substring(3, 11)}', bio: '', photo: null,
+      first: first.trim(),
+      last: last.trim(),
+      email: address,
+      username: 'user-${id.substring(3, 11)}',
+      bio: '',
+      photo: null,
     );
     if (info.errors.isNotEmpty) throw ArgumentError('Invalid account details');
     final credential = await _credential(password, _now);
-    await profiles.write(id, ProfileRecord(info, const []).record(ProfileEvent.password, credential.changed));
+    await profiles.write(
+      id,
+      ProfileRecord(
+        info,
+        const [],
+      ).record(ProfileEvent.password, credential.changed),
+    );
     await _save({..._credentials, id: credential}, _remembered);
   });
 
   @override
-  Future<AuthSession> signIn(String email, String password, {required bool remember}) => _run(() async {
+  Future<AuthSession> signIn(
+    String email,
+    String password, {
+    required bool remember,
+  }) => _run(() async {
     final account = await _find(_address(email));
-    if (account == null || !await _matches(account.id, password)) throw AuthFailure.credentials;
+    if (account == null || !await _matches(account.id, password)) {
+      throw AuthFailure.credentials;
+    }
     final now = _now;
     final expires = now.add(remember ? rememberDuration : sessionDuration);
     if (remember || _remembered != null) {
-      await _save(_credentials, remember ? {
-        'id': account.id, 'start': now.toIso8601String(), 'expires': expires.toIso8601String(),
-      } : null);
+      await _save(
+        _credentials,
+        remember
+            ? {
+                'id': account.id,
+                'start': now.toIso8601String(),
+                'expires': expires.toIso8601String(),
+              }
+            : null,
+      );
     }
-    return _active = AuthSession(account, expires, _credentials[account.id]?.changed);
+    return _active = AuthSession(
+      account,
+      expires,
+      _credentials[account.id]?.changed,
+    );
   });
 
   @override
   Future<AuthSession?> restore() => _run(() async {
     final marker = _remembered;
     if (marker == null) return null;
-    if (marker is Map && marker['id'] is String && marker['start'] is String && marker['expires'] is String) {
+    if (marker is Map &&
+        marker['id'] is String &&
+        marker['start'] is String &&
+        marker['expires'] is String) {
       final id = marker['id'] as String;
       final start = DateTime.tryParse(marker['start']);
       final end = DateTime.tryParse(marker['expires']);
       final identity = await _identity(id);
-      if (start != null && end == start.add(rememberDuration) &&
-          !start.isAfter(_now) && identity != null &&
+      if (start != null &&
+          end == start.add(rememberDuration) &&
+          !start.isAfter(_now) &&
+          identity != null &&
           !(_credentials[id]?.changed.isAfter(start) ?? false)) {
-        if (_now.isBefore(end!)) return _active = AuthSession(identity.account, end, _credentials[id]?.changed);
+        if (_now.isBefore(end!)) {
+          return _active = AuthSession(
+            identity.account,
+            end,
+            _credentials[id]?.changed,
+          );
+        }
         await _save(_credentials, null);
         throw AuthFailure.expired;
       }
@@ -275,15 +327,21 @@ class SimulatedAuthentication implements AuthenticationRepository {
     final item = _links[link];
     if (item == null) throw AuthFailure.invalidLink;
     if (item.used) throw AuthFailure.usedLink;
-    if (!_now.isBefore(item.sent.add(linkDuration))) throw AuthFailure.expiredLink;
-    if (_links.values.any((other) => other.email == item.email && other.sent.isAfter(item.sent))) {
+    if (!_now.isBefore(item.sent.add(linkDuration))) {
+      throw AuthFailure.expiredLink;
+    }
+    if (_links.values.any(
+      (other) => other.email == item.email && other.sent.isAfter(item.sent),
+    )) {
       throw AuthFailure.invalidLink;
     }
     return item;
   }
 
   @override
-  Future<void> validateLink(String link) => _run(() async { _validLink(link); });
+  Future<void> validateLink(String link) => _run(() async {
+    _validLink(link);
+  });
 
   @override
   Future<void> resetPassword(String link, String password) => _run(() async {
@@ -297,7 +355,11 @@ class SimulatedAuthentication implements AuthenticationRepository {
     item.used = true;
   });
 
-  Future<void> _replace(Account account, _Credential next, {required bool revoke}) async {
+  Future<void> _replace(
+    Account account,
+    _Credential next, {
+    required bool revoke,
+  }) async {
     final id = account.id;
     final marker = _remembered;
     final belongs = marker is Map && marker['id'] == id;
@@ -309,14 +371,17 @@ class SimulatedAuthentication implements AuthenticationRepository {
   }
 
   @override
-  Future<void> changePassword(String current, String password) => _run(() async {
-    final session = _active;
-    if (session == null) throw AuthFailure.invalidSession;
-    if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
-    if (!await _matches(session.account.id, current)) throw AuthFailure.currentPassword;
-    if (current == password) throw AuthFailure.samePassword;
-    final next = await _credential(password, session.account.created);
-    if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
-    await _replace(session.account, next, revoke: false);
-  });
+  Future<void> changePassword(String current, String password) =>
+      _run(() async {
+        final session = _active;
+        if (session == null) throw AuthFailure.invalidSession;
+        if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
+        if (!await _matches(session.account.id, current)) {
+          throw AuthFailure.currentPassword;
+        }
+        if (current == password) throw AuthFailure.samePassword;
+        final next = await _credential(password, session.account.created);
+        if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
+        await _replace(session.account, next, revoke: false);
+      });
 }

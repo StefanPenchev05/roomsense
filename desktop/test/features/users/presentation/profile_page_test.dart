@@ -169,9 +169,18 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       await tap(tester, find.text('Close'));
       await tap(tester, find.text('Change password'));
-      await tester.enterText(find.byKey(const ValueKey('current-password')), 'RoomSense42');
-      await tester.enterText(find.byKey(const ValueKey('new-password')), 'Prototype42');
-      await tester.enterText(find.byKey(const ValueKey('confirm-password')), 'Prototype42');
+      await tester.enterText(
+        find.byKey(const ValueKey('current-password')),
+        'RoomSense42',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('new-password')),
+        'Prototype42',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('confirm-password')),
+        'Prototype42',
+      );
       await tap(tester, find.text('Save password'));
       expect(store.saved!.activity.first.event, ProfileEvent.password);
       await tap(tester, find.text('Two-factor authentication'));
@@ -190,11 +199,20 @@ void main() {
       expect(store.saved!.activity.first.event, ProfileEvent.logout);
       expect(find.text('Continue as Alex Morgan'), findsNothing);
       expect(find.textContaining('sam.lee@roomsense.example'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('auth-email')), 'alex.morgan@roomsense.example');
-      await tester.enterText(find.byKey(const ValueKey('auth-password')), 'RoomSense42');
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email')),
+        'alex.morgan@roomsense.example',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        'RoomSense42',
+      );
       await tap(tester, find.text('Sign in'));
       expect(find.text('Incorrect email or password.'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('auth-password')), 'Prototype42');
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        'Prototype42',
+      );
       await tap(tester, find.text('Sign in'));
       expect(find.byType(Sidebar), findsOneWidget);
       await openProfile(tester);

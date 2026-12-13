@@ -36,9 +36,16 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
-  Future<bool> change(ProfileEvent event, {PersonalInfo? info, String? current, String? password}) async {
+  Future<bool> change(
+    ProfileEvent event, {
+    PersonalInfo? info,
+    String? current,
+    String? password,
+  }) async {
     if (busy) return false;
-    if (event != ProfileEvent.logout && (data == null || account == null)) return false;
+    if (event != ProfileEvent.logout && (data == null || account == null)) {
+      return false;
+    }
     busy = true;
     failure = null;
     notifyListeners();

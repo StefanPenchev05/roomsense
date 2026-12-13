@@ -89,9 +89,7 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    await tester.pumpWidget(
-      await signedInApp(viewer: true),
-    );
+    await tester.pumpWidget(await signedInApp(viewer: true));
     await tester.pumpAndSettle();
     expect(find.text('Sam Lee'), findsOneWidget);
     expect(find.text('SL'), findsOneWidget);

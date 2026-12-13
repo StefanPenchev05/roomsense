@@ -68,18 +68,18 @@ class ProfilePage extends StatelessWidget {
                         ],
                       ),
                       TextButton.icon(
-                          onPressed: model.busy
-                              ? null
-                              : () => confirmSecurityChange(
-                                  context,
-                                  ProfileEvent.logout,
-                                ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          icon: const Icon(LucideIcons.logOut, size: 16),
-                          label: Text(context.tr('Sign out')),
+                        onPressed: model.busy
+                            ? null
+                            : () => confirmSecurityChange(
+                                context,
+                                ProfileEvent.logout,
+                              ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: theme.colorScheme.onSurfaceVariant,
                         ),
+                        icon: const Icon(LucideIcons.logOut, size: 16),
+                        label: Text(context.tr('Sign out')),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -169,4 +169,3 @@ class ProfilePage extends StatelessWidget {
     );
   }
 }
-

@@ -49,9 +49,18 @@ typedef RecoveryRequest = ({DateTime resendAt, String? demoLink});
 
 abstract interface class AuthenticationRepository {
   Future<AuthSession?> restore();
-  Future<AuthSession> signIn(String email, String password, {required bool remember});
+  Future<AuthSession> signIn(
+    String email,
+    String password, {
+    required bool remember,
+  });
   Future<void> signOut();
-  Future<void> register({required String first, required String last, required String email, required String password});
+  Future<void> register({
+    required String first,
+    required String last,
+    required String email,
+    required String password,
+  });
   Future<void> checkEmail(String email, {required String accountId});
   Future<RecoveryRequest> requestRecovery(String email);
   Future<void> validateLink(String link);
