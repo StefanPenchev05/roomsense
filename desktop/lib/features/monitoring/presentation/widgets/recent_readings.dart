@@ -2,9 +2,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+import 'package:roomsense/shared/presentation/choice_button.dart';
 
 import '../../application/monitoring_report.dart';
-import 'controls.dart';
 import 'inspection.dart';
 
 enum _Match {

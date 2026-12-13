@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
-import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+import 'package:roomsense/features/telemetry/domain/trace.dart';
 
-import '../../application/monitoring_report.dart';
+import 'telemetry_widgets.dart';
 
 Color traceColor(Trace trace, Brightness brightness) {
   const palette = [
@@ -23,27 +23,29 @@ Color traceColor(Trace trace, Brightness brightness) {
 }
 
 /// Time is mapped by actual packet timestamps, including partial intervals.
-class LivePlot extends StatefulWidget {
-  const LivePlot({
+class TelemetryPlot extends StatefulWidget {
+  const TelemetryPlot({
     super.key,
     required this.traces,
     this.highlightedRoom,
+    this.historical = false,
     required this.onInspect,
   });
   final List<Trace> traces;
   final String? highlightedRoom;
+  final bool historical;
   final ValueChanged<Reading> onInspect;
   @override
-  State<LivePlot> createState() => _LivePlotState();
+  State<TelemetryPlot> createState() => _TelemetryPlotState();
 }
 
-class _LivePlotState extends State<LivePlot> {
+class _TelemetryPlotState extends State<TelemetryPlot> {
   int? _cursor;
   int _line = 0;
   final _focus = FocusNode();
 
   @override
-  void didUpdateWidget(LivePlot oldWidget) {
+  void didUpdateWidget(TelemetryPlot oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.traces.length != widget.traces.length ||
         oldWidget.traces.first.times.length !=
@@ -72,9 +74,12 @@ class _LivePlotState extends State<LivePlot> {
     final end = times.length - 1;
     final index = _cursor;
     final reading = Reading(traces[_line], index ?? end);
+    final timeLabel = widget.historical
+        ? timestamp(reading.time)
+        : clock(reading.time, seconds: true);
     final label = index == null
         ? '${metric.label} chart. Use left and right for time, up and down for rooms, Enter for details.'
-        : '${reading.trace.room.name}, ${clock(reading.time, seconds: true)}, ${reading.value == null ? reading.quality.label : metric.format(reading.value!)}';
+        : '${reading.trace.room.name}, $timeLabel, ${reading.value == null ? reading.quality.label : metric.format(reading.value!)}';
     void move(int delta, int line) => setState(() {
       _cursor = ((_cursor ?? end) + delta).clamp(0, end);
       _line = (_line + line).clamp(0, traces.length - 1);
@@ -177,7 +182,7 @@ class _LivePlotState extends State<LivePlot> {
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
-                                '${clock(reading.time, seconds: true)} · ${reading.trace.room.name}\n${reading.value == null ? reading.quality.label : metric.format(reading.value!)}',
+                                '$timeLabel · ${reading.trace.room.name}\n${reading.value == null ? reading.quality.label : metric.format(reading.value!)}',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.surface,
                                 ),
@@ -298,15 +303,30 @@ class _Lines extends CustomPainter {
         1,
       );
     }
-    final ticks = rect.width < 260
+    final multiDay =
+        scale.times.last.difference(scale.times.first).inHours >= 24;
+    final ticks = end == 0
+        ? 1
+        : multiDay
+        ? (rect.width / 115).floor().clamp(1, 7)
+        : rect.width < 260
         ? 2
         : rect.width < 540
         ? 3
         : 6;
     for (var i = 0; i <= ticks; i++) {
-      final time = scale.times[(i * end / ticks).round()];
+      if (end == 0 && i == 0) continue;
+      final time = scale.times.first.add(
+        Duration(
+          microseconds:
+              (scale.times.last.difference(scale.times.first).inMicroseconds *
+                      i /
+                      ticks)
+                  .round(),
+        ),
+      );
       label(
-        clock(time),
+        multiDay ? '${time.day}/${time.month} · ${clock(time)}' : clock(time),
         rect.left + rect.width * i / ticks,
         rect.bottom + 16,
         i == 0

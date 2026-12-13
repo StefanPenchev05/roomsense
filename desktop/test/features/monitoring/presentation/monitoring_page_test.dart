@@ -8,10 +8,10 @@ import 'package:roomsense/features/monitoring/presentation/monitoring_controller
 import 'package:roomsense/features/monitoring/presentation/monitoring_page.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_scope.dart';
 import 'package:roomsense/features/monitoring/presentation/widgets/comparison_card.dart';
-import 'package:roomsense/features/monitoring/presentation/widgets/live_plot.dart';
 import 'package:roomsense/features/monitoring/presentation/widgets/recent_readings.dart';
 import 'package:roomsense/features/overview/presentation/overview_page.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_plot.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 Finder within(Type type, String label) =>
@@ -114,7 +114,7 @@ void main() {
       expect(within(Dialog, '30 to < 60'), findsOneWidget);
       expect(within(Dialog, 'Lab 204 · RH-05'), findsOneWidget);
       await tap(tester, find.byTooltip('Close inspection'));
-      await tap(tester, find.byType(LivePlot).first);
+      await tap(tester, find.byType(TelemetryPlot).first);
       expect(within(Dialog, 'Temperature reading'), findsOneWidget);
       expect(within(Dialog, 'Last received'), findsOneWidget);
       expect(within(Dialog, 'Period average'), findsOneWidget);

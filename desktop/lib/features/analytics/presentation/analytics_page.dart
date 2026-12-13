@@ -1,14 +1,149 @@
-import 'package:flutter/widgets.dart';
-import 'package:roomsense/shared/presentation/section_placeholder.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+
+import 'analytics_controller.dart';
+import 'widgets/history_controls.dart';
+import 'widgets/history_chart.dart';
+import 'widgets/comparison_table.dart';
 
 class AnalyticsPage extends StatelessWidget {
   const AnalyticsPage({super.key});
-
   static const title = 'Historical data and analytics';
 
   @override
-  Widget build(BuildContext context) => const SectionPlaceholder(
-    title: title,
-    description: 'Explore past measurements and compare trends across rooms and time periods.',
+  Widget build(BuildContext context) {
+    final model = AnalyticsScope.of(context);
+    final theme = Theme.of(context);
+    final report = model.report;
+    final snapshot = model.feed.snapshot;
+    final failed = model.feed.failed;
+    final cached =
+        snapshot != null &&
+        snapshot.timestamps.isNotEmpty &&
+        (!snapshot.online ||
+            failed ||
+            model.feed.observedAt.difference(snapshot.syncedAt) >= staleAfter);
+    final hasDevices =
+        snapshot?.rooms.any((room) => room.devices.isNotEmpty) ?? false;
+    const gap = SizedBox(height: 16);
+    return SizedBox.expand(
+      child: Material(
+        color: theme.brightness == Brightness.dark
+            ? theme.colorScheme.surfaceContainerLow
+            : const Color(0xFFF6F8FC),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
+            vertical: 22,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Historical data',
+                          style: theme.textTheme.headlineMedium,
+                        ),
+                      ),
+                      ExportButton(model),
+                    ],
+                  ),
+                  gap,
+                  if (snapshot == null || report == null)
+                    _Message(
+                      failed
+                          ? 'Couldn’t load history'
+                          : 'Loading measurements…',
+                      action: failed ? model.refresh : null,
+                    )
+                  else ...[
+                    if (cached) ...[
+                      _Message(
+                        'Showing saved history through ${timestamp(snapshot.syncedAt)}. Connection interrupted.',
+                        action: model.feed.loading ? null : model.refresh,
+                      ),
+                      gap,
+                    ],
+                    if (!hasDevices || snapshot.timestamps.isEmpty)
+                      _Message(
+                        snapshot.rooms.isEmpty
+                            ? 'No rooms registered'
+                            : !hasDevices
+                            ? 'No registered devices'
+                            : 'No recorded measurements',
+                      )
+                    else ...[
+                      HistoryControls(model),
+                      gap,
+                      if (report.slots == 0)
+                        _Message(
+                          report.times.isEmpty
+                              ? 'No measurements in this date range'
+                              : 'No ${model.metric.label.toLowerCase()} sensor in the selected rooms',
+                          action: model.reset,
+                          button: 'Reset filters',
+                        )
+                      else ...[
+                        HistoryChart(report, model),
+                        gap,
+                        ComparisonTable(report),
+                      ],
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message(this.message, {this.action, this.button = 'Retry'});
+  final String message;
+  final VoidCallback? action;
+  final String button;
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              LucideIcons.info,
+              size: 18,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+        if (action != null) TextButton(onPressed: action, child: Text(button)),
+      ],
+    ),
   );
 }

@@ -1,4 +1,7 @@
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/domain/trace.dart';
+
+export 'package:roomsense/features/telemetry/domain/trace.dart';
 
 enum Window {
   five('5m', 5),
@@ -9,85 +12,6 @@ enum Window {
   const Window(this.label, this.minutes);
   final String label;
   final int minutes;
-}
-
-enum Quality {
-  received('Received'),
-  missing('Missing'),
-  outdated('Outdated'),
-  offline('Device offline'),
-  failed('Sensor failure'),
-  unsupported('Unsupported'),
-  cached('Last known');
-
-  const Quality(this.label);
-  final String label;
-}
-
-class Reading {
-  const Reading(this.trace, this.index);
-  final Trace trace;
-  final int index;
-  DateTime get time => trace.times[index];
-  bool get latest => index == trace.times.length - 1;
-  double? get value => trace.values[index];
-  Quality get quality => latest
-      ? trace.quality
-      : value == null
-      ? Quality.missing
-      : Quality.received;
-  Condition get condition => value == null || quality != Quality.received
-      ? Condition.unknown
-      : trace.metric.evaluate(value!);
-}
-
-/// One room's observations for a single physical measurement channel.
-class Trace {
-  Trace({
-    required this.metric,
-    required this.room,
-    required this.colorIndex,
-    required this.sensor,
-    required this.times,
-    required this.values,
-    required this.quality,
-  });
-
-  final Metric metric;
-  final Room room;
-  final int colorIndex;
-  final SensorSeries? sensor;
-  final List<DateTime> times;
-  final List<double?> values;
-  final Quality quality;
-  String get sensorId => sensor?.sensorId ?? '—';
-  Reading get latest => Reading(this, times.length - 1);
-  late final statistics = _summarize();
-
-  ({double min, double avg, double max, int count, int violations})?
-  _summarize() {
-    var min = double.infinity;
-    var max = double.negativeInfinity;
-    var sum = 0.0;
-    var count = 0;
-    var violations = 0;
-    for (final value in values.nonNulls) {
-      if (value < min) min = value;
-      if (value > max) max = value;
-      if (metric.evaluate(value) != Condition.healthy) violations++;
-      sum += value;
-      count++;
-    }
-    return count == 0
-        ? null
-        : (
-            min: min,
-            avg: sum / count,
-            max: max,
-            count: count,
-            violations: violations,
-          );
-  }
 }
 
 /// Resolves all filters against one immutable acquisition. Charts and the
