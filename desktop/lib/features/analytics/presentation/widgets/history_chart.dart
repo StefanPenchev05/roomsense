@@ -104,7 +104,7 @@ class _HistoryChartState extends State<HistoryChart> {
               children: [
                 for (final trace in traces)
                   MouseRegion(
-                    onEnter: (_) => setState(() => highlight = trace.room.id),
+                    onEnter: (_) => setState(() => highlight = trace.key),
                     onExit: (_) => setState(() => highlight = null),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(6),

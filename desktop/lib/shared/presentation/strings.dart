@@ -500,6 +500,10 @@ const _fr = <String, String>{
   'Climate monitor': 'Capteur climatique',
   'Room gateway': 'Passerelle de salle',
   'Sound monitor': 'Sonomètre',
+  'Average of reporting sensors': 'Moyenne des capteurs actifs',
+  'This scenario hides saved rooms or devices. Editing resumes live simulation.': 'Ce scénario masque des salles ou des appareils. La modification réactive la simulation en direct.',
+  'Return to live simulation': 'Revenir à la simulation en direct',
+  '{rooms} monitored · {online} devices online · {offline} offline': '{rooms} sous surveillance · {online} appareils en ligne · {offline} hors ligne',
   'Room management': 'Gestion des salles',
   'Organize your rooms and see which sensors are assigned to each space.':
       'Organisez les salles et consultez les capteurs de chaque espace.',

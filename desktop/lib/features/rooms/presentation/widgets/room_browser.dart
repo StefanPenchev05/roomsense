@@ -121,7 +121,29 @@ class _RoomBrowserState extends State<RoomBrowser> {
           spacing: 12,
           runSpacing: 10,
           children: [
-            Text(context.tr('Rooms'), style: theme.textTheme.headlineMedium),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('Rooms'),
+                  style: theme.textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.tr(
+                    '{rooms} monitored · {online} devices online · {offline} offline',
+                    {
+                      'rooms': report.rooms
+                          .where((r) => r.devices.isNotEmpty)
+                          .length,
+                      'online': report.connected,
+                      'offline': report.devices.length - report.connected,
+                    },
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 10,
@@ -266,7 +288,7 @@ class _RoomBrowserState extends State<RoomBrowser> {
             runSpacing: 10,
             children: [
               SizedBox(
-                width: 320,
+                width: MediaQuery.sizeOf(context).width < 880 ? 260 : 320,
                 child: TextField(
                   controller: search,
                   key: const ValueKey('room-search'),

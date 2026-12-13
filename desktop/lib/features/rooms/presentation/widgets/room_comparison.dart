@@ -73,7 +73,7 @@ Future<void> compareRooms(
                         child: Table(
                           defaultVerticalAlignment:
                               TableCellVerticalAlignment.middle,
-                          defaultColumnWidth: const FixedColumnWidth(165),
+                          defaultColumnWidth: const FixedColumnWidth(150),
                           border: TableBorder(
                             horizontalInside: BorderSide(
                               color: theme.colorScheme.outlineVariant,

@@ -20,8 +20,8 @@ class ComparisonCard extends StatefulWidget {
 class _ComparisonCardState extends State<ComparisonCard> {
   String? _highlightRoom;
   void _highlight(Trace trace, bool active) {
-    if (!active && _highlightRoom != trace.room.id) return;
-    setState(() => _highlightRoom = active ? trace.room.id : null);
+    if (!active && _highlightRoom != trace.key) return;
+    setState(() => _highlightRoom = active ? trace.key : null);
   }
 
   @override

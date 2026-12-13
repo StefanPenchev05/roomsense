@@ -84,6 +84,7 @@ class RoomDirectory {
 
   String? validate(String id, RoomInfo? info, Set<String> selected) {
     if (archived.contains(id) ||
+        (!entries.containsKey(id) && id != 'room-${entries.length + 1}') ||
         !RegExp(r'^room-[0-9]+$').hasMatch(id) ||
         (info == null && (!entries.containsKey(id) || selected.isNotEmpty))) {
       return 'Room unavailable';

@@ -389,12 +389,24 @@ class _Metric extends StatelessWidget {
               context.tr('No recorded measurements'),
               style: theme.textTheme.bodyMedium,
             ),
-          if (channels.length > 1)
+          if (channels.length > 1 && !hide) ...[
+            const Divider(height: 18),
+            Text(
+              context.tr('Average of reporting sensors'),
+              style: theme.textTheme.bodySmall,
+            ),
             for (final sensor in channels)
-              Text(
-                '${sensor.device.id} · ${context.tr(sensor.availability(report.now).name)}',
-                style: theme.textTheme.bodySmall,
-              ),
+              if (sensor.availability(report.now) == Availability.current)
+                Text(
+                  '${sensor.device.id} · ${context.display.format(metric, sensor.values.last!)} · ${context.tr(room.evaluate(metric, sensor.values.last!).label)}',
+                  style: theme.textTheme.bodySmall,
+                )
+              else
+                Text(
+                  '${sensor.device.id} · ${context.tr(sensor.availability(report.now).name)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+          ],
         ],
       ),
     );

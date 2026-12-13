@@ -127,23 +127,28 @@ class OverviewReport {
   Trend trend(Metric metric, Period period, {Room? room}) {
     final times = snapshot.timestamps;
     final start = times.last.subtract(period.duration);
-    final sensors = [
-      for (final item in room == null ? rooms : [room])
-        ...item.channels(metric),
-    ];
-    final active = [
-      for (final item in room == null ? rooms : [room]) ...item.current(metric),
-    ];
-    final current = active
-        .where((s) => s.availability(now) == Availability.current)
-        .toList();
+    final selected = room == null ? rooms : [room];
+    final active = [for (final item in selected) ...item.current(metric)];
+    final current = [for (final item in selected) ?item.value(metric, now)];
+    final history = [for (final item in selected) item.channels(metric)];
     final points = <Sample>[];
     for (var i = 0; i < times.length; i++) {
       if (times[i].isBefore(start)) continue;
-      final readings = [
-        for (final sensor in i == times.length - 1 ? current : sensors)
-          ?sensor.values[i],
-      ];
+      // Give each reporting room one vote, regardless of sensor count.
+      final readings = i == times.length - 1 ? current : <double>[];
+      if (i != times.length - 1) {
+        for (final group in history) {
+          var count = 0, total = 0.0;
+          for (final sensor in group) {
+            final value = sensor.values[i];
+            if (value != null) {
+              total += value;
+              count++;
+            }
+          }
+          if (count != 0) readings.add(total / count);
+        }
+      }
       points.add((
         time: times[i],
         value: readings.isEmpty ? null : _mean(readings),

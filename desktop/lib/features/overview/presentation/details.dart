@@ -279,12 +279,17 @@ class _Devices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = room?.devices.length ?? report.devices.length;
-    final connected = room?.connected ?? report.connected;
+    final total = room?.devices.length ?? report.snapshot.inventory.length;
+    final connected =
+        room?.connected ??
+        report.snapshot.inventory.where((d) => d.connected).length;
     final list =
         [
           for (final r in room == null ? report.rooms : [room!])
-            for (final device in r.devices) (r, device),
+            for (final device in r.devices) (r.name, device),
+          if (room == null)
+            for (final device in report.snapshot.unassigned)
+              (context.tr('Unassigned'), device),
         ]..sort(
           (a, b) => a.$2.connected == b.$2.connected
               ? a.$2.id.compareTo(b.$2.id)
@@ -319,7 +324,7 @@ class _Devices extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${device.id} · ${r.name}',
+                    '${device.id} · $r',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),

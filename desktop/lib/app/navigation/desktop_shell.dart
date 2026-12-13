@@ -269,7 +269,7 @@ class _DesktopShellState extends State<DesktopShell> {
       },
       onSelect: (section) {
         if (ModalRoute.isCurrentOf(context) != true) {
-          if (_profileOpen) {
+          if (_profileOpen || _current == Section.rooms) {
             Navigator.of(context).maybePop();
             return;
           }
@@ -360,6 +360,19 @@ class _DesktopShellState extends State<DesktopShell> {
                                   service:
                                       source is SimulatedTelemetryRepository
                                       ? source.management
+                                      : null,
+                                  resumeSimulation:
+                                      source is SimulatedTelemetryRepository &&
+                                          (source.scenario == Scenario.empty ||
+                                              source.scenario ==
+                                                  Scenario.noDevices)
+                                      ? () async {
+                                          setState(
+                                            () =>
+                                                source.scenario = Scenario.live,
+                                          );
+                                          await _overview.refresh(reset: true);
+                                        }
                                       : null,
                                   selected: _roomId,
                                   open: (id) =>

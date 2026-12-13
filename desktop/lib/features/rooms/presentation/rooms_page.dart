@@ -27,6 +27,10 @@ class _RoomsPageState extends State<RoomsPage> {
     final scope = RoomScope.of(context);
     final service = scope.service!;
     final overview = OverviewScope.of(context).controller;
+    if (scope.resumeSimulation != null) {
+      await scope.resumeSimulation!();
+      if (!mounted || overview.failed) return;
+    }
     final id = await showDialog<String>(
       context: context,
       builder: (_) => RoomEditor(
@@ -151,6 +155,30 @@ class _RoomsPageState extends State<RoomsPage> {
                       ),
                       roomGap,
                     ],
+                    if (scope.resumeSimulation != null) ...[
+                      Panel(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 10,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              context.tr(
+                                'This scenario hides saved rooms or devices. Editing resumes live simulation.',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: scope.resumeSimulation,
+                              child: Text(
+                                context.tr('Return to live simulation'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      roomGap,
+                    ],
                     if (scope.service?.recovered == true) ...[
                       message(
                         'Saved rooms could not be read. Showing the simulated defaults.',
@@ -172,7 +200,9 @@ class _RoomsPageState extends State<RoomsPage> {
                         report: report,
                         hide: hide,
                         edit: editable ? (tab) => _edit(selected, tab) : null,
-                        remove: editable ? () => _remove(selected) : null,
+                        remove: editable && scope.resumeSimulation == null
+                            ? () => _remove(selected)
+                            : null,
                       ),
                   ],
                 ],

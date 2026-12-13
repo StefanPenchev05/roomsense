@@ -70,7 +70,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
     final theme = Theme.of(context);
     final traces = widget.traces;
     final selected = traces.indexWhere(
-      (trace) => trace.room.id == widget.highlightedRoom,
+      (trace) => trace.key == widget.highlightedRoom,
     );
     final metric = traces.first.metric;
     final times = traces.first.times;
@@ -85,7 +85,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
             '{0} chart. Use left and right for time, up and down for rooms, Enter for details.',
             {'0': context.tr(metric.label)},
           )
-        : '${reading.trace.room.name}, $timeLabel, ${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}';
+        : '${reading.trace.label}, $timeLabel, ${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}';
     void move(int delta, int line) => setState(() {
       _cursor = ((_cursor ?? end) + delta).clamp(0, end);
       _line = (_line + line).clamp(0, traces.length - 1);
@@ -195,7 +195,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
                                 borderRadius: BorderRadius.circular(9),
                               ),
                               child: Text(
-                                '$timeLabel · ${reading.trace.room.name}\n${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}',
+                                '$timeLabel · ${reading.trace.label}\n${reading.value == null ? context.tr(reading.quality.label) : context.display.format(metric, reading.value!)}',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: theme.colorScheme.surface,
                                 ),

@@ -164,19 +164,23 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       now,
     ];
     // Retain the observation on each side of an edit between regular samples.
-    if (management.log.changes.isNotEmpty) {
-      final first = times.first;
-      final distinct = times.toSet();
+    void keepBoundaries(List<DateTime> ticks) {
+      if (management.log.changes.isEmpty) return;
+      final first = ticks.first;
+      final distinct = ticks.toSet();
       for (final edit in management.log.changes) {
         for (final tick in [edit.observed, edit.at]) {
           if (tick.isAfter(first) && tick.isBefore(now) && distinct.add(tick)) {
-            times.add(tick);
+            ticks.add(tick);
           }
         }
       }
-      times.sort();
+      ticks.sort();
     }
+
     final recent = _recentTimes(now);
+    keepBoundaries(times);
+    keepBoundaries(recent);
     final samples = [...times, ...recent];
     final live = mode == Scenario.live || mode == Scenario.slow;
     final faults = mode == Scenario.sensors;

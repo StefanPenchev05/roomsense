@@ -22,10 +22,14 @@ class LocalRoomStore implements RoomStore {
     }
     DateTime date(dynamic value) => DateTime.parse(value as String).toLocal();
     try {
+      final changes = (json['changes'] as List).cast<Map>();
+      if (changes.any((e) => !e.containsKey('room'))) {
+        throw const FormatException('Missing room data');
+      }
       return (
         origin: date(json['origin']),
         changes: [
-          for (final e in (json['changes'] as List).cast<Map>())
+          for (final e in changes)
             (
               id: e['id'] as String,
               at: date(e['at']),
