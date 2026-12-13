@@ -1,6 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:roomsense/features/overview/infrastructure/simulated_overview_repository.dart';
+
 import 'section.dart';
 
 class WorkspaceToolbar extends StatelessWidget {
@@ -11,10 +13,14 @@ class WorkspaceToolbar extends StatelessWidget {
     required this.onMenu,
     required this.onToggleTheme,
     required this.onAlerts,
+    required this.simulation,
+    required this.onScenarioChanged,
     this.onSearch,
   });
 
   final Section current;
+  final SimulatedOverviewRepository? simulation;
+  final VoidCallback onScenarioChanged;
   final bool collapsed;
   final VoidCallback onMenu;
   final VoidCallback onAlerts;
@@ -73,34 +79,49 @@ class WorkspaceToolbar extends StatelessWidget {
               onPressed: onSearch,
               icon: const Icon(LucideIcons.search),
             ),
-          if (!narrow) ...[
-            Tooltip(
-              message: 'RoomSense is using simulated data. No hardware is connected.',
-              child: Row(
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF18B584),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF18B584).withValues(alpha: .13),
-                          spreadRadius: 4,
+          if (simulation case final source?) ...[
+            PopupMenuButton<Scenario>(
+              tooltip: 'Simulation scenarios',
+              initialValue: source.scenario,
+              borderRadius: BorderRadius.circular(9),
+              onSelected: (mode) {
+                source.scenario = mode;
+                onScenarioChanged();
+              },
+              itemBuilder: (context) => [
+                for (final scenario in Scenario.values)
+                  PopupMenuItem(
+                    height: 40,
+                    value: scenario,
+                    child: Row(children: [
+                      SizedBox(width: 26, child: scenario == source.scenario
+                        ? Icon(LucideIcons.check, size: 16, color: colors.primary) : null),
+                      Text(scenario.label, style: theme.textTheme.bodyMedium),
+                    ]),
+                  ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: narrow
+                    ? Icon(LucideIcons.radio, size: 18, color: colors.primary)
+                    : Row(children: [
+                        Container(
+                          width: 7, height: 7,
+                          decoration: BoxDecoration(
+                            color: colors.primary,
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: colors.primary.withValues(alpha: .13), spreadRadius: 4)],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  Text(
-                    'Simulation mode',
-                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5),
-                  ),
-                ],
+                        const SizedBox(width: 11),
+                        Text(source.scenario == Scenario.live ? 'Simulation mode' : source.scenario.label,
+                          style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5)),
+                        const SizedBox(width: 6),
+                        Icon(LucideIcons.chevronDown, size: 14, color: colors.outline),
+                      ]),
               ),
             ),
-            const VerticalDivider(width: 36, indent: 23, endIndent: 23),
+            if (!narrow) const VerticalDivider(width: 24, indent: 23, endIndent: 23),
           ],
           IconButton(
             tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',

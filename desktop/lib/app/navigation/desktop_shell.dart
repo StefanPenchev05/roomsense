@@ -1,6 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:roomsense/features/overview/domain/environment.dart';
+import 'package:roomsense/features/overview/infrastructure/simulated_overview_repository.dart';
+import 'package:roomsense/features/overview/presentation/overview_controller.dart';
+import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+
 import 'macos_menu.dart';
 import 'section.dart';
 import 'section_search.dart';
@@ -8,7 +13,9 @@ import 'sidebar.dart';
 import 'toolbar.dart';
 
 class DesktopShell extends StatefulWidget {
-  const DesktopShell({super.key, required this.onToggleTheme});
+  const DesktopShell({super.key, required this.onToggleTheme, this.repository});
+
+  final OverviewRepository? repository;
 
   final VoidCallback onToggleTheme;
 
@@ -20,6 +27,30 @@ class _DesktopShellState extends State<DesktopShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   Section _current = Section.overview;
   bool _collapsed = false;
+
+  late final _source = widget.repository ?? SimulatedOverviewRepository();
+  late final _overview = OverviewController(_source);
+
+  @override
+  void initState() {
+    super.initState();
+    _overview.start();
+  }
+
+  @override
+  void dispose() {
+    _overview.dispose();
+    super.dispose();
+  }
+
+  void _open(OverviewDestination target) => _select(switch (target) {
+    OverviewDestination.monitoring => Section.monitoring,
+    OverviewDestination.analytics => Section.analytics,
+    OverviewDestination.rooms => Section.rooms,
+    OverviewDestination.devices => Section.devices,
+    OverviewDestination.alerts => Section.alerts,
+    OverviewDestination.health => Section.health,
+  });
 
   void _select(Section section) {
     _scaffold.currentState?.closeDrawer();
@@ -83,6 +114,11 @@ class _DesktopShellState extends State<DesktopShell> {
                     children: [
                       WorkspaceToolbar(
                         current: _current,
+                        simulation: _source is SimulatedOverviewRepository ? _source : null,
+                        onScenarioChanged: () {
+                          setState(() {});
+                          _overview.refresh(reset: true);
+                        },
                         collapsed: rail,
                         onMenu: () {
                           if (useDrawer) {
@@ -96,11 +132,15 @@ class _DesktopShellState extends State<DesktopShell> {
                         onSearch: narrow ? _search : null,
                       ),
                       Expanded(
-                        child: AnimatedSwitcher(
+                        child: OverviewScope(
+                          controller: _overview,
+                          open: _open,
+                          child: AnimatedSwitcher(
                           duration: MediaQuery.disableAnimationsOf(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 180),
                           child: _current.page,
+                          ),
                         ),
                       ),
                     ],
