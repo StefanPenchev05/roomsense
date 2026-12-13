@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
+import 'package:roomsense/features/users/presentation/widgets/security_cards.dart'
+    show SignOutButton;
 
 import 'section.dart';
 
@@ -38,6 +40,7 @@ class WorkspaceToolbar extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final wide = width >= 810 * scale;
     final compact = narrow || width < 600 * scale;
+    final showSignOutLabel = width >= 1150 * scale;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 22),
       height: 66,
@@ -172,6 +175,12 @@ class WorkspaceToolbar extends StatelessWidget {
             onPressed: onAlerts,
             icon: const Icon(LucideIcons.bell),
           ),
+          // My profile already has this action in its page header.
+          if (current != null) ...[
+            if (showSignOutLabel)
+              const VerticalDivider(width: 24, indent: 23, endIndent: 23),
+            SignOutButton(compact: !showSignOutLabel),
+          ],
         ],
       ),
     );

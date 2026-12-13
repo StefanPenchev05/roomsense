@@ -30,7 +30,7 @@ Use **sample information and a disposable password**. This local simulation does
 
 - **Demo account** fills the form. Select **Sign in** to continue. The flask menu offers a second account and a simulated service outage. Choose **Restore authentication** in the same menu to resume.
 - **Create account** registers a Viewer with a separate profile. Email addresses are case-insensitive. Use at least eight characters with a letter and a number.
-- **Remember me** restores the session for up to 30 days from sign-in. Otherwise the session ends on exit or after eight hours. **My profile → Sign out** clears the remembered session and closes the workspace. Room data, devices, measurements and app settings stay in place.
+- **Remember me** restores the session for up to 30 days from sign-in. Otherwise the session ends on exit or after eight hours. Select **Sign out** in the top-right toolbar or on **My profile** and confirm to clear the remembered session and close the workspace. In smaller windows, use the exit icon beside the bell. Room data, devices, measurements and app settings stay in place.
 - **Forgot password? → Request reset link → Open demo link** opens a simulated email link. A link works once for 15 minutes within the current app run. Resending after 30 seconds replaces the previous link. The flask menu lets you reopen the last link or try an invalid link. Unknown addresses see the same flow and no account is created.
 - Use the language and appearance menus before signing in or change the same preferences in Settings. Text size and reduced motion also apply before sign-in.
 

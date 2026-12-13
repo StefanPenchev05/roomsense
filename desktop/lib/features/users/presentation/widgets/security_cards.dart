@@ -67,6 +67,35 @@ Future<void> confirmSecurityChange(
   }
 }
 
+class SignOutButton extends StatelessWidget {
+  const SignOutButton({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.tr('Sign out');
+    final onPressed = ProfileScope.of(context).busy
+        ? null
+        : () => confirmSecurityChange(context, ProfileEvent.logout);
+    if (compact) {
+      return IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: const Icon(LucideIcons.logOut),
+      );
+    }
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      icon: const Icon(LucideIcons.logOut, size: 16),
+      label: Text(label),
+    );
+  }
+}
+
 class SecurityCard extends StatelessWidget {
   const SecurityCard(this.data, {super.key});
   final ProfileRecord data;

@@ -55,6 +55,30 @@ void main() {
   }
 
   testWidgets(
+    'toolbar sign-out can be cancelled or clear a remembered session',
+    (t) async {
+      await start(t);
+      await tap(t, find.text('Demo account'));
+      await tap(t, find.text('Remember me'));
+      await tap(t, submit);
+      await tap(t, find.text('Sign out'));
+      expect(find.text('Sign out?'), findsOneWidget);
+      await tap(t, find.text('Cancel'));
+      expect(find.byWidget(Section.overview.page), findsOneWidget);
+      expect(await auth.restore(), isNotNull);
+
+      t.view.physicalSize = const Size(640, 620);
+      settings.set(Pref.language, 'fr');
+      await t.pumpAndSettle();
+      await tap(t, find.byTooltip('Se déconnecter'));
+      await tap(t, find.widgetWithText(FilledButton, 'Se déconnecter'));
+      expect(find.byType(DesktopShell, skipOffstage: false), findsNothing);
+      expect(find.byType(AccessPage), findsOneWidget);
+      expect(await auth.restore(), isNull);
+    },
+  );
+
+  testWidgets(
     'a protected launch route opens once after login and never replays for another user',
     (t) async {
       t.platformDispatcher.defaultRouteNameTestValue = '/profile';
