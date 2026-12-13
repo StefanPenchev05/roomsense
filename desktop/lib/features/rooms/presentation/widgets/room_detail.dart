@@ -225,6 +225,7 @@ class RoomDetail extends StatelessWidget {
                     ),
                   if (history.length > 6)
                     ExpansionTile(
+                      key: const PageStorageKey('room_detail-expanded'),
                       title: Text(
                         context.tr('Earlier alerts ({0})', {
                           '0': history.length - 6,

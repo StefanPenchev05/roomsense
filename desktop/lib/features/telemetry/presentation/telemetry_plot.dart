@@ -19,7 +19,13 @@ Color traceColor(Trace trace, Brightness brightness) {
     Color(0xFFE55191),
     Color(0xFF5595B8),
   ];
-  final color = palette[trace.colorIndex % palette.length];
+  final source = trace.sensor;
+  final channel = source == null
+      ? 0
+      : trace.room.channels(trace.metric).indexOf(source);
+  final color =
+      palette[(trace.colorIndex + (channel < 0 ? 0 : channel)) %
+          palette.length];
   return brightness == Brightness.dark
       ? Color.lerp(color, Colors.white, .24)!
       : color;

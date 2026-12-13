@@ -64,12 +64,7 @@ class MonitoringReport {
                 Trace(
                   metric: metric,
                   room: room,
-                  colorIndex:
-                      index +
-                      room
-                          .channels(metric)
-                          .indexWhere((s) => s == sensor)
-                          .clamp(0, 12),
+                  colorIndex: index,
                   sensor: sensor,
                   times: times,
                   values: data,

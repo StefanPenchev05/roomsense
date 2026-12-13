@@ -9,7 +9,7 @@ import 'room_common.dart';
 
 String rangeText(BuildContext context, Metric metric, Bands limits) {
   String number(double value) => context.display.format(metric, value);
-  final (lc, lw, hw, hc) = limits;
+  final (_, lw, hw, _) = limits;
   return metric.twoSided
       ? '${number(lw)} – < ${number(hw)}'
       : '< ${number(hw)}';

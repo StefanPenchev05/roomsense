@@ -15,10 +15,10 @@ Future<void> compareRooms(
   bool hide,
   List<Room> initial,
 ) async {
+  var ids = initial.map((r) => r.id).toSet();
   final selected = await showDialog<Set<String>>(
     context: context,
     builder: (context) {
-      var ids = initial.map((r) => r.id).toSet();
       return StatefulBuilder(
         builder: (context, setState) {
           final rooms = report.rooms

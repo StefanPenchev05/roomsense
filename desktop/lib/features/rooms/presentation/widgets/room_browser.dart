@@ -379,6 +379,7 @@ class _RoomBrowserState extends State<RoomBrowser> {
           roomGap,
           Panel(
             child: ExpansionTile(
+              key: const PageStorageKey('room_browser-expanded'),
               tilePadding: EdgeInsets.zero,
               title: Text(
                 context.tr('Unassigned devices ({0})', {

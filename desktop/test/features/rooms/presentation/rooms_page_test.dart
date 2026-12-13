@@ -43,6 +43,25 @@ Snapshot current(WidgetTester t) =>
     OverviewScope.of(page(t)).controller.feed.snapshot!;
 void main() {
   testWidgets(
+    'a scrolled directory and the unassigned device list restore independent state',
+    (t) async {
+      await launch(t);
+      t.view.physicalSize = const Size(860, 650);
+      await t.pumpAndSettle();
+      await tap(t, key('card-room-2'));
+      await tap(t, find.byTooltip('Remove room'));
+      await tap(t, find.text('Remove room'));
+      expect(t.takeException(), isNull);
+      await tap(t, find.text('Unassigned devices (2)'));
+      expect(find.textContaining('RS-03'), findsOneWidget);
+      await tap(t, key('card-room-5'));
+      await tap(t, find.text('All rooms'));
+      expect(t.takeException(), isNull);
+      expect(find.textContaining('RS-03'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'empty and offline simulations protect stored rooms and allow recovery',
     (t) async {
       await launch(t);
