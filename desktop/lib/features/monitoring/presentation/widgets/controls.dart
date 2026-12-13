@@ -66,7 +66,8 @@ class LiveHeader extends StatelessWidget {
               ),
             ),
             Semantics(
-              liveRegion: true,
+              liveRegion: !feed.initialLoading,
+              excludeSemantics: feed.initialLoading,
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

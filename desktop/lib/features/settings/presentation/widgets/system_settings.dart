@@ -376,7 +376,9 @@ class AboutSettings extends StatefulWidget {
 class _AboutSettingsState extends State<AboutSettings> {
   static const repository = 'https://github.com/StefanPenchev05/roomsense';
   // A desktop platform channel may never answer when the plugin is missing.
-  late final package = PackageInfo.fromPlatform().timeout(const Duration(seconds: 5));
+  late final package = PackageInfo.fromPlatform().timeout(
+    const Duration(seconds: 5),
+  );
   Future<void> open() async {
     try {
       if (await launchUrl(

@@ -1,6 +1,7 @@
-import 'package:roomsense/shared/presentation/strings.dart';
-
 import 'dart:math' as math;
+
+import 'package:roomsense/shared/presentation/skeleton.dart';
+import 'package:roomsense/shared/presentation/strings.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -295,4 +296,64 @@ class _Ring extends CustomPainter {
 
   @override
   bool shouldRepaint(_Ring oldDelegate) => oldDelegate.counts != counts;
+}
+
+class HealthSkeleton extends StatelessWidget {
+  const HealthSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SkeletonBar(width: 128, height: 17),
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                const SkeletonBar(width: 94, height: 94, radius: 47),
+                Container(
+                  height: 74,
+                  width: 74,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Theme.of(context).colorScheme.surface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            const Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBar(width: 90),
+                  SizedBox(height: 16),
+                  SkeletonBar(width: 72),
+                  SizedBox(height: 16),
+                  SkeletonBar(width: 78),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const Divider(height: 28),
+        for (var i = 0; i < 3; i++)
+          const SizedBox(
+            height: 33,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(child: SkeletonBar(width: 116)),
+                SizedBox(width: 12),
+                SkeletonBar(width: 62),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

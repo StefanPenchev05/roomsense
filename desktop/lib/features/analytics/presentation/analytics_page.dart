@@ -93,7 +93,7 @@ class AnalyticsPage extends StatelessWidget {
                         gap,
                         ChartSkeleton(height: 220, summary: true),
                         gap,
-                        Panel(child: SkeletonRows(count: 6, rowHeight: 56)),
+                        TableSkeleton(),
                       ],
                     ),
                     child: Column(

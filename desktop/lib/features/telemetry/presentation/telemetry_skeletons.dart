@@ -40,7 +40,12 @@ class ChartSkeleton extends StatelessWidget {
               ),
             ),
             SizedBox(width: 14),
-            Flexible(child: SkeletonBar(width: 92, height: 26)),
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: SkeletonBar(width: 128, height: 26),
+              ),
+            ),
           ],
         ),
         if (summary) ...[
@@ -92,6 +97,49 @@ class ChartSkeleton extends StatelessWidget {
           ],
         ),
       ],
+    ),
+  );
+}
+
+/// Match the visible number of table columns to the available space.
+class TableSkeleton extends StatelessWidget {
+  const TableSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final columns = (bounds.maxWidth / (100 * scale)).floor().clamp(2, 7);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SkeletonBar(width: 136, height: 17),
+            const SizedBox(height: 12),
+            for (var row = 0; row < 7; row++)
+              SizedBox(
+                height: row == 0 ? 34 : 50,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < columns; i++)
+                      Expanded(
+                        flex: i == 0 ? 2 : 1,
+                        child: Align(
+                          alignment: i == 0
+                              ? Alignment.centerLeft
+                              : Alignment.center,
+                          child: FractionallySizedBox(
+                            widthFactor: (i + row).isEven ? .54 : .68,
+                            child: SkeletonBar(height: row == 0 ? 9 : 12),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
 }

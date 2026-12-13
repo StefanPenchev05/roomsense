@@ -22,12 +22,19 @@ class LoadingRegion extends StatelessWidget {
   final Widget placeholder;
   final Widget child;
 
+  static Widget _reveal(Widget child, Animation<double> animation) =>
+      FadeTransition(
+        opacity: animation.drive(Tween(begin: .68, end: 1.0)),
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: _static(context)
         ? Duration.zero
         : const Duration(milliseconds: 160),
     reverseDuration: Duration.zero,
+    transitionBuilder: _reveal,
     // Outgoing controls and their semantics must disappear immediately.
     layoutBuilder: (current, _) => current!,
     child: loading ? Skeleton(label, child: placeholder) : child,
@@ -167,7 +174,12 @@ class SkeletonRows extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              const Flexible(child: SkeletonBar(width: 64, height: 18)),
+              const Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SkeletonBar(width: 64, height: 18),
+                ),
+              ),
             ],
           ),
         ),

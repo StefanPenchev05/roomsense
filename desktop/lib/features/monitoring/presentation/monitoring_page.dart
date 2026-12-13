@@ -66,7 +66,7 @@ class MonitoringPage extends StatelessWidget {
                                 const ChartSkeleton(height: 142),
                             ]),
                             gap,
-                            const Panel(child: SkeletonRows(count: 5)),
+                            const TableSkeleton(),
                           ],
                         ),
                         child: Column(

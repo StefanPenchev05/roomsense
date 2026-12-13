@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -64,7 +65,18 @@ Future<bool?> showOverviewDetails(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (report == null ||
+                        if (controller.feed.initialLoading)
+                          Skeleton(
+                            devices
+                                ? 'Loading devices…'
+                                : 'Syncing measurements…',
+                            child: const SkeletonRows(
+                              count: 4,
+                              icons: true,
+                              rowHeight: 56,
+                            ),
+                          )
+                        else if (report == null ||
                             (room != null && selected == null))
                           Text(context.tr('Details unavailable'))
                         else ...[

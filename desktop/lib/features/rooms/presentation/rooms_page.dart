@@ -321,12 +321,63 @@ class _RoomSkeleton extends StatelessWidget {
         RoomGrid(
           List.filled(
             detail ? 3 : 6,
-            const Panel(
-              child: SkeletonRows(count: 3, icons: true, rowHeight: 56),
-            ),
+            detail
+                ? const Panel(
+                    child: SkeletonRows(count: 3, icons: true, rowHeight: 56),
+                  )
+                : const _RoomCardSkeleton(),
           ),
         ),
       ],
     );
   }
+}
+
+class _RoomCardSkeleton extends StatelessWidget {
+  const _RoomCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            SkeletonBar(width: 43, height: 43, radius: 13),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBar(width: 110, height: 16),
+                  SizedBox(height: 8),
+                  SkeletonBar(width: 86, height: 10),
+                ],
+              ),
+            ),
+            SizedBox(width: 12),
+            SkeletonBar(width: 62, height: 22, radius: 12),
+          ],
+        ),
+        const SizedBox(height: 20),
+        RoomGrid(
+          List.filled(
+            4,
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBar(width: 82, height: 10),
+                SizedBox(height: 10),
+                SkeletonBar(width: 56, height: 19),
+              ],
+            ),
+          ),
+          minimum: 96,
+          maxColumns: 2,
+        ),
+        const Divider(height: 28),
+        const SkeletonBar(width: 156),
+      ],
+    ),
+  );
 }

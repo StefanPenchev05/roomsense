@@ -1,0 +1,294 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/app/navigation/desktop_shell.dart';
+import 'package:roomsense/app/navigation/section.dart';
+import 'package:roomsense/app/navigation/sidebar.dart';
+import 'package:roomsense/app/roomsense_app.dart';
+import 'package:roomsense/features/monitoring/presentation/widgets/comparison_card.dart';
+import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+import 'package:roomsense/features/overview/presentation/widgets/metric_tiles.dart';
+import 'package:roomsense/features/settings/domain/preferences.dart';
+import 'package:roomsense/features/settings/presentation/settings_controller.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
+import 'package:roomsense/features/users/domain/account.dart';
+import 'package:roomsense/features/users/domain/authentication.dart';
+import 'package:roomsense/features/users/infrastructure/local_profile_store.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart';
+import 'package:roomsense/features/users/presentation/auth/access_page.dart';
+import 'package:roomsense/features/users/presentation/profile_page.dart';
+import 'package:roomsense/shared/presentation/skeleton.dart';
+
+import '../signed_in_app.dart';
+
+class _Preferences implements PreferencesStore {
+  final readResult = Completer<Map<String, dynamic>?>();
+  @override
+  Future<Map<String, dynamic>?> read() => readResult.future;
+  @override
+  Future<void> write(Map<String, Object> values) async {}
+}
+
+class _Profiles extends MemoryProfileStore {
+  var readResult = Completer<ProfileRecord?>();
+  @override
+  Future<ProfileRecord?> read(String accountId) => readResult.future;
+}
+
+class _Telemetry extends SimulatedTelemetryRepository {
+  final requests = <Completer<Snapshot>>[];
+  @override
+  Future<Snapshot> fetch() {
+    final request = Completer<Snapshot>();
+    requests.add(request);
+    return request.future;
+  }
+
+  Future<void> resolve([Scenario mode = Scenario.live]) async {
+    scenario = mode;
+    requests.last.complete(await super.fetch());
+  }
+}
+
+void window(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(1440, 900);
+  addTearDown(tester.view.reset);
+}
+
+Future<void> frame(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 250));
+  await tester.pump();
+}
+
+Future<_Telemetry> launch(
+  WidgetTester tester, {
+  SettingsController? settings,
+}) async {
+  window(tester);
+  final repository = _Telemetry();
+  final app = await signedInApp();
+  await tester.pumpWidget(
+    RoomSenseApp(
+      authentication: app.authentication,
+      profileStore: app.profileStore,
+      overviewRepository: repository,
+      settings: settings,
+    ),
+  );
+  await frame(tester);
+  return repository;
+}
+
+Future<void> open(WidgetTester tester, Section section) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(Sidebar),
+      matching: find.text(section.label),
+    ),
+  );
+  await frame(tester);
+}
+
+Future<void> category(WidgetTester tester, SettingsGroup group) async {
+  final tab = find.byKey(ValueKey(group));
+  await tester.ensureVisible(tab);
+  await frame(tester);
+  await tester.tap(tab);
+  await frame(tester);
+}
+
+void main() {
+  testWidgets(
+    'preferences and remembered sessions gate the workspace in order',
+    (tester) async {
+      window(tester);
+      final store = _Preferences();
+      final settings = SettingsController.restoring(store);
+      addTearDown(settings.dispose);
+      final app = RoomSenseApp.simulated(settings: settings, slowStart: true);
+      await app.authentication.signIn(
+        demoEmails.first,
+        demoPassword,
+        remember: true,
+      );
+      await tester.pumpWidget(app);
+      expect(find.text('Loading preferences…'), findsOneWidget);
+      expect(find.byType(DesktopShell), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      store.readResult.complete({
+        'version': 1,
+        'theme': 'dark',
+        'reduceMotion': true,
+      });
+      await frame(tester);
+      expect(find.text('Restoring session…'), findsOneWidget);
+      final context = tester.element(find.byType(Skeleton));
+      expect(Theme.of(context).brightness, Brightness.dark);
+      expect(MediaQuery.disableAnimationsOf(context), isTrue);
+      expect(find.byType(DesktopShell), findsNothing);
+      expect(find.byType(AccessPage), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      await frame(tester);
+      expect(find.byType(MetricSkeleton), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading profile…'), findsOneWidget);
+      expect(find.byType(AccessPage), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(Skeleton), findsNothing);
+      expect(find.text('Alex Morgan'), findsOneWidget);
+      expect(find.byType(MetricTiles), findsOneWidget);
+    },
+  );
+
+  testWidgets('failed preference and session reads resolve safely to sign in', (
+    tester,
+  ) async {
+    window(tester);
+    final store = _Preferences();
+    final settings = SettingsController.restoring(store);
+    addTearDown(settings.dispose);
+    final app = RoomSenseApp.simulated(settings: settings);
+    (app.authentication as SimulatedAuthentication).available = false;
+    await tester.pumpWidget(app);
+    store.readResult.completeError(StateError('unreadable'));
+    await tester.pumpAndSettle();
+    expect(settings.state, SaveState.unavailable);
+    expect(find.byType(Skeleton), findsNothing);
+    expect(find.byType(DesktopShell), findsNothing);
+    expect(find.byType(AccessPage), findsOneWidget);
+    expect(find.text(AuthFailure.unavailable.message), findsOneWidget);
+  });
+
+  testWidgets(
+    'one pending snapshot follows navigation and resolves in analytics',
+    (tester) async {
+      final repo = await launch(tester);
+      expect(find.byType(MetricSkeleton), findsOneWidget);
+      expect(find.byType(ChartSkeleton), findsOneWidget);
+      expect(find.bySemanticsLabel('Syncing measurements…'), findsOneWidget);
+      expect(find.text('No rooms registered'), findsNothing);
+      await open(tester, Section.monitoring);
+      expect(find.byType(ChartSkeleton), findsNWidgets(Metric.values.length));
+      expect(find.byType(ComparisonCard), findsNothing);
+      await open(tester, Section.rooms);
+      expect(find.bySemanticsLabel('Loading rooms…'), findsOneWidget);
+      expect(find.text('Add room'), findsNothing);
+      await open(tester, Section.devices);
+      expect(find.bySemanticsLabel('Loading devices…'), findsOneWidget);
+      await open(tester, Section.settings);
+      await category(tester, SettingsGroup.monitoring);
+      expect(find.bySemanticsLabel('Loading rooms…'), findsOneWidget);
+      expect(find.text('Automatic refresh'), findsOneWidget);
+      await category(tester, SettingsGroup.connection);
+      expect(find.text('Connecting…'), findsOneWidget);
+      expect(find.text('Unknown'), findsNothing);
+      await open(tester, Section.analytics);
+      expect(find.byType(TableSkeleton), findsOneWidget);
+      expect(find.byType(ChartSkeleton), findsOneWidget);
+      expect(repo.requests, hasLength(1));
+      await repo.resolve();
+      await tester.pumpAndSettle();
+      expect(find.byType(Skeleton), findsNothing);
+      expect(find.text('Room comparison'), findsOneWidget);
+      await open(tester, Section.rooms);
+      expect(find.text('Add room'), findsOneWidget);
+      expect(repo.requests, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'a timed-out read can retry to empty and ignores a late response',
+    (tester) async {
+      final settings = SettingsController()..set(Pref.timeout, 1);
+      addTearDown(settings.dispose);
+      final repo = await launch(tester, settings: settings);
+      await open(tester, Section.analytics);
+      await tester.pump(const Duration(seconds: 1));
+      await frame(tester);
+      expect(find.text('Couldn’t load history'), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+      await tester.tap(find.text('Retry'));
+      await frame(tester);
+      expect(find.byType(ChartSkeleton), findsOneWidget);
+      await repo.resolve(Scenario.empty);
+      repo.requests.first.complete(
+        await SimulatedTelemetryRepository().fetch(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No rooms registered'), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+      await open(tester, Section.devices);
+      expect(find.text('No registered devices'), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'live polls and failed refreshes keep the displayed chart mounted',
+    (tester) async {
+      final repo = await launch(tester);
+      await repo.resolve();
+      await tester.pumpAndSettle();
+      await open(tester, Section.monitoring);
+      final chart = find.byType(ComparisonCard).first;
+      final original = tester.state(chart);
+      final feed = OverviewScope.of(tester.element(chart)).controller.feed;
+      for (final fail in [false, true]) {
+        await tester.pump(feed.interval);
+        await frame(tester);
+        expect(feed.loading, isTrue);
+        expect(find.byType(Skeleton), findsNothing);
+        expect(tester.state(chart), same(original));
+        if (fail) {
+          repo.requests.last.completeError(StateError('offline'));
+        } else {
+          await repo.resolve();
+        }
+        await frame(tester);
+        expect(feed.failed, fail);
+        expect(find.byType(Skeleton), findsNothing);
+        expect(find.text('Recent readings'), findsOneWidget);
+      }
+      expect(find.textContaining('Refresh failed'), findsOneWidget);
+      await open(tester, Section.overview);
+      expect(find.byType(MetricTiles), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+    },
+  );
+
+  testWidgets('profile, sidebar and account settings share a retryable read', (
+    tester,
+  ) async {
+    window(tester);
+    final profiles = _Profiles();
+    await tester.pumpWidget(await signedInApp(profileStore: profiles));
+    await frame(tester);
+    expect(find.text('Profile unavailable'), findsNothing);
+    await open(tester, Section.settings);
+    await category(tester, SettingsGroup.account);
+    expect(find.byType(Skeleton), findsWidgets);
+    expect(find.text('Profile unavailable'), findsNothing);
+    await tester.tap(find.text('My profile'));
+    await frame(tester);
+    expect(find.byType(ProfilePage), findsOneWidget);
+    expect(find.byType(LoadingRegion), findsOneWidget);
+    expect(find.text('Edit profile'), findsNothing);
+    profiles.readResult.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile unavailable'), findsWidgets);
+    expect(find.byType(Skeleton), findsNothing);
+    profiles.readResult = Completer<ProfileRecord?>();
+    await tester.tap(find.text('Retry'));
+    await frame(tester);
+    expect(find.byType(Skeleton), findsWidgets);
+    profiles.readResult.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit profile'), findsOneWidget);
+    expect(find.byType(Skeleton), findsNothing);
+  });
+}

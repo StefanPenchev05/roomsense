@@ -17,10 +17,7 @@ class DevicesPage extends StatelessWidget {
       listenable: feed,
       builder: (context, _) {
         final data = feed.snapshot;
-        final empty =
-            data != null &&
-            data.unassigned.isEmpty &&
-            data.rooms.every((room) => room.devices.isEmpty);
+        final empty = data?.inventory.isEmpty ?? false;
         return SectionPlaceholder(
           title: title,
           description: empty ? 'No registered devices' : 'Register sensor nodes, assign them to rooms, and check their connections.',

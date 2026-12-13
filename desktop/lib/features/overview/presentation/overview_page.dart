@@ -167,9 +167,7 @@ class _OverviewPanels extends StatelessWidget {
         final wide = bounds.maxWidth >= 810 * scale;
         final right = (bounds.maxWidth * .335).clamp(280.0, 420.0);
         final health = report == null
-            ? const Panel(
-                child: SkeletonRows(count: 4, icons: true, rowHeight: 55),
-              )
+            ? const HealthSkeleton()
             : HealthPanel(
                 failed: controller.failed,
                 report: report,
@@ -180,9 +178,7 @@ class _OverviewPanels extends StatelessWidget {
                 onHealth: () => showOverviewDetails(context),
               );
         final table = report == null
-            ? const Panel(
-                child: SkeletonRows(count: 5, icons: true, rowHeight: 58),
-              )
+            ? const TableSkeleton()
             : RoomList(
                 report: report,
                 selected: room,
@@ -233,7 +229,7 @@ class _OverviewPanels extends StatelessWidget {
           );
         }
         final chart = report == null
-            ? const ChartSkeleton(height: 172, summary: true)
+            ? const ChartSkeleton(height: 182)
             : TrendPanel(
                 controller: controller,
                 trend: report.trend(
