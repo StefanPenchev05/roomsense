@@ -53,6 +53,20 @@ class DisplayFormat {
   double convert(Metric metric, double value, {bool difference = false}) =>
       unit(metric) == '°F' ? value * 1.8 + (difference ? 0 : 32) : value;
 
+  double roundedDelta(Metric metric, double value, {int? fallback}) =>
+      double.parse(
+        convert(
+          metric,
+          value,
+          difference: true,
+        ).toStringAsFixed(digits(metric, fallback)),
+      );
+
+  String percent(double value) {
+    final text = value.toStringAsFixed(1);
+    return french ? "${text.replaceAll('.', ',')} %" : '$text%';
+  }
+
   String format(
     Metric metric,
     double value, {
@@ -60,12 +74,14 @@ class DisplayFormat {
     bool difference = false,
     int? fallback,
     bool numeric = false,
+    bool signed = false,
   }) {
     final result = convert(metric, value, difference: difference);
     var text = result.toStringAsFixed(digits(metric, fallback));
     if (text.startsWith('-') && double.parse(text) == 0) {
       text = text.substring(1);
     }
+    if (signed && double.parse(text) > 0) text = '+$text';
     if (french && !numeric) text = text.replaceAll('.', ',');
     if (!units) return text;
     final space = metric == Metric.noise || metric == Metric.co2 ? ' ' : '';

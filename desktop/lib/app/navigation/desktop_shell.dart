@@ -104,6 +104,11 @@ class _DesktopShellState extends State<DesktopShell> {
       _monitoring.selectRooms(ids);
       _analytics.select(rooms: ids);
     }
+    final source = _source;
+    if (source is SimulatedTelemetryRepository && changed(Pref.address)) {
+      source.endpoint = Uri.parse(prefs.get(Pref.address));
+      if (previous != null) _overview.refresh();
+    }
     if (previous == null) _overview.start();
     if (changed(Pref.liveMetric)) {
       final metric = prefs.get(Pref.liveMetric);
@@ -287,7 +292,17 @@ class _DesktopShellState extends State<DesktopShell> {
                                     : null,
                                 testConnection:
                                     source is SimulatedTelemetryRepository
-                                    ? source.testConnection
+                                    ? (address, timeout) async {
+                                        final feed = _overview.feed;
+                                        final error = await source
+                                            .testConnection(address, timeout);
+                                        if (error == null &&
+                                            mounted &&
+                                            feed == _overview.feed) {
+                                          feed.recordConnection();
+                                        }
+                                        return error;
+                                      }
                                     : (_, _) async => context.tr(
                                         'Connection test unavailable',
                                       ),

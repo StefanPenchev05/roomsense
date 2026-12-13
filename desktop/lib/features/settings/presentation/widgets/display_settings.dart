@@ -94,9 +94,8 @@ class _Preview extends StatelessWidget {
               padding: const EdgeInsets.all(3),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  height: 104,
-                  width: double.infinity,
+                child: AspectRatio(
+                  aspectRatio: 2,
                   child: CustomPaint(painter: _Miniature(mode)),
                 ),
               ),

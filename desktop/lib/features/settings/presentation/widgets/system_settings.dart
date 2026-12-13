@@ -22,7 +22,9 @@ class ConnectionSettings extends StatefulWidget {
 
 class _ConnectionSettingsState extends State<ConnectionSettings> {
   String? result;
+  bool editing = false;
   bool testing = false;
+  int? testedTimeout;
   Future<void> test() async {
     final services = SettingsServices.of(context);
     final prefs = context.prefs;
@@ -43,7 +45,10 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
     if (mounted) {
       setState(() {
         testing = false;
-        result = message;
+        if (!editing) {
+          result = message;
+          testedTimeout = prefs.get(Pref.timeout);
+        }
       });
     }
   }
@@ -59,10 +64,14 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
         GroupCard(
           'Server connection',
           [
-            const TextPreference(
+            TextPreference(
               'Backend API address',
               Pref.address,
               'Use an HTTP or HTTPS address without credentials, query or fragment.',
+              onDirty: (dirty) => setState(() {
+                editing = dirty;
+                result = null;
+              }),
             ),
             Pick('Connection timeout', Pref.timeout, {
               for (final n in Pref.timeout.choices!) n: '$n s',
@@ -79,11 +88,12 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 FilledButton.icon(
-                  onPressed: testing ? null : test,
+                  onPressed: testing || editing ? null : test,
                   icon: const Icon(LucideIcons.plug, size: 16),
                   label: Text(context.tr('Test connection')),
                 ),
-                if (result != null)
+                if (result != null &&
+                    testedTimeout == context.prefs.get(Pref.timeout))
                   Semantics(
                     liveRegion: true,
                     child: Text(
@@ -135,7 +145,7 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                 'Raspberry Pi',
                 Text(
                   context.tr(
-                    data == null
+                    data == null || feed.failed
                         ? 'Unknown'
                         : data.piOnline
                         ? 'Online'
@@ -147,7 +157,7 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                 'Backend',
                 Text(
                   context.tr(
-                    data == null
+                    data == null || feed.failed
                         ? 'Unknown'
                         : data.backendOnline
                         ? 'Connected'

@@ -124,7 +124,13 @@ class ComparisonTable extends StatelessWidget {
                             context.tr('Change'),
                             diff == null
                                 ? null
-                                : '${diff > 0 && double.parse(context.display.format(metric, diff, units: false, difference: true, numeric: true, fallback: 1)) > 0 ? "+" : ""}${context.display.format(metric, diff, difference: true, fallback: 1)}',
+                                : context.display.format(
+                                    metric,
+                                    diff,
+                                    difference: true,
+                                    signed: true,
+                                    fallback: 1,
+                                  ),
                             flex: 13,
                           ),
                         if (width > 380)
@@ -253,7 +259,7 @@ class _Distribution extends StatelessWidget {
             ),
           Flexible(
             child: Text(
-              '${s.healthyPercent.toStringAsFixed(1)}%',
+              context.display.percent(s.healthyPercent),
               textAlign: TextAlign.right,
               style: Theme.of(context).textTheme.labelMedium,
             ),

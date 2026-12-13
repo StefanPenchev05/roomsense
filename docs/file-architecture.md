@@ -97,6 +97,10 @@ roomsense/
 │   │   │   │   ├── infrastructure/
 │   │   │   │   └── presentation/
 │   │   │   └── settings/
+│   │   │       ├── domain/
+│   │   │       ├── application/
+│   │   │       ├── infrastructure/
+│   │   │       └── presentation/
 │   │   └── shared/presentation/
 │   ├── linux/
 │   ├── macos/

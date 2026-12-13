@@ -94,6 +94,7 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
       builder: (context, bounds) {
         final plot = _Scale(
           traces,
+          context.display,
           Rect.fromLTRB(
             context.prefs.get(Pref.decimals) == 2 ? 56 : 40,
             11,
@@ -215,12 +216,12 @@ class _TelemetryPlotState extends State<TelemetryPlot> {
 }
 
 class _Scale {
-  _Scale(this.traces, this.rect) {
+  _Scale(this.traces, DisplayFormat display, this.rect) {
     final ranges = traces.map((trace) => trace.statistics).nonNulls;
     final min = ranges.map((s) => s.min).reduce(math.min);
     final max = ranges.map((s) => s.max).reduce(math.max);
     final step = switch (metric) {
-      Metric.temperature => .2,
+      Metric.temperature => display.digits(metric) == 0 ? 1.0 : .2,
       Metric.co2 => 10.0,
       _ => 1.0,
     };

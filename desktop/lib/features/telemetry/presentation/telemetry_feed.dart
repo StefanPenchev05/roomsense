@@ -15,6 +15,7 @@ class TelemetryFeed extends ChangeNotifier {
   Duration _interval = defaultInterval;
   Duration get interval => _interval;
   Timer? _timer;
+  Timer? _expiry;
   bool _started = false;
   bool automatic = true;
   bool reconnect = true;
@@ -22,6 +23,11 @@ class TelemetryFeed extends ChangeNotifier {
   DateTime? lastConnection;
   DateTime? lastSync;
   bool timedOut = false;
+
+  void recordConnection() {
+    lastConnection = _clock();
+    notifyListeners();
+  }
 
   void configure({
     required bool auto,
@@ -34,6 +40,19 @@ class TelemetryFeed extends ChangeNotifier {
     automatic = auto;
     _timer?.cancel();
     _timer = automatic && _started ? _poll() : null;
+    _scheduleExpiry();
+  }
+
+  // With polling disabled, age the snapshot once without making a request.
+  void _scheduleExpiry() {
+    _expiry?.cancel();
+    final data = snapshot;
+    if (automatic || loading || failed || data == null || !data.online) return;
+    if (observedAt.difference(data.syncedAt) >= staleAfter) return;
+    _expiry = Timer(data.syncedAt.add(staleAfter).difference(_clock()), () {
+      observedAt = _clock();
+      notifyListeners();
+    });
   }
 
   int _generation = 0;
@@ -65,6 +84,7 @@ class TelemetryFeed extends ChangeNotifier {
   }
 
   Future<void> refresh({bool reset = false}) async {
+    _expiry?.cancel();
     final request = ++_generation;
     if (reset) {
       snapshot = null;
@@ -103,6 +123,7 @@ class TelemetryFeed extends ChangeNotifier {
       if (request == _generation) {
         observedAt = _clock();
         loading = false;
+        _scheduleExpiry();
         notifyListeners();
       }
     }
@@ -113,6 +134,7 @@ class TelemetryFeed extends ChangeNotifier {
     _started = false;
     _generation++;
     _timer?.cancel();
+    _expiry?.cancel();
     super.dispose();
   }
 }

@@ -119,7 +119,8 @@ Future<bool?> showOverviewDetails(
                             ),
                             _Line(
                               context.tr('Backend'),
-                              report.snapshot.backendOnline
+                              !controller.failed &&
+                                      report.snapshot.backendOnline
                                   ? context.tr('Connected')
                                   : context.tr('Disconnected'),
                             ),

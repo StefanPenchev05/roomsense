@@ -13,12 +13,14 @@ class HealthPanel extends StatelessWidget {
   const HealthPanel({
     super.key,
     required this.report,
+    required this.failed,
     required this.room,
     required this.onDevices,
     required this.onHealth,
     required this.onRooms,
   });
   final OverviewReport report;
+  final bool failed;
   final Room? room;
   final VoidCallback onDevices;
   final VoidCallback onHealth;
@@ -29,7 +31,7 @@ class HealthPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final total = room?.devices.length ?? report.devices.length;
     final connected = room?.connected ?? report.connected;
-    final online = report.snapshot.online;
+    final online = report.snapshot.online && !failed;
     final counts = {
       for (final state in Condition.values)
         if (state != Condition.unknown || report.count(state) > 0)

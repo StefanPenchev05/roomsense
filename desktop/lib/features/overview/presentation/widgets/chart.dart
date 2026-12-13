@@ -271,7 +271,7 @@ class _InteractivePlotState extends State<_InteractivePlot> {
     return LayoutBuilder(
       builder: (context, bounds) {
         final plot = Rect.fromLTRB(
-          40,
+          context.prefs.get(Pref.decimals) == 2 ? 56 : 40,
           10,
           bounds.maxWidth - 8,
           bounds.maxHeight - 28,
@@ -380,7 +380,7 @@ class _PlotPainter extends CustomPainter {
       ..strokeWidth = 1;
     final metric = trend.metric;
     final step = metric == Metric.temperature
-        ? .5
+        ? (display.digits(metric) == 0 ? 1.0 : .5)
         : metric == Metric.co2
         ? 25.0
         : 1.0;
@@ -413,7 +413,6 @@ class _PlotPainter extends CustomPainter {
               low + interval * i,
               units: metric == Metric.humidity || metric == Metric.temperature,
             )
-            .replaceAll('.0°C', '°')
             .replaceAll('°C', '°')
             .replaceAll('°F', '°'),
         plot.left - 8,

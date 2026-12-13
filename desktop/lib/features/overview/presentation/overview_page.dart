@@ -146,6 +146,7 @@ class _OverviewPanels extends StatelessWidget {
         final wide = bounds.maxWidth >= 810 * scale;
         final right = (bounds.maxWidth * .335).clamp(280.0, 420.0);
         final health = HealthPanel(
+          failed: controller.failed,
           report: report,
           room: room,
           onRooms: () => scope.open(OverviewDestination.rooms),

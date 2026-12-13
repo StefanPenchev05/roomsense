@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:roomsense/features/settings/domain/display_format.dart';
 import 'package:roomsense/features/settings/domain/preferences.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../application/history_csv.dart';
@@ -36,4 +37,10 @@ Future<void> writeHistoryCsv(
   HistoryReport report,
   File file, [
   DisplayFormat display = const DisplayFormat(Preferences()),
-]) => file.writeAsString(historyCsv(report, display).join(), flush: true);
+]) async {
+  // Flutter initializes locale data on the UI isolate only.
+  if (display.preferences.get(Pref.csvRegional)) {
+    await initializeDateFormatting();
+  }
+  await file.writeAsString(historyCsv(report, display).join(), flush: true);
+}

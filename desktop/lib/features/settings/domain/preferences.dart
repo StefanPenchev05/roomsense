@@ -36,12 +36,21 @@ class Setting<T extends Object> {
 
 bool validAddress(String address) {
   final uri = Uri.tryParse(address);
+  final hostPart = RegExp(
+    r'^https?://([^/?#]+)',
+    caseSensitive: false,
+  ).firstMatch(address)?.group(1);
   return address.length <= 256 &&
       !RegExp(r'[\s\\]').hasMatch(address) &&
       uri != null &&
       (uri.scheme == 'https' || uri.scheme == 'http') &&
       uri.host.isNotEmpty &&
-      !uri.authority.contains('@') &&
+      !uri.host.contains('%') &&
+      !uri.host.startsWith('.') &&
+      !uri.host.contains('..') &&
+      hostPart != null &&
+      !hostPart.endsWith(':') &&
+      !hostPart.contains('@') &&
       !uri.hasQuery &&
       !uri.hasFragment &&
       uri.port > 0 &&

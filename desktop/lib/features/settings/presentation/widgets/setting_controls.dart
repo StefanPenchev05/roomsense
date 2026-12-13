@@ -99,17 +99,19 @@ class Toggle extends StatelessWidget {
   final bool enabled;
   final String? note;
   @override
-  Widget build(BuildContext context) => SettingRow(
-    label,
-    Switch.adaptive(
-      key: ValueKey(option.id),
-      value: context.prefs.get(option),
-      activeTrackColor: Theme.of(context).colorScheme.primary,
-      onChanged: enabled
-          ? (value) => context.settings.set(option, value)
-          : null,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: SettingRow(
+      label,
+      Switch.adaptive(
+        key: ValueKey(option.id),
+        value: context.prefs.get(option),
+        activeTrackColor: Theme.of(context).colorScheme.primary,
+        onChanged: enabled
+            ? (value) => context.settings.set(option, value)
+            : null,
+      ),
+      note: note,
     ),
-    note: note,
   );
 }
 
@@ -157,10 +159,12 @@ class TextPreference extends StatefulWidget {
     this.invalid, {
     super.key,
     this.hint,
+    this.onDirty,
   });
   final String label, invalid;
   final Setting<String> option;
   final String? hint;
+  final ValueChanged<bool>? onDirty;
   @override
   State<TextPreference> createState() => _TextPreferenceState();
 }
@@ -205,7 +209,10 @@ class _TextPreferenceState extends State<TextPreference> {
               child: TextField(
                 controller: _entry,
                 key: ValueKey(widget.option.id),
-                onChanged: (_) => setState(() {}),
+                onChanged: (value) {
+                  setState(() {});
+                  widget.onDirty?.call(value.trim() != _last);
+                },
                 onSubmitted: (_) => save(),
                 style: Theme.of(context).textTheme.bodyMedium,
                 decoration: InputDecoration(

@@ -69,15 +69,7 @@ class _MetricTile extends StatelessWidget {
     final delta = trend.delta;
     final change = delta == null
         ? null
-        : double.parse(
-            context.display.format(
-              metric,
-              delta,
-              units: false,
-              difference: true,
-              numeric: true,
-            ),
-          );
+        : context.display.roundedDelta(metric, delta);
     final condition = value == null
         ? Condition.unknown
         : metric.evaluate(value);

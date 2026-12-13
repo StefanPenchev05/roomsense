@@ -190,7 +190,7 @@ class _Summary extends StatelessWidget {
           fallback: 2,
         ),
       ),
-      (context.tr('In range'), '${stats.healthyPercent.toStringAsFixed(1)}%'),
+      (context.tr('In range'), context.display.percent(stats.healthyPercent)),
     ];
     return LayoutBuilder(
       builder: (context, bounds) {

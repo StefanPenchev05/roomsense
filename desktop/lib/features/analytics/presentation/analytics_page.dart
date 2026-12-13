@@ -59,7 +59,22 @@ class AnalyticsPage extends StatelessWidget {
                           style: theme.textTheme.headlineMedium,
                         ),
                       ),
-                      ExportButton(model),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (!model.feed.automatic)
+                            IconButton(
+                              tooltip: context.tr('Refresh readings'),
+                              onPressed: model.feed.loading
+                                  ? null
+                                  : model.refresh,
+                              icon: const Icon(LucideIcons.refreshCw, size: 18),
+                            ),
+                          ExportButton(model),
+                        ],
+                      ),
                     ],
                   ),
                   gap,

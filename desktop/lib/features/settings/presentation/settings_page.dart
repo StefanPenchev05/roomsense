@@ -75,7 +75,6 @@ class _SettingsPageState extends State<SettingsPage> {
       SaveState.failed => 'Changes apply for this session. Saving failed.',
     };
     final pane = Column(
-      key: ValueKey(section),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         switch (section) {
@@ -84,7 +83,9 @@ class _SettingsPageState extends State<SettingsPage> {
           SettingsGroup.measurements => const MeasurementSettings(),
           SettingsGroup.monitoring => const MonitoringSettings(),
           SettingsGroup.notifications => const NotificationSettings(),
-          SettingsGroup.connection => const ConnectionSettings(),
+          SettingsGroup.connection => ConnectionSettings(
+            key: ValueKey(context.prefs.get(Pref.address)),
+          ),
           SettingsGroup.storage => const StorageSettings(),
           SettingsGroup.account => const AccountSettings(),
           SettingsGroup.about => const AboutSettings(),
@@ -103,144 +104,146 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
       ],
     );
-    return Material(
-      color: theme.brightness == Brightness.dark
-          ? colors.surfaceContainerLow
-          : const Color(0xFFF6F8FC),
-      child: SingleChildScrollView(
-        controller: _scroll,
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
-          vertical: 22,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        context.tr('Settings'),
-                        style: theme.textTheme.headlineMedium,
+    return SizedBox.expand(
+      child: Material(
+        color: theme.brightness == Brightness.dark
+            ? colors.surfaceContainerLow
+            : const Color(0xFFF6F8FC),
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
+            vertical: 22,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 10,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          context.tr('Settings'),
+                          style: theme.textTheme.headlineMedium,
+                        ),
                       ),
-                    ),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 14,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              state == SaveState.saved
-                                  ? LucideIcons.circleCheck
-                                  : LucideIcons.info,
-                              size: 15,
-                              color: state == SaveState.saved
-                                  ? Condition.healthy.ink(context)
-                                  : colors.outline,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  context.tr(info),
-                                  style: theme.textTheme.bodySmall,
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 14,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                state == SaveState.saved
+                                    ? LucideIcons.circleCheck
+                                    : LucideIcons.info,
+                                size: 15,
+                                color: state == SaveState.saved
+                                    ? Condition.healthy.ink(context)
+                                    : colors.outline,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    context.tr(info),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
                                 ),
                               ),
+                            ],
+                          ),
+                          if (state == SaveState.failed)
+                            TextButton(
+                              onPressed: context.settings.retry,
+                              child: Text(context.tr('Retry')),
                             ),
+                          OutlinedButton(
+                            onPressed: () => _reset(),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: colors.outlineVariant),
+                              foregroundColor: colors.onSurfaceVariant,
+                              backgroundColor: colors.surface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: Text(context.tr('Reset all settings')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  LayoutBuilder(
+                    builder: (context, bounds) {
+                      final scale =
+                          MediaQuery.textScalerOf(context).scale(14) / 14;
+                      if (bounds.maxWidth < 760 * scale) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: ChoiceButton<SettingsGroup>(
+                                label: context.tr(section.label),
+                                hint: context.tr('Settings category'),
+                                icon: _icons[section]!,
+                                selected: section,
+                                choices: {
+                                  for (final group in SettingsGroup.values)
+                                    group: context.tr(group.label),
+                                },
+                                onSelect: _select,
+                              ),
+                            ),
+                            gap,
+                            pane,
                           ],
-                        ),
-                        if (state == SaveState.failed)
-                          TextButton(
-                            onPressed: context.settings.retry,
-                            child: Text(context.tr('Retry')),
-                          ),
-                        OutlinedButton(
-                          onPressed: () => _reset(),
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: colors.outlineVariant),
-                            foregroundColor: colors.onSurfaceVariant,
-                            backgroundColor: colors.surface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: Text(context.tr('Reset all settings')),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                LayoutBuilder(
-                  builder: (context, bounds) {
-                    final scale =
-                        MediaQuery.textScalerOf(context).scale(14) / 14;
-                    if (bounds.maxWidth < 760 * scale) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: ChoiceButton<SettingsGroup>(
-                              label: context.tr(section.label),
-                              hint: context.tr('Settings category'),
-                              icon: _icons[section]!,
-                              selected: section,
-                              choices: {
-                                for (final group in SettingsGroup.values)
-                                  group: context.tr(group.label),
-                              },
-                              onSelect: _select,
+                          SizedBox(
+                            width: 222 * scale,
+                            child: Panel(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                children: [
+                                  for (final item in SettingsGroup.values) ...[
+                                    if ([
+                                      SettingsGroup.monitoring,
+                                      SettingsGroup.account,
+                                    ].contains(item))
+                                      const Divider(height: 17),
+                                    _CategoryButton(
+                                      item,
+                                      section == item,
+                                      () => _select(item),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
-                          gap,
-                          pane,
+                          const SizedBox(width: 18),
+                          Expanded(child: pane),
                         ],
                       );
-                    }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 222 * scale,
-                          child: Panel(
-                            padding: const EdgeInsets.all(8),
-                            child: Column(
-                              children: [
-                                for (final item in SettingsGroup.values) ...[
-                                  if ([
-                                    SettingsGroup.monitoring,
-                                    SettingsGroup.account,
-                                  ].contains(item))
-                                    const Divider(height: 17),
-                                  _CategoryButton(
-                                    item,
-                                    section == item,
-                                    () => _select(item),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 18),
-                        Expanded(child: pane),
-                      ],
-                    );
-                  },
-                ),
-              ],
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
