@@ -31,6 +31,33 @@ void expectPage(WidgetTester tester, Section page) {
 }
 
 void main() {
+  testWidgets('the sidebar uses the profile supplied by the app', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.pumpWidget(
+      const RoomSenseApp(
+        user: (name: 'Sam Lee', initials: 'SL', role: 'Viewer'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sam Lee'), findsOneWidget);
+    expect(find.text('SL'), findsOneWidget);
+    expect(find.text('Viewer'), findsOneWidget);
+    expect(find.text('Alex Morgan'), findsNothing);
+  });
+
+  testWidgets('a 600-pixel-tall rail keeps the last destination visible', (
+    tester,
+  ) async {
+    await launch(tester, size: const Size(840, 600));
+    final settings = find.byTooltip('Settings').hitTestable();
+    expect(settings, findsOneWidget);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expectPage(tester, Section.settings);
+  });
+
   testWidgets(
     'all nine destinations share the shell and open the correct placeholder',
     (tester) async {
@@ -48,6 +75,7 @@ void main() {
         expectPage(tester, page);
       }
     },
+    variant: TargetPlatformVariant.desktop(),
   );
 
   for (final modifier in [
@@ -136,5 +164,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expectPage(tester, Section.users);
+  });
+
+  testWidgets('search from the drawer can open a section by its full name', (
+    tester,
+  ) async {
+    await launch(tester, size: const Size(720, 550));
+    await tester.tap(find.byTooltip('Open sidebar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  historical DATA ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Analytics'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsNothing);
+    expectPage(tester, Section.analytics);
   });
 }

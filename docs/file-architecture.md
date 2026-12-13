@@ -8,7 +8,7 @@ The monorepo groups three independently built applications around language-neutr
 flowchart TD
     ROOT["roomsense/"] --> F["firmware/ · C++"]
     ROOT --> S["server/ · Rust"]
-    ROOT --> D["desktop/ · TypeScript"]
+    ROOT --> D["desktop/ · Dart and Flutter"]
     ROOT --> C["shared/ · JSON Schema / OpenAPI"]
     ROOT --> I["infrastructure/ · Compose / systemd"]
     ROOT --> G[".github/workflows/ · CI/CD"]
@@ -59,17 +59,19 @@ roomsense/
 │   │   └── monitoring/
 │   └── tests/
 ├── desktop/
-│   ├── package.json
-│   ├── electron/
-│   │   ├── main.ts
-│   │   └── preload.ts
-│   ├── src/
-│   │   ├── components/
-│   │   ├── user/
-│   │   ├── admin/
-│   │   ├── services/
-│   │   └── types/
-│   └── tests/
+│   ├── pubspec.yaml
+│   ├── pubspec.lock
+│   ├── assets/
+│   ├── branding/
+│   ├── lib/
+│   │   ├── main.dart
+│   │   ├── app/
+│   │   ├── navigation/
+│   │   └── shared/
+│   ├── linux/
+│   ├── macos/
+│   ├── windows/
+│   └── test/
 ├── shared/
 │   ├── schemas/
 │   ├── contracts/
@@ -122,10 +124,10 @@ flowchart LR
 | Directory | Ownership |
 |---|---|
 | firmware/src and lib | Acquisition loop, sensor drivers and communication adapters |
-| desktop/electron | Desktop process and isolated preload bridge |
-| desktop/src/user | Preferences and recommendation screens |
-| desktop/src/admin | Historical plots and device monitoring |
-| desktop/src/services | Typed REST client |
+| desktop/lib/app | Flutter application and theme |
+| desktop/lib/navigation | Desktop shell, section registry, sidebar, toolbar and search |
+| desktop/lib/shared | Shared placeholder and illustration widgets |
+| desktop/linux, macos and windows | Native desktop runners |
 | shared/schemas | Telemetry JSON schemas |
 | shared/contracts | Versioned API contracts |
 | shared/fixtures | Cross-component test examples |

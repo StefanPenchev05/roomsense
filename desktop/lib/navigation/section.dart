@@ -17,7 +17,7 @@ enum Section {
     LucideIcons.layoutDashboard,
     'Overview',
     'Overview dashboard',
-    'Room conditions, device status, and active alerts will appear here at a glance.',
+    'Check room conditions, device status, and active alerts across your building.',
   ),
   monitoring(
     SectionGroup.workspace,
@@ -65,9 +65,9 @@ enum Section {
     SectionGroup.system,
     LucideIcons.users,
     'Users & access',
-    'User management',
+    'Users and authentication',
     'Manage user accounts, sign-in permissions, and access to RoomSense.',
-    keywords: 'authentication roles',
+    keywords: 'management roles login',
   ),
   settings(
     SectionGroup.system,

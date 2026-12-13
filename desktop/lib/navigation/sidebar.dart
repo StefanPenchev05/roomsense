@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/session.dart';
 import 'section.dart';
 
 class Sidebar extends StatelessWidget {
@@ -23,7 +24,8 @@ class Sidebar extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final padding = compact ? 12.0 : 16.0;
-    final short = MediaQuery.heightOf(context) < 730;
+    final short = MediaQuery.heightOf(context) < 750;
+    final tight = MediaQuery.heightOf(context) < 670;
 
     return Material(
       color: colors.surfaceContainerLow,
@@ -35,7 +37,7 @@ class Sidebar extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              height: 74,
+              height: tight ? 60 : 74,
               child: Row(
                 mainAxisAlignment: compact
                     ? MainAxisAlignment.center
@@ -65,7 +67,12 @@ class Sidebar extends StatelessWidget {
             Expanded(
               child: ListView(
                 primary: false,
-                padding: EdgeInsets.fromLTRB(padding, 4, padding, 16),
+                padding: EdgeInsets.fromLTRB(
+                  padding,
+                  4,
+                  padding,
+                  short ? 6 : 16,
+                ),
                 children: [
                   if (compact)
                     IconButton(
@@ -77,10 +84,15 @@ class Sidebar extends StatelessWidget {
                     _SearchButton(onTap: onSearch),
                   for (final group in SectionGroup.values) ...[
                     if (compact)
-                      const Divider(height: 22, indent: 8, endIndent: 8)
+                      Divider(height: short ? 14 : 22, indent: 8, endIndent: 8)
                     else
                       Padding(
-                        padding: EdgeInsets.fromLTRB(13, short ? 18 : 28, 0, 9),
+                        padding: EdgeInsets.fromLTRB(
+                          13,
+                          short ? 13 : 28,
+                          0,
+                          short ? 5 : 9,
+                        ),
                         child: Text(
                           group.label.toUpperCase(),
                           style: theme.textTheme.labelSmall,
@@ -90,11 +102,14 @@ class Sidebar extends StatelessWidget {
                       (page) => page.group == group,
                     ))
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 1.5),
+                        padding: EdgeInsets.symmetric(
+                          vertical: tight ? .5 : 1.5,
+                        ),
                         child: _SectionButton(
                           section: section,
                           selected: current == section,
                           compact: compact,
+                          tight: tight,
                           onTap: () => onSelect(section),
                         ),
                       ),
@@ -106,7 +121,7 @@ class Sidebar extends StatelessWidget {
             Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: padding - 4,
-                vertical: 13,
+                vertical: short ? 6 : 13,
               ),
               child: _ProfileMenu(compact: compact, onSelect: onSelect),
             ),
@@ -122,12 +137,14 @@ class _SectionButton extends StatelessWidget {
     required this.section,
     required this.selected,
     required this.compact,
+    required this.tight,
     required this.onTap,
   });
 
   final Section section;
   final bool selected;
   final bool compact;
+  final bool tight;
   final VoidCallback onTap;
 
   @override
@@ -146,10 +163,10 @@ class _SectionButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           hoverColor: colors.onSurface.withValues(alpha: 0.045),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 41),
+            constraints: BoxConstraints(minHeight: tight ? 35 : 41),
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 0 : 13,
-              vertical: 8,
+              vertical: 6,
             ),
             child: Row(
               mainAxisAlignment: compact
@@ -189,45 +206,48 @@ class _SearchButton extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final mac = theme.platform == TargetPlatform.macOS;
-    return Material(
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(9),
-        side: BorderSide(color: colors.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(9),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Row(
-            children: [
-              Icon(LucideIcons.search, size: 16, color: colors.outline),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Search',
-                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 13.5),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: colors.outlineVariant),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
+    return Semantics(
+      button: true,
+      child: Material(
+        color: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(9),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            child: Row(
+              children: [
+                Icon(LucideIcons.search, size: 16, color: colors.outline),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    mac ? '⌘ K' : 'Ctrl K',
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    'Search',
+                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 13.5),
                   ),
                 ),
-              ),
-            ],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      mac ? '⌘ K' : 'Ctrl K',
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -244,6 +264,7 @@ class _ProfileMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final user = Session.of(context).user;
     return PopupMenuButton<Section>(
       tooltip: 'Account menu',
       borderRadius: BorderRadius.circular(10),
@@ -269,7 +290,7 @@ class _ProfileMenu extends StatelessWidget {
               radius: 18,
               backgroundColor: colors.primaryContainer,
               child: Text(
-                'AM',
+                user.initials,
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: colors.primary,
                   fontSize: 13,
@@ -282,9 +303,19 @@ class _ProfileMenu extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Alex Morgan', style: theme.textTheme.titleSmall),
+                    Text(
+                      user.name,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 2),
-                    Text('Administrator', style: theme.textTheme.bodySmall),
+                    Text(
+                      user.role,
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),

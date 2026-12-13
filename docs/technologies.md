@@ -10,7 +10,7 @@ flowchart LR
     B --> R["Rust / Tokio"]
     R <-->|SQLx| P[("PostgreSQL")]
     R --> X["Axum / Serde / Utoipa"]
-    X <-->|REST JSON| D["Electron / React / TypeScript"]
+    X <-->|REST JSON| D["Flutter / Dart"]
 ```
 
 ## Embedded layer
@@ -47,12 +47,11 @@ Rust's benefits are memory safety and runtime control; the tradeoffs are compile
 
 | Technology | Function | Rationale |
 |---|---|---|
-| Electron | Cross-platform desktop shell | Native window lifecycle and packaging around web UI |
-| React | Component-based UI | Reusable room cards, preferences, rankings and monitoring views |
-| TypeScript | Typed client contracts | Explicit request/response models and compile-time checks |
-| Vite | Frontend build tooling | Independent desktop development and bundling |
+| Flutter | Cross-platform UI and native desktop runners | Shared widgets and theming across Windows, macOS and Linux |
+| Dart | Application logic and types | Shared navigation definitions and future typed service contracts |
+| Flutter test | Widget tests | Exercise navigation, keyboard controls and window resizing |
 
-Electron includes a Node.js runtime on the desktop only. The Raspberry Pi backend remains native Rust. Electron trades higher client memory usage for cross-platform UI development.
+The [desktop prototype](../desktop/README.md) runs offline. The REST connection in the target design will link the client to the Rust server on the Raspberry Pi.
 
 ## Runtime and delivery
 

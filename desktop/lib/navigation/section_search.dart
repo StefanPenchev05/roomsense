@@ -30,8 +30,14 @@ class _SectionSearchState extends State<SectionSearch> {
   void _move(int delta) {
     if (_results.isEmpty) return;
     setState(() => _highlight = (_highlight + delta) % _results.length);
-    final item = _items[_results[_highlight]]!.currentContext!;
-    Scrollable.ensureVisible(item, alignment: .5);
+    final item = _items[_results[_highlight]]!.currentContext;
+    if (item != null) Scrollable.ensureVisible(item, alignment: .5);
+  }
+
+  void _confirm() {
+    if (_results.isNotEmpty) {
+      Navigator.pop(context, _results[_highlight]);
+    }
   }
 
   @override
@@ -45,13 +51,21 @@ class _SectionSearchState extends State<SectionSearch> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Dialog(
-      insetPadding: const EdgeInsets.all(24),
-      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 480),
+      alignment: Alignment.topCenter,
+      insetPadding: EdgeInsets.fromLTRB(
+        24,
+        (MediaQuery.sizeOf(context).height * .16).clamp(24.0, 170.0),
+        24,
+        24,
+      ),
+      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 490),
       clipBehavior: Clip.antiAlias,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
           const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
+          const SingleActivator(LogicalKeyboardKey.enter): _confirm,
+          const SingleActivator(LogicalKeyboardKey.numpadEnter): _confirm,
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -72,11 +86,7 @@ class _SectionSearchState extends State<SectionSearch> {
                         border: InputBorder.none,
                       ),
                       onChanged: _filter,
-                      onSubmitted: (_) {
-                        if (_results.isNotEmpty) {
-                          Navigator.pop(context, _results[_highlight]);
-                        }
-                      },
+                      onSubmitted: (_) => _confirm(),
                     ),
                   ),
                   IconButton(

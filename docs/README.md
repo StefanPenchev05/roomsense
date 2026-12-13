@@ -1,6 +1,8 @@
 # RoomSense | Engineering reference
 
-**Arduino sensor nodes · Rust decision support server · Electron desktop application**
+**Arduino sensor nodes · Rust decision support server · Flutter desktop application**
+
+The [desktop prototype](../desktop/README.md) runs independently with a simulated session. The diagram shows the planned connection to the server.
 
 RoomSense combines indoor environmental measurements, room facilities, availability and individual preferences into an explainable room ranking.
 

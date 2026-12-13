@@ -21,7 +21,7 @@ flowchart TB
         DB --> HTTP["Axum REST API"]
         DSS --> HTTP
     end
-    subgraph CLIENT["03 — Presentation layer · Electron / React / TypeScript"]
+    subgraph CLIENT["03 — Presentation layer · Flutter / Dart"]
         direction LR
         UI["Student / teacher<br/>Preferences and ranking"]
         ADMIN["Administrator<br/>History and device status"]
@@ -146,7 +146,7 @@ Room B ranks first despite its lower temperature score. The result reflects the 
 
 ```mermaid
 flowchart LR
-    U["User preferences"] --> R["React user interface"]
+    U["User preferences"] --> R["Flutter user interface"]
     A["Admin views"] --> R
     R --> C["Typed REST client"]
     C <-->|"JSON"| API["Axum API"]
@@ -156,7 +156,7 @@ flowchart LR
 
 The user interface presents room scores, criterion contributions, adjustable desired profiles and pairwise Saaty preferences. The administrator interface presents historical readings, disconnected-device periods, facilities and calendar events. Swagger exposes the two API families: input data and decision results.
 
-Electron provides the desktop shell; React renders the interface; TypeScript defines client-side data contracts. Context isolation, sandboxing and minimal preload IPC separate privileged desktop operations from the renderer.
+The [Flutter desktop application](../desktop/README.md) shares a Dart codebase across Windows, macOS and Linux. The current prototype contains the navigation shell and nine placeholder sections. It runs locally with a simulated user. The views and REST client in this diagram describe future work.
 
 ## 07 · Production boundary
 

@@ -104,7 +104,7 @@ class _Backdrop extends CustomPainter {
     ink.shader = RadialGradient(
       colors: [
         dark ? const Color(0x34334FA4) : const Color(0xFFE5EFFF),
-        const Color(0x001E66FF),
+        dark ? const Color(0x00334FA4) : const Color(0x00E5EFFF),
       ],
     ).createShader(Rect.fromCircle(center: Offset.zero, radius: radius));
     canvas.drawCircle(Offset.zero, radius, ink);
