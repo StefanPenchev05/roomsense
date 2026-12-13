@@ -63,7 +63,8 @@ Electron includes a Node.js runtime on the desktop only. The Raspberry Pi backen
 | GitHub Actions | Hosted CI and ARM64 builds | Testing and compilation outside the resource-limited production host |
 | GHCR | Container image registry | Commit-tagged releases and immutable digest identities |
 | systemd | Deployment timer and service | OS-managed periodic release checks and restart lifecycle |
-| Tailscale | Private network | Encrypted remote connectivity without router administration |
+| Cloudflare Tunnel / cloudflared | Outbound private network connector | Remote access without router administration or inbound port forwarding |
+| Cloudflare Zero Trust / Cloudflare One Client (WARP) | Developer identity, routing and access policy | Email-based enrollment, narrowly scoped private routing and SSH access control |
 | Git / GitHub | Source control and review | Independent branches, pull requests and protected production history |
 
 [Production topology →](deployment.md) · [System architecture →](architecture.md)

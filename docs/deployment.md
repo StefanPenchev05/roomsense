@@ -9,9 +9,15 @@ flowchart TD
     G["GitHub repository<br/>Protected main branch"]
     CI["GitHub Actions + GHCR<br/>Test, build, publish ARM64"]
     G --> CI
+    DEV["Authorized developers<br/>Cloudflare One Client + SSH"]
+    CF["Cloudflare Zero Trust<br/>Private CIDR route"]
+    DEV --> CF
     subgraph PI["roomsense-core — Ubuntu · Raspberry Pi 4"]
         direction TB
         T["systemd deployment timer<br/>Release checks and rollback"]
+        CT["cloudflared<br/>Outbound tunnel"]
+        SSH["OpenSSH :22<br/>10.250.250.1"]
+        CT --> SSH
         subgraph NET["Docker Compose network"]
             direction TB
             API["Rust / Axum<br/>roomsense-api : 8080"]
@@ -27,6 +33,7 @@ flowchart TD
         T --> API
     end
     CI -->|"Outbound pull initiated by Pi"| T
+    CT -->|"Outbound tunnel established by Pi"| CF
     classDef git fill:#e2e8f0,stroke:#64748b,color:#172033
     classDef ci fill:#dbeafe,stroke:#2563eb,color:#172033
     classDef rust fill:#ffedd5,stroke:#c87941,color:#172033
@@ -40,7 +47,7 @@ flowchart TD
 ```
 
 
-PostgreSQL operates on the internal Compose network. The API uses restricted tailnet access; MQTT exposure is limited to authenticated sensor clients. Persistent named volumes separate state from container lifecycles.
+PostgreSQL operates on the internal Compose network. The current Cloudflare developer route permits SSH only; private API access requires a separate authorized policy or SSH forwarding where permitted; MQTT exposure is limited to authenticated sensor clients. Persistent named volumes separate state from container lifecycles.
 
 ## Verified host baseline (2026-11-29)
 
@@ -56,7 +63,7 @@ PostgreSQL operates on the internal Compose network. The API uses restricted tai
 | Git | 2.55.0 |
 | Docker storage driver | overlayfs |
 | Docker smoke test | `sudo docker run --rm hello-world` succeeded with ARM64 image |
-| SSH / Tailscale | Running |
+| SSH | Running |
 | Swap | None reported |
 
 
@@ -64,7 +71,7 @@ PostgreSQL operates on the internal Compose network. The API uses restricted tai
 | Production directories | created, root-owned |
 | Environment file | root-owned, mode 0600 |
 
-Source: team-provided terminal output. Application containers, branch rules and automated release execution are not verified.
+Source: team-provided terminal output. Application containers, branch rules and automated release execution are not verified. The remote-access configuration was subsequently migrated to Cloudflare on 2026-12-06.
 
 ## Release topology
 
@@ -145,9 +152,77 @@ The deployment lock prevents overlapping runs. Health checks use bounded retries
 
 | Interface | Port | Access |
 |---|---|---|
-| SSH | 22 | Authorized administrators and developers |
-| Axum HTTP | 8080 | Authorized tailnet clients |
+| SSH | 22 | Authorized developers via Cloudflare One Client, individual Linux accounts |
+| Cloudflare private route | 10.250.250.1/32 | SSH only; identity-based Gateway network policy |
+| Axum HTTP | 8080 | Restricted access; not enabled by the SSH-only Cloudflare policy |
 | PostgreSQL | 5432 | Internal Compose network |
 | MQTT | 1883 / 8883 | Authenticated sensor clients; TLS across untrusted networks |
+
+## Developer SSH access
+
+RoomSense uses a remotely managed Cloudflare Tunnel named `roomsense-core`. The Raspberry Pi initiates an outbound connection through `cloudflared`, so no public IP, router port forwarding or domain purchase is required for private developer access.
+
+### Connect from your computer
+
+1. Install the latest stable [Cloudflare One Client (WARP)](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/) for your operating system.
+2. Open the client's Settings/Preferences → Account and select **Login with Cloudflare Zero Trust**.
+3. Enter the actual Zero Trust team name supplied by the RoomSense administrator (not the Raspberry Pi hostname or the enrollment policy name).
+4. Sign in with the email address authorized by the administrator and complete the one-time PIN verification.
+5. Turn on the client and confirm it shows **Connected**.
+6. Open Terminal or PowerShell and connect with your existing Linux username:
+
+```bash
+ssh YOUR_USERNAME@10.250.250.1
+```
+
+For example, `ssh stefan@10.250.250.1`. Authenticate with your assigned Linux credentials. Use individual SSH keys where configured; never share passwords, private keys or tunnel tokens. Cloudflare enrollment and Linux authentication are separate.
+
+### Server and Cloudflare configuration
+
+| Setting | Value |
+|---|---|
+| Hostname | `roomsense-core` |
+| Virtual interface | `cf-roomsense` |
+| Private static address | `10.250.250.1/32` |
+| SSH destination | TCP 22 |
+| Connector | `cloudflared` systemd service |
+| Private CIDR route | `10.250.250.1/32` → `roomsense-core` tunnel |
+| Device enrollment | RoomSense Developers; authorized email addresses; one-time PIN |
+| Client service mode | Traffic and DNS |
+| Split Tunnels | Include `10.250.250.1/32` and required authentication domains |
+| Gateway | TCP proxy enabled |
+| Network policy | Allow authorized team emails to destination TCP 22; then block remaining traffic to the same IP |
+
+The virtual IP is independent of the Pi's physical Ethernet or Wi-Fi address. Persist the dummy interface in `/etc/netplan/99-roomsense-cloudflare.yaml`:
+
+```yaml
+network:
+  version: 2
+  dummy-devices:
+    cf-roomsense:
+      addresses:
+        - 10.250.250.1/32
+```
+
+Validate network changes using `sudo netplan generate` and `sudo netplan try` while a local recovery connection is available. The Pi still requires working internet access. This private route does not publish the website, REST API, database or MQTT broker to the internet.
+
+### Troubleshooting
+
+On the developer computer, reconnect Cloudflare One Client after profile changes and run:
+
+```bash
+ssh -v -o ConnectTimeout=10 YOUR_USERNAME@10.250.250.1
+```
+
+A timeout suggests routing, tunnel or firewall problems; an authentication rejection indicates a Linux account or SSH credential problem. The administrator can verify the route, device profile and Gateway network logs in the Cloudflare dashboard, and check the Pi with:
+
+```bash
+ip -br addr show cf-roomsense
+sudo ss -lntp | grep ':22'
+sudo systemctl is-active cloudflared
+sudo systemctl is-enabled cloudflared
+```
+
+The team reported successful Cloudflare connectivity on 2026-12-06; reboot persistence and individual developer access should be checked when needed. The actual organization name and credentials are distributed separately, not stored in this public repository.
 
 The diagram and policies specify the selected design; they do not assert active deployment or branch protection. [System architecture](architecture.md) · [File architecture](file-architecture.md)
