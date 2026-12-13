@@ -179,10 +179,12 @@ class StatusBadge extends StatelessWidget {
       children: [
         Dot(condition, size: 6),
         const SizedBox(width: 5),
-        Text(
-          condition.label,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: condition.ink(context), fontSize: 11.5),
+        Flexible(
+          child: Text(
+            condition.label,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: condition.ink(context), fontSize: 11.5),
+          ),
         ),
       ],
     ),

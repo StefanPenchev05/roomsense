@@ -1,0 +1,169 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+import 'package:roomsense/shared/presentation/choice_button.dart';
+
+import '../../domain/history_range.dart';
+import '../analytics_controller.dart';
+
+class ExportButton extends StatefulWidget {
+  const ExportButton(this.model, {super.key});
+  final AnalyticsController model;
+  @override
+  State<ExportButton> createState() => _ExportButtonState();
+}
+
+class _ExportButtonState extends State<ExportButton> {
+  bool saving = false;
+  Future<void> _export() async {
+    final report = widget.model.report!;
+    setState(() => saving = true);
+    String message;
+    try {
+      final path = await widget.model.save(report);
+      if (path == null) return;
+      message = 'Saved ${report.slots} rows to $path';
+    } catch (_) {
+      message = 'Couldn’t save the CSV. Check the destination and try again.';
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Save raw readings for the selected rooms, metric and dates',
+    child: FilledButton.icon(
+      onPressed: saving || (widget.model.report?.slots ?? 0) == 0
+          ? null
+          : _export,
+      icon: const Icon(LucideIcons.download, size: 16),
+      label: Text(saving ? 'Saving…' : 'Export CSV'),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(40, 38),
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    ),
+  );
+}
+
+class HistoryControls extends StatelessWidget {
+  const HistoryControls(this.model, {super.key});
+  final AnalyticsController model;
+
+  Future<void> _custom(BuildContext context) async {
+    final times = model.report!.snapshot.timestamps;
+    final selected = model.range.days;
+    final first = DateUtils.dateOnly(times.first);
+    final last = DateUtils.dateOnly(times.last);
+    final result = await showDateRangePicker(
+      context: context,
+      firstDate: first,
+      lastDate: last,
+      initialDateRange:
+          selected != null &&
+              !selected.$1.isBefore(first) &&
+              !selected.$2.isAfter(last)
+          ? DateTimeRange(start: selected.$1, end: selected.$2)
+          : null,
+      currentDate: last,
+      helpText: 'Select dates',
+      saveText: 'Apply',
+      builder: (context, child) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 610),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: child,
+          ),
+        ),
+      ),
+    );
+    if (result != null && context.mounted) {
+      model.select(range: HistoryRange.calendar(result.start, result.end));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roomNames = {
+      for (final room in model.report!.snapshot.rooms) room.id: room.name,
+    };
+    final rooms = model.roomIds;
+    final days = model.range.days;
+    String date(DateTime day) =>
+        MaterialLocalizations.of(context).formatShortMonthDay(day);
+    const periods = {
+      Period.hour: 'Last hour',
+      Period.sixHours: 'Last 6 hours',
+      Period.day: 'Last 24 hours',
+      Period.week: 'Last 7 days',
+    };
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ChoiceButton<Metric>(
+          label: model.metric.label,
+          hint: 'Measurement',
+          icon: model.metric.icon,
+          choices: {for (final metric in Metric.values) metric: metric.label},
+          selected: model.metric,
+          onSelect: (metric) => model.select(metric: metric),
+        ),
+        ChoiceButton<String>(
+          label: rooms.isEmpty
+              ? 'All rooms'
+              : rooms.length == 1
+              ? roomNames[rooms.first]!
+              : '${rooms.length} rooms',
+          hint: 'Compare rooms',
+          icon: LucideIcons.doorOpen,
+          all: 'All rooms',
+          choices: roomNames,
+          multiple: rooms,
+          onChange: (selection) => model.select(rooms: selection),
+        ),
+        ChoiceButton<String>(
+          label: days == null
+              ? periods[model.range.period]!
+              : days.$1 == days.$2
+              ? date(days.$1)
+              : '${date(days.$1)} – ${date(days.$2)}',
+          hint: 'Date range',
+          icon: LucideIcons.calendarDays,
+          choices: {
+            for (final e in periods.entries) e.key.name: e.value,
+            'custom': 'Custom dates…',
+          },
+          selected: model.range.period?.name ?? 'custom',
+          onSelect: (key) {
+            if (key == 'custom') {
+              _custom(context);
+            } else {
+              model.select(
+                range: HistoryRange.rolling(Period.values.byName(key!)),
+              );
+            }
+          },
+        ),
+        if (rooms.isNotEmpty ||
+            model.metric != Metric.temperature ||
+            model.range.period != Period.day ||
+            model.resolution != Resolution.halfHour)
+          IconButton(
+            tooltip: 'Reset filters',
+            onPressed: model.reset,
+            icon: const Icon(LucideIcons.rotateCcw, size: 16),
+          ),
+      ],
+    );
+  }
+}

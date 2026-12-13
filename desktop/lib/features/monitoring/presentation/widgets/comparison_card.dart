@@ -1,11 +1,11 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_plot.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
 import '../../application/monitoring_report.dart';
 import 'inspection.dart';
-import 'live_plot.dart';
 
 class ComparisonCard extends StatefulWidget {
   const ComparisonCard(this.traces, {super.key});
@@ -134,7 +134,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
           SizedBox(
             height: 142,
             child: traces.any((t) => t.statistics != null)
-                ? LivePlot(
+                ? TelemetryPlot(
                     traces: traces,
                     highlightedRoom: _highlightRoom,
                     onInspect: (r) => inspectReading(context, r),

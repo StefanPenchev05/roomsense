@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring shares its simulated data. The other seven sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. The other six sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -41,6 +41,14 @@ The live simulation starts with six rooms and twelve devices. Overview refreshes
 - The simulator supplies a rolling hour of five-second samples for temperature, humidity, CO₂ and noise. The refresh selector controls how often the screen receives the latest snapshot. **Pause** holds the visible frame while collection continues. **Refresh readings** steps forward once while paused. **Resume** catches up. Changing simulation scenarios starts a new view.
 - Try **Sensor issues** for a missing CO₂ reading in Conference A, stale humidity in Lab 204, a disconnected device in Open Office and a failed temperature sensor in the Library. The Lounge has no noise sensor. **Server offline** and **Backend disconnected** retain the last successful sync. Retry or refresh to reconnect.
 
+## Explore historical data
+
+- Open **Analytics** and select a measurement. Choose one or more rooms and select **Done**. The date menu offers the last hour, six hours, 24 hours, seven days or custom calendar dates within the available history. Custom dates include both selected days in local time. The chart header shows the actual time span covered by readings.
+- Choose raw samples or interval averages on the chart. Hover over the legend to highlight a room. Use the same pointer and keyboard controls as Live monitoring. Select a mean to inspect the readings in that interval, or select a raw point to locate it in the room’s history.
+- **Room comparison** uses raw samples. **Change** shows how each room’s mean differs from the preceding period when that history is available. The summary gives each received reading equal weight and uses population standard deviation. **In range** is the percentage classified as healthy by the shared thresholds. Missing samples do not count toward statistics.
+- Select a room row to inspect that room or **View readings** to browse the full selection. Filter by condition, including missing packets, and page through the results. The dialog keeps the snapshot you opened.
+- **Export CSV** opens the native Save dialog. It exports the chosen measurement, rooms and date range at full resolution, independent of the chart interval. UTF-8 rows include UTC time, room, device and sensor identifiers, value, unit, condition and quality. Gaps have an empty value and missing quality. Rooms without the selected sensor have no rows. Offline exports use the last successful snapshot.
+
 ## Feature-first architecture
 
 Each section owns its page in [lib/features](lib/features). The [app](lib/app) wires dependencies, applies the theme and hosts the desktop shell. The [section registry](lib/app/navigation/section.dart) connects each page to the sidebar, search, breadcrumbs and macOS menu. [Shared presentation](lib/shared/presentation) contains reusable widgets with no knowledge of the app shell or feature modules.
@@ -50,7 +58,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [overview](lib/features/overview) | Summaries across rooms, devices and alerts |
 | [monitoring](lib/features/monitoring) | Live comparisons, inspection, filters and display controls |
 | [telemetry](lib/features/telemetry) | Shared rooms, devices, channels, measurement rules, simulated source and polling |
-| [analytics](lib/features/analytics) | Historical measurements and comparisons |
+| [analytics](lib/features/analytics) | Historical exploration, statistics, comparisons and CSV export |
 | [rooms](lib/features/rooms) | Room identity, details and assignments |
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
@@ -71,9 +79,9 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 
 [RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one profile read, including while it is pending. A failed read can be retried. A new session starts with its own profile. [SessionScope](lib/features/users/presentation/session_scope.dart) makes the same session available above the navigator, including in dialogs.
 
-The [desktop shell](lib/app/navigation/desktop_shell.dart) connects both screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
+The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all three screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
 
-Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for both sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
+Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for all three sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 
 To connect a backend later, implement [SessionRepository](lib/features/users/domain/session_repository.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
 

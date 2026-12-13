@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/analytics/infrastructure/save_history_csv.dart';
+import 'package:roomsense/features/analytics/presentation/analytics_controller.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_controller.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_scope.dart';
 import 'package:roomsense/features/overview/presentation/overview_controller.dart';
@@ -31,11 +33,17 @@ class _DesktopShellState extends State<DesktopShell> {
 
   late TelemetryRepository _source;
   late OverviewController _overview;
+  late AnalyticsController _analytics;
   late MonitoringController _monitoring;
 
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
     _overview = OverviewController(_source)..start();
+    _analytics = AnalyticsController(
+      _overview.feed,
+      refresh: _manualRefresh,
+      save: saveHistoryCsv,
+    );
     _monitoring = MonitoringController(
       _overview.feed,
       requestRefresh: _manualRefresh,
@@ -46,6 +54,7 @@ class _DesktopShellState extends State<DesktopShell> {
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.repository != oldWidget.repository) {
+      _analytics.dispose();
       _monitoring.dispose();
       _overview.dispose();
       _startTelemetry();
@@ -82,6 +91,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _analytics.dispose();
     _monitoring.dispose();
     _overview.dispose();
     super.dispose();
@@ -183,11 +193,15 @@ class _DesktopShellState extends State<DesktopShell> {
                           refresh: _manualRefresh,
                           child: MonitoringScope(
                             controller: _monitoring,
-                            child: AnimatedSwitcher(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 180),
-                              child: _current.page,
+                            child: AnalyticsScope(
+                              notifier: _analytics,
+                              child: AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                child: _current.page,
+                              ),
                             ),
                           ),
                         ),

@@ -91,12 +91,17 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
 
   Snapshot _build(DateTime now, Scenario mode) {
     final elapsed = now.difference(_start).inMilliseconds / 60000;
-    // Two-minute samples keep period averages evenly weighted across seven days.
+    // Completed two-minute samples keep their timestamps across polls.
+    // Append the same current observation shown by live monitoring.
+    const interval = Duration(minutes: 2);
     const steps = 7 * 24 * 30;
-    final times = List.generate(
-      steps + 1,
-      (i) => now.subtract(Duration(minutes: 2 * (steps - i))),
-    );
+    final step =
+        (now.difference(_start).inMicroseconds / interval.inMicroseconds)
+            .ceil();
+    final times = [
+      for (var i = step - steps; i < step; i++) _start.add(interval * i),
+      now,
+    ];
     final recent = _recentTimes(now);
     final samples = [...times, ...recent];
     final live = mode == Scenario.live || mode == Scenario.slow;
