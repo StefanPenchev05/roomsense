@@ -60,7 +60,7 @@ class Trace {
       ? times.length
       : times.where(sensor!.assignedAt).length;
   String get key =>
-      room.channels(metric).length > 1 ? "${room.id}/$sensorId" : room.id;
+      room.channels(metric).length > 1 ? '${room.id}/$sensorId' : room.id;
   String get label => room.channels(metric).length > 1
       ? '${room.name} · ${sensor?.device.id ?? "—"}'
       : room.name;
@@ -92,11 +92,12 @@ class MeasurementStats {
     Iterable<(double, Condition)> observations() sync* {
       for (final trace in traces) {
         for (final (i, value) in trace.values.indexed) {
-          if (value != null)
+          if (value != null) {
             yield (
               value,
               trace.room.evaluate(trace.metric, value, trace.times[i]),
             );
+          }
         }
       }
     }

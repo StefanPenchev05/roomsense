@@ -34,15 +34,19 @@ class RoomInfo {
         RegExp(r'[\x00-\x1f]').hasMatch(name)) {
       return 'Enter a room name of up to 64 characters.';
     }
-    if (others.any((r) => r.name.toLowerCase() == name.toLowerCase()))
+    if (others.any((r) => r.name.toLowerCase() == name.toLowerCase())) {
       return 'This room name is already in use.';
-    if (code.length > 18 || location.length > 100 || description.length > 320)
+    }
+    if (code.length > 18 || location.length > 100 || description.length > 320) {
       return 'Shorten the room details.';
+    }
     if (code.isNotEmpty &&
-        others.any((r) => r.code.toLowerCase() == code.toLowerCase()))
+        others.any((r) => r.code.toLowerCase() == code.toLowerCase())) {
       return 'This room code is already in use.';
-    if (overrides.entries.any((e) => !e.key.validBands(e.value)))
+    }
+    if (overrides.entries.any((e) => !e.key.validBands(e.value))) {
       return 'Check the threshold values.';
+    }
     return null;
   }
 }
@@ -81,10 +85,12 @@ class RoomDirectory {
   String? validate(String id, RoomInfo? info, Set<String> selected) {
     if (archived.contains(id) ||
         !RegExp(r'^room-[0-9]+$').hasMatch(id) ||
-        (info == null && (!entries.containsKey(id) || selected.isNotEmpty)))
+        (info == null && (!entries.containsKey(id) || selected.isNotEmpty))) {
       return 'Room unavailable';
-    if (selected.any((device) => !assignments.containsKey(device)))
+    }
+    if (selected.any((device) => !assignments.containsKey(device))) {
       return 'Device unavailable';
+    }
     return info?.validate(
       active.where((key) => key != id).map((key) => entries[key]!),
     );

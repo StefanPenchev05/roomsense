@@ -78,8 +78,9 @@ SensorSeries _mask(
         (s.start == null || !t.isBefore(s.start!)) &&
         (s.end == null || t.isBefore(s.end!)),
   );
-  if (channel.lastReading != null && includes(channel.lastReading!))
+  if (channel.lastReading != null && includes(channel.lastReading!)) {
     last = channel.lastReading;
+  }
   List<double?> filter(List<DateTime> ticks, List<double?> values) =>
       List.generate(ticks.length, (i) {
         final t = ticks[i];

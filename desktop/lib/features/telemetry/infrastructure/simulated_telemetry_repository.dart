@@ -169,8 +169,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       final distinct = times.toSet();
       for (final edit in management.log.changes) {
         for (final tick in [edit.observed, edit.at]) {
-          if (tick.isAfter(first) && tick.isBefore(now) && distinct.add(tick))
+          if (tick.isAfter(first) && tick.isBefore(now) && distinct.add(tick)) {
             times.add(tick);
+          }
         }
       }
       times.sort();

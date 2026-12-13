@@ -99,8 +99,9 @@ class OverviewReport {
           for (var i = values.length - 2; i >= 0; i--) {
             final previous = values[i];
             if (previous == null ||
-                room.evaluate(metric, previous, times[i]) != severity)
+                room.evaluate(metric, previous, times[i]) != severity) {
               return times[i + 1];
+            }
           }
           return null;
         }

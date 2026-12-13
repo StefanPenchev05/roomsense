@@ -17,8 +17,9 @@ class LocalRoomStore implements RoomStore {
     final file = await _file();
     if (!await file.exists()) return null;
     final json = jsonDecode(await file.readAsString());
-    if (json is! Map || json['version'] != 1)
+    if (json is! Map || json['version'] != 1) {
       throw const FormatException('Unknown room file');
+    }
     DateTime date(dynamic value) => DateTime.parse(value as String).toLocal();
     try {
       return (

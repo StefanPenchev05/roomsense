@@ -60,8 +60,9 @@ class RoomService {
     try {
       await restore();
       final key = id ?? 'room-${directory.entries.length + 1}';
-      if (id != null && !directory.entries.containsKey(id))
+      if (id != null && !directory.entries.containsKey(id)) {
         throw StateError('Unknown room');
+      }
       final now = _clock();
       final previous = log.changes.lastOrNull?.at;
       final boundary = previous != null && previous.isAfter(observed)

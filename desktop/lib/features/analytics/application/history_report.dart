@@ -37,8 +37,9 @@ class HistoryReport {
         continue;
       }
       for (final sensor in channels) {
-        if (sensor.intervals.isNotEmpty && !times.any(sensor.assignedAt))
+        if (sensor.intervals.isNotEmpty && !times.any(sensor.assignedAt)) {
           continue;
+        }
         final values = sensor.values.sublist(start, end);
         traces.add(
           Trace(
@@ -88,8 +89,9 @@ class HistoryReport {
     final after = point.index == 0 ? null : point.trace.times[point.index - 1];
     for (var i = 0; i < times.length && !times[i].isAfter(point.time); i++) {
       if (trace.sensor!.assignedAt(times[i]) &&
-          (after == null || times[i].isAfter(after)))
+          (after == null || times[i].isAfter(after))) {
         yield Reading(trace, i);
+      }
     }
   }
 
