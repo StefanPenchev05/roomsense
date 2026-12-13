@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -82,42 +84,61 @@ class _OverviewPageState extends State<OverviewPage> {
                     children: [
                       _Header(controller),
                       const SizedBox(height: 18),
-                      if (report == null)
-                        _EmptyState(controller)
-                      else ...[
-                        if (controller.failed ||
-                            !report.snapshot.online ||
-                            report.outdated) ...[
-                          _SyncNotice(controller),
-                          const SizedBox(height: 16),
-                        ],
-                        if (report.rooms.isEmpty)
-                          _EmptyState(controller)
-                        else ...[
-                          if (!hide && report.devices.isNotEmpty) ...[
-                            MetricTiles(controller: controller),
+                      LoadingRegion(
+                        loading: controller.feed.initialLoading,
+                        label: 'Syncing measurements…',
+                        placeholder: Column(
+                          children: [
+                            const MetricSkeleton(),
                             const SizedBox(height: 16),
-                          ],
-                          if (hide)
-                            AlertsPanel(
-                              alerts: report.alertsFor(controller.room),
-                              now: report.now,
-                              onOpen: () =>
-                                  scope.open(OverviewDestination.alerts),
-                              onIncident: (alert) => _roomDetails(alert.room),
-                            )
-                          else
                             _OverviewPanels(onRoom: _roomDetails),
-                          const SizedBox(height: 12),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: LinkButton(
-                              context.tr('Live monitoring'),
-                              () => scope.open(OverviewDestination.monitoring),
-                            ),
-                          ),
-                        ],
-                      ],
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (report == null)
+                              _EmptyState(controller)
+                            else ...[
+                              if (controller.failed ||
+                                  !report.snapshot.online ||
+                                  report.outdated) ...[
+                                _SyncNotice(controller),
+                                const SizedBox(height: 16),
+                              ],
+                              if (report.rooms.isEmpty)
+                                _EmptyState(controller)
+                              else ...[
+                                if (!hide && report.devices.isNotEmpty) ...[
+                                  MetricTiles(controller: controller),
+                                  const SizedBox(height: 16),
+                                ],
+                                if (hide)
+                                  AlertsPanel(
+                                    alerts: report.alertsFor(controller.room),
+                                    now: report.now,
+                                    onOpen: () =>
+                                        scope.open(OverviewDestination.alerts),
+                                    onIncident: (alert) =>
+                                        _roomDetails(alert.room),
+                                  )
+                                else
+                                  _OverviewPanels(onRoom: _roomDetails),
+                                const SizedBox(height: 12),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: LinkButton(
+                                    context.tr('Live monitoring'),
+                                    () => scope.open(
+                                      OverviewDestination.monitoring,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -138,29 +159,37 @@ class _OverviewPanels extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = OverviewScope.of(context);
     final controller = scope.controller;
-    final report = controller.report!;
+    final report = controller.report;
     final room = controller.room;
     return LayoutBuilder(
       builder: (context, bounds) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final wide = bounds.maxWidth >= 810 * scale;
         final right = (bounds.maxWidth * .335).clamp(280.0, 420.0);
-        final health = HealthPanel(
-          failed: controller.failed,
-          report: report,
-          room: room,
-          onRooms: () => scope.open(OverviewDestination.rooms),
-          onDevices: () =>
-              showOverviewDetails(context, devices: true, room: room),
-          onHealth: () => showOverviewDetails(context),
-        );
-        final table = RoomList(
-          report: report,
-          selected: room,
-          onRoom: onRoom,
-          onManage: () => scope.open(OverviewDestination.rooms),
-        );
-        if (report.devices.isEmpty) {
+        final health = report == null
+            ? const Panel(
+                child: SkeletonRows(count: 4, icons: true, rowHeight: 55),
+              )
+            : HealthPanel(
+                failed: controller.failed,
+                report: report,
+                room: room,
+                onRooms: () => scope.open(OverviewDestination.rooms),
+                onDevices: () =>
+                    showOverviewDetails(context, devices: true, room: room),
+                onHealth: () => showOverviewDetails(context),
+              );
+        final table = report == null
+            ? const Panel(
+                child: SkeletonRows(count: 5, icons: true, rowHeight: 58),
+              )
+            : RoomList(
+                report: report,
+                selected: room,
+                onRoom: onRoom,
+                onManage: () => scope.open(OverviewDestination.rooms),
+              );
+        if (report != null && report.devices.isEmpty) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -203,17 +232,27 @@ class _OverviewPanels extends StatelessWidget {
             ],
           );
         }
-        final chart = TrendPanel(
-          controller: controller,
-          trend: report.trend(controller.metric, controller.period, room: room),
-          onAnalytics: () => scope.open(OverviewDestination.analytics),
-        );
-        final alerts = AlertsPanel(
-          alerts: report.alertsFor(room),
-          now: report.now,
-          onOpen: () => scope.open(OverviewDestination.alerts),
-          onIncident: (alert) => onRoom(alert.room),
-        );
+        final chart = report == null
+            ? const ChartSkeleton(height: 172, summary: true)
+            : TrendPanel(
+                controller: controller,
+                trend: report.trend(
+                  controller.metric,
+                  controller.period,
+                  room: room,
+                ),
+                onAnalytics: () => scope.open(OverviewDestination.analytics),
+              );
+        final alerts = report == null
+            ? const Panel(
+                child: SkeletonRows(count: 3, icons: true, rowHeight: 64),
+              )
+            : AlertsPanel(
+                alerts: report.alertsFor(room),
+                now: report.now,
+                onOpen: () => scope.open(OverviewDestination.alerts),
+                onIncident: (alert) => onRoom(alert.room),
+              );
         const gap = SizedBox(height: 16);
         if (wide) {
           return Row(
@@ -352,6 +391,15 @@ class _Header extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (controller.feed.initialLoading)
+              Flexible(
+                child: ExcludeSemantics(
+                  child: Text(
+                    context.tr('Syncing measurements…'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ),
             if (report != null)
               Flexible(
                 child: TextButton.icon(
@@ -390,7 +438,10 @@ class _Header extends StatelessWidget {
               onPressed: controller.loading
                   ? null
                   : OverviewScope.of(context).refresh,
-              icon: controller.loading
+              icon:
+                  controller.loading &&
+                      report != null &&
+                      !MediaQuery.disableAnimationsOf(context)
                   ? const SizedBox.square(
                       dimension: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
@@ -410,18 +461,13 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failed = controller.failed;
-    final waiting = controller.report == null && !failed;
     return Panel(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 52),
         child: Column(
           children: [
             Icon(
-              failed
-                  ? LucideIcons.cloudOff
-                  : waiting
-                  ? LucideIcons.refreshCw
-                  : LucideIcons.building2,
+              failed ? LucideIcons.cloudOff : LucideIcons.building2,
               size: 34,
               color: Theme.of(context).colorScheme.primary,
             ),
@@ -429,27 +475,23 @@ class _EmptyState extends StatelessWidget {
             Text(
               failed
                   ? context.tr('Couldn’t load the overview')
-                  : waiting
-                  ? context.tr('Syncing measurements…')
                   : context.tr('No rooms registered'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            if (!waiting)
-              if (failed)
-                TextButton(
-                  onPressed: controller.loading
-                      ? null
-                      : OverviewScope.of(context).refresh,
-                  child: Text(context.tr('Retry')),
-                )
-              else
-                LinkButton(
-                  context.tr('Manage rooms'),
-                  () =>
-                      OverviewScope.of(context).open(OverviewDestination.rooms),
-                ),
+            if (failed)
+              TextButton(
+                onPressed: controller.loading
+                    ? null
+                    : OverviewScope.of(context).refresh,
+                child: Text(context.tr('Retry')),
+              )
+            else
+              LinkButton(
+                context.tr('Manage rooms'),
+                () => OverviewScope.of(context).open(OverviewDestination.rooms),
+              ),
           ],
         ),
       ),

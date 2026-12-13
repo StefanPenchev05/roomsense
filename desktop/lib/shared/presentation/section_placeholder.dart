@@ -9,10 +9,12 @@ class SectionPlaceholder extends StatelessWidget {
     super.key,
     required this.title,
     required this.description,
+    this.detail,
   });
 
   final String title;
   final String description;
+  final Widget? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +48,13 @@ class SectionPlaceholder extends StatelessWidget {
                   const SizedBox(height: 10),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 395),
-                    child: Text(
-                      context.tr(description),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
-                    ),
+                    child:
+                        detail ??
+                        Text(
+                          context.tr(description),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge,
+                        ),
                   ),
                   const SizedBox(height: 22),
                   DecoratedBox(

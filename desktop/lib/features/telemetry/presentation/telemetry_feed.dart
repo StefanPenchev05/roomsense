@@ -57,6 +57,9 @@ class TelemetryFeed extends ChangeNotifier {
 
   int _generation = 0;
   bool loading = false;
+  // An empty snapshot is still a completed read. Polling and retries with
+  // cached data must leave the current workspace intact.
+  bool get initialLoading => loading && snapshot == null;
   bool failed = false;
   Snapshot? snapshot;
   late DateTime observedAt = _clock();

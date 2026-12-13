@@ -12,6 +12,7 @@ import 'package:roomsense/features/users/infrastructure/simulated_account_source
 import 'package:roomsense/features/users/domain/authentication.dart';
 import 'package:roomsense/features/users/infrastructure/local_auth_store.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart';
+import 'package:roomsense/features/users/presentation/auth/access_layout.dart';
 import 'package:roomsense/features/users/presentation/auth/access_page.dart';
 import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -37,16 +38,19 @@ class RoomSenseApp extends StatefulWidget {
     ProfileStore? profileStore,
     LocalAuthStore? authStore,
     RoomStore? roomStore,
+    bool slowStart = false,
   }) {
     final auth = SimulatedAuthentication(
       profiles: profileStore,
       store: authStore,
+      slowRestore: slowStart,
     );
     return RoomSenseApp(
       authentication: auth,
       settings: settings,
-      profileStore: auth.profiles,
-      overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore),
+      profileStore: slowStart ? SlowProfileStore(auth.profiles) : auth.profiles,
+      overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore)
+        ..scenario = slowStart ? Scenario.slow : Scenario.live,
     );
   }
 
@@ -83,6 +87,10 @@ class _RoomSenseAppState extends State<RoomSenseApp>
 
   Future<void> _restore() async {
     final source = widget.authentication;
+    if (_settings.initializing) {
+      await _settings.ready;
+      if (!mounted || widget.authentication != source) return;
+    }
     AuthSession? grant;
     String? notice;
     try {
@@ -293,11 +301,6 @@ class _RoomSenseAppState extends State<RoomSenseApp>
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           locale: language == 'system' ? null : Locale(language),
           builder: (context, navigator) {
-            if (_restoring) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
             final media = MediaQuery.of(context);
             final locale = Localizations.localeOf(context);
             final display = DisplayFormat(
@@ -318,21 +321,23 @@ class _RoomSenseAppState extends State<RoomSenseApp>
               child: SettingsScope(
                 controller: controller,
                 display: display,
-                child: MacOSMenu(
-                  workspace: _session == null ? null : _workspace,
-                  child: ScaffoldMessenger(
-                    key: _messenger,
-                    child: _session == null
-                        ? navigator!
-                        : SessionScope(
-                            session: _session!,
-                            child: ProfileScope(
-                              notifier: _profile,
-                              child: navigator!,
-                            ),
-                          ),
-                  ),
-                ),
+                child: _restoring
+                    ? AccessSkeleton(preferences: controller.initializing)
+                    : MacOSMenu(
+                        workspace: _session == null ? null : _workspace,
+                        child: ScaffoldMessenger(
+                          key: _messenger,
+                          child: _session == null
+                              ? navigator!
+                              : SessionScope(
+                                  session: _session!,
+                                  child: ProfileScope(
+                                    notifier: _profile,
+                                    child: navigator!,
+                                  ),
+                                ),
+                        ),
+                      ),
               ),
             );
           },

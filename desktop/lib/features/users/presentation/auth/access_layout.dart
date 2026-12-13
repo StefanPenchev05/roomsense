@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/shared/presentation/choice_button.dart';
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/shared/presentation/study_illustration.dart';
 
@@ -13,7 +14,7 @@ class AccessLayout extends StatelessWidget {
     required this.simulation,
   });
   final Widget child;
-  final ScrollController controller;
+  final ScrollController? controller;
   final Widget? simulation;
 
   @override
@@ -67,7 +68,7 @@ class AccessLayout extends StatelessWidget {
                     ),
                     ?simulation,
                     const SizedBox(width: 6),
-                    const _Preferences(),
+                    if (controller != null) const _Preferences(),
                   ],
                 ),
               ),
@@ -138,6 +139,48 @@ class AccessLayout extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keep the same public layout while the saved identity is unknown. No
+/// sign-in fields or account-specific navigation are mounted during restore.
+class AccessSkeleton extends StatelessWidget {
+  const AccessSkeleton({super.key, required this.preferences});
+  final bool preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = preferences ? 'Loading preferences…' : 'Restoring session…';
+    return AccessLayout(
+      controller: null,
+      simulation: null,
+      child: Skeleton(
+        label,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              context.tr(label),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 12),
+            const SkeletonBar(width: 234),
+            for (var field = 0; field < 2; field++) ...[
+              const SizedBox(height: 26),
+              const SkeletonBar(width: 78),
+              const SizedBox(height: 10),
+              const SkeletonBar(height: 46, radius: 11),
+            ],
+            const SizedBox(height: 24),
+            const SkeletonBar(width: 128),
+            const SizedBox(height: 24),
+            const SkeletonBar(height: 44, radius: 11),
+            const SizedBox(height: 24),
+            const Center(child: SkeletonBar(width: 186)),
+          ],
         ),
       ),
     );

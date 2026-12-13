@@ -67,12 +67,14 @@ class SimulatedAuthentication implements AuthenticationRepository {
     ProfileStore? profiles,
     this.clock = DateTime.now,
     this.iterations = 60000,
+    this.slowRestore = false,
   }) : profiles = profiles ?? MemoryProfileStore();
 
   final LocalAuthStore? store;
   final ProfileStore profiles;
   final DateTime Function() clock;
   final int iterations;
+  final bool slowRestore;
   bool available = true;
   static const rememberDuration = Duration(days: 30);
   static const sessionDuration = Duration(hours: 8);
@@ -271,6 +273,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
 
   @override
   Future<AuthSession?> restore() => _run(() async {
+    if (slowRestore) await Future<void>.delayed(const Duration(seconds: 2));
     final marker = _remembered;
     if (marker == null) return null;
     if (marker is Map &&
@@ -361,6 +364,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
     required bool revoke,
   }) async {
     final id = account.id;
+    if (slowRestore) await Future<void>.delayed(const Duration(seconds: 2));
     final marker = _remembered;
     final belongs = marker is Map && marker['id'] == id;
     await _save({..._credentials, id: next}, belongs ? null : marker);
@@ -384,4 +388,21 @@ class SimulatedAuthentication implements AuthenticationRepository {
         if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
         await _replace(session.account, next, revoke: false);
       });
+}
+
+/// Delay only the editable profile read. Authentication checks and writes
+/// continue to use the original store, including in the slow-start demo.
+class SlowProfileStore implements ProfileStore {
+  SlowProfileStore(this.store);
+  final ProfileStore store;
+
+  @override
+  Future<ProfileRecord?> read(String accountId) async {
+    await Future<void>.delayed(const Duration(seconds: 2));
+    return store.read(accountId);
+  }
+
+  @override
+  Future<void> write(String accountId, ProfileRecord data) =>
+      store.write(accountId, data);
 }

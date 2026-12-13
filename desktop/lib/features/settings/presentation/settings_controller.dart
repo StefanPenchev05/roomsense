@@ -5,7 +5,7 @@ import '../domain/preferences.dart';
 enum SaveState { saved, saving, recovered, unavailable, failed }
 
 class SettingsController extends ChangeNotifier {
-  SettingsController([this._store]);
+  SettingsController([this._store]) : ready = Future.value();
   final PreferencesStore? _store;
   Preferences _value = const Preferences();
   Preferences get value => _value;
@@ -28,29 +28,44 @@ class SettingsController extends ChangeNotifier {
   Future<void> get saved => _writes;
   bool _disposed = false;
 
+  /// Start the disk read without blocking the application's first frame.
+  SettingsController.restoring(PreferencesStore store) : _store = store {
+    ready = _read(store);
+  }
+
+  late final Future<void> ready;
+  bool initializing = false;
+
   static Future<SettingsController> restore(PreferencesStore store) async {
-    final controller = SettingsController(store);
+    final controller = SettingsController.restoring(store);
+    await controller.ready;
+    return controller;
+  }
+
+  Future<void> _read(PreferencesStore store) async {
+    initializing = true;
     try {
       final json = await store.read();
       if (json != null) {
         final loaded = Preferences.decode(json);
-        controller._value = loaded.value;
+        _value = loaded.value;
         final names = json['displayNames'];
         if (names is Map) {
           for (final entry in names.entries) {
             if (entry.key is String && Pref.name.accepts(entry.value)) {
-              controller._names[entry.key] = entry.value;
+              _names[entry.key] = entry.value;
             }
           }
         }
-        if (loaded.repaired) controller.state = SaveState.recovered;
+        if (loaded.repaired) state = SaveState.recovered;
       }
     } on FormatException {
-      controller.state = SaveState.recovered;
+      state = SaveState.recovered;
     } catch (_) {
-      controller.state = SaveState.unavailable;
+      state = SaveState.unavailable;
     }
-    return controller;
+    initializing = false;
+    if (!_disposed) notifyListeners();
   }
 
   void set<T extends Object>(Setting<T> key, T value) {

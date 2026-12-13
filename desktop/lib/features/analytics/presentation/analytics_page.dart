@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -81,57 +83,80 @@ class AnalyticsPage extends StatelessWidget {
                     ],
                   ),
                   gap,
-                  if (snapshot == null || report == null)
-                    _Message(
-                      failed
-                          ? context.tr('Couldn’t load history')
-                          : context.tr('Loading measurements…'),
-                      action: failed ? model.refresh : null,
-                    )
-                  else ...[
-                    if (cached) ...[
-                      _Message(
-                        context.tr(
-                          'Showing saved history through {0}. Connection interrupted.',
-                          {'0': context.display.timestamp(snapshot.syncedAt)},
-                        ),
-                        action: model.feed.loading ? null : model.refresh,
-                      ),
-                      gap,
-                    ],
-                    if (!hasDevices || snapshot.timestamps.isEmpty)
-                      _Message(
-                        snapshot.historyRooms.isEmpty
-                            ? context.tr('No rooms registered')
-                            : !hasDevices
-                            ? context.tr('No registered devices')
-                            : context.tr('No recorded measurements'),
-                      )
-                    else ...[
-                      HistoryControls(model),
-                      gap,
-                      if (report.slots == 0)
-                        _Message(
-                          report.times.isEmpty
-                              ? context.tr('No measurements in this date range')
-                              : context.tr(
-                                  'No {0} sensor in the selected rooms',
-                                  {
-                                    '0': context
-                                        .tr(model.metric.label)
-                                        .toLowerCase(),
-                                  },
-                                ),
-                          action: model.reset,
-                          button: context.tr('Reset filters'),
-                        )
-                      else ...[
-                        HistoryChart(report, model),
+                  LoadingRegion(
+                    loading: model.feed.initialLoading,
+                    label: 'Loading measurements…',
+                    placeholder: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilterSkeleton(widths: [156, 128, 158, 158, 112]),
                         gap,
-                        ComparisonTable(report),
+                        ChartSkeleton(height: 220, summary: true),
+                        gap,
+                        Panel(child: SkeletonRows(count: 6, rowHeight: 56)),
                       ],
-                    ],
-                  ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (snapshot == null || report == null)
+                          _Message(
+                            context.tr('Couldn’t load history'),
+                            action: model.refresh,
+                          )
+                        else ...[
+                          if (cached) ...[
+                            _Message(
+                              context.tr(
+                                'Showing saved history through {0}. Connection interrupted.',
+                                {
+                                  '0': context.display.timestamp(
+                                    snapshot.syncedAt,
+                                  ),
+                                },
+                              ),
+                              action: model.feed.loading ? null : model.refresh,
+                            ),
+                            gap,
+                          ],
+                          if (!hasDevices || snapshot.timestamps.isEmpty)
+                            _Message(
+                              snapshot.historyRooms.isEmpty
+                                  ? context.tr('No rooms registered')
+                                  : !hasDevices
+                                  ? context.tr('No registered devices')
+                                  : context.tr('No recorded measurements'),
+                            )
+                          else ...[
+                            HistoryControls(model),
+                            gap,
+                            if (report.slots == 0)
+                              _Message(
+                                report.times.isEmpty
+                                    ? context.tr(
+                                        'No measurements in this date range',
+                                      )
+                                    : context.tr(
+                                        'No {0} sensor in the selected rooms',
+                                        {
+                                          '0': context
+                                              .tr(model.metric.label)
+                                              .toLowerCase(),
+                                        },
+                                      ),
+                                action: model.reset,
+                                button: context.tr('Reset filters'),
+                              )
+                            else ...[
+                              HistoryChart(report, model),
+                              gap,
+                              ComparisonTable(report),
+                            ],
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -72,11 +73,32 @@ class ProfileSummary extends StatelessWidget {
     final theme = Theme.of(context);
     final profile = ProfileScope.of(context);
     final info = profile.data?.info;
-    final name = info != null
-        ? displayName(context, info)
-        : context.tr(
-            profile.unavailable ? 'Profile unavailable' : 'Loading profile…',
-          );
+    if (profile.initialLoading) {
+      return Skeleton(
+        'Loading profile…',
+        child: Row(
+          children: [
+            const SkeletonBar(width: 36, height: 36, radius: 18),
+            if (!compact) ...[
+              const SizedBox(width: 11),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBar(width: 94),
+                    SizedBox(height: 7),
+                    SkeletonBar(width: 74, height: 10),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+    final name = info == null
+        ? context.tr('Profile unavailable')
+        : displayName(context, info);
     return Row(
       children: [
         ProfileAvatar(info),

@@ -37,7 +37,7 @@ class LiveHeader extends StatelessWidget {
         : feed.failed
         ? context.tr('Error')
         : data == null
-        ? context.tr('Syncing')
+        ? context.tr('Connecting to sensors…')
         : offline
         ? context.tr('Interrupted')
         : data.groups.isEmpty
@@ -81,10 +81,12 @@ class LiveHeader extends StatelessWidget {
                   children: [
                     Dot(status, size: 7),
                     const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: status.ink(context),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: status.ink(context),
+                        ),
                       ),
                     ),
                   ],
@@ -141,7 +143,10 @@ class LiveHeader extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                 ),
               ),
-              icon: feed.loading
+              icon:
+                  feed.loading &&
+                      data != null &&
+                      !MediaQuery.disableAnimationsOf(context)
                   ? const SizedBox.square(
                       dimension: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),

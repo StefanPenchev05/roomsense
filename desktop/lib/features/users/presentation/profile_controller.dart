@@ -16,6 +16,7 @@ class ProfileController extends ChangeNotifier {
   bool recovered = false;
   bool unavailable = false;
   bool busy = false;
+  bool get initialLoading => busy && data == null && !unavailable;
   bool _disposed = false;
 
   Future<void> load() async {
