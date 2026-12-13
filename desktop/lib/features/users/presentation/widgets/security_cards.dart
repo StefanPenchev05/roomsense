@@ -59,6 +59,9 @@ Future<void> confirmSecurityChange(
     ),
   );
   if (!context.mounted || confirmed != true) return;
+  if (event == ProfileEvent.logout) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+  }
   final ok = await model.change(event);
   if (!context.mounted) return;
   if (!ok) {

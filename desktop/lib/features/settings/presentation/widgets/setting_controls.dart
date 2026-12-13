@@ -271,7 +271,13 @@ Future<bool> confirmAction(
 void feedback(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(context.tr(message))));
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 360),
+        content: Text(context.tr(message)),
+      ),
+    );
 }
 
 const gap = SizedBox(height: 16);
