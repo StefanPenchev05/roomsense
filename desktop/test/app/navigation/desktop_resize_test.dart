@@ -44,10 +44,11 @@ void main() {
             .descendant(of: page, matching: find.byType(Material))
             .first;
         final original = tester.element(page);
-        // Keep one live widget tree. Size and scale can arrive in separate
-        // frames when moving a maximised window to a different display.
+        // Keep one live widget tree through a Retina → external display
+        // move, fullscreen, Split View, then changes in display scaling.
         for (final (pixels, scale) in const [
           (Size(1280, 800), 1.0),
+          (Size(1280, 800), 2.0),
           (Size(2560, 1600), 2.0),
           (Size(3456, 2104), 2.0),
           (Size(3840, 2036), 2.0),
@@ -57,6 +58,7 @@ void main() {
           (Size(1920, 1080), 1.0),
           (Size(2560, 1440), 1.0),
           (Size(3440, 1440), 1.0),
+          (Size(3440, 1440), 1.5),
           (Size(3840, 2160), 1.0),
           (Size(3840, 2160), 1.25),
           (Size(3840, 2160), 1.5),
@@ -71,6 +73,11 @@ void main() {
           final side = tester.getRect(sidebar);
           final bar = tester.getRect(find.byType(WorkspaceToolbar));
           expect(side.topLeft, Offset.zero, reason: reason);
+          expect(
+            side.width,
+            size.width < 880 ? 72 : Sidebar.width,
+            reason: reason,
+          );
           expect(side.bottom, size.height, reason: reason);
           expect(bar.topLeft, side.topRight, reason: reason);
           expect(bar.right, size.width, reason: reason);
@@ -84,6 +91,7 @@ void main() {
           expect(tester.takeException(), isNull, reason: reason);
         }
       },
+      variant: TargetPlatformVariant.desktop(),
     );
   }
 }
