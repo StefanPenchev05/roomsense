@@ -80,7 +80,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
   Object? _remembered;
   AuthSession? _active;
   bool _loaded = false;
-  Future<void> _queue = Future.value();
+  late Future<void> _queue = Future.value();
 
   DateTime get _now => clock().toUtc();
 

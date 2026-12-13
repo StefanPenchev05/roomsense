@@ -180,6 +180,8 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
             if (!mounted || _grant != grant) return;
             final context = _messenger.currentContext!;
             _messenger.currentState!.showSnackBar(SnackBar(
+              behavior: SnackBarBehavior.floating,
+              width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 320),
               content: Text(context.tr('Signed in successfully.')),
               duration: const Duration(seconds: 2),
             ));

@@ -93,7 +93,7 @@ class NewPasswordFields extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final score = PasswordPolicy.strength(password.text);
-    final strength = ['Password requirements', 'Weak', 'Good', 'Strong'][score];
+    final strength = ['Strength', 'Weak', 'Good', 'Strong'][score];
     final ink = [colors.outline, colors.error, colors.primary,
       colors.brightness == Brightness.dark ? const Color(0xff60d9b8) : const Color(0xff007759)][score];
     return Column(
@@ -110,7 +110,7 @@ class NewPasswordFields extends StatelessWidget {
               decoration: BoxDecoration(color: i < score ? ink : colors.outlineVariant, borderRadius: BorderRadius.circular(4)),
             )),
           const SizedBox(width: 6),
-          Flexible(child: Text(context.tr(strength), style: theme.textTheme.labelMedium?.copyWith(color: ink))),
+          Text(context.tr(strength), style: theme.textTheme.labelMedium?.copyWith(color: ink)),
         ]),
         const SizedBox(height: 5),
         Text(context.tr(AuthFailure.password.message), style: theme.textTheme.bodySmall?.copyWith(
