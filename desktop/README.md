@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on the interactive Overview dashboard. The other eight sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring shares its simulated data. The other seven sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -31,7 +31,15 @@ On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens the Se
 - Select a room or alert to inspect the room’s sensors, assigned devices, timestamps and acknowledgement status. Select **Devices online** for the device list or **Last sync** for system connectivity.
 - Use **Simulation mode** in the toolbar to try healthy conditions, sensor issues, infrastructure outages, empty registries, slow loading and request errors. An outage retains the last snapshot. Retry or manual refresh restores the simulated link. A request error affects one fetch.
 
-The live simulation starts with six rooms and twelve devices. It refreshes every 30 seconds. History spans seven days with two-minute samples. A reading becomes outdated after five minutes. Missing values remain gaps. The [metric thresholds](lib/features/overview/domain/environment.dart) are illustrative prototype settings.
+The live simulation starts with six rooms and twelve devices. Overview refreshes every 30 seconds. Dashboard history spans seven days with two-minute samples. A reading becomes outdated after five minutes. Missing values remain gaps. The [metric thresholds](lib/features/telemetry/domain/environment.dart) are illustrative prototype settings.
+
+## Explore live monitoring
+
+- Open **Live monitoring** from the sidebar, search, or the Overview shortcut. Start with all rooms or select several rooms and measurements, then choose **Done**. Device and sensor menus narrow the comparison to compatible channels. **Reset filters** restores the whole building.
+- Switch between **5m**, **15m**, **30m** and **1h**. Each line represents one room. Hover a row to isolate its line. Hover or drag over a plot to inspect samples. Click a point or row to open its details. With the plot focused, use Left and Right for time, Up and Down for rooms, Enter for details and Escape to clear the cursor.
+- Select the status next to the gauge to inspect the configured thresholds. Amber and red shading highlight warning and critical ranges. Statistics use only received samples. The recent readings list uses the same filters and has its own condition selector.
+- The simulator supplies a rolling hour of five-second samples for temperature, humidity, CO₂ and noise. The refresh selector controls how often the screen receives the latest snapshot. **Pause** holds the visible frame while collection continues. **Refresh readings** steps forward once while paused. **Resume** catches up. Changing simulation scenarios starts a new view.
+- Try **Sensor issues** for a missing CO₂ reading in Conference A, stale humidity in Lab 204, a disconnected device in Open Office and a failed temperature sensor in the Library. The Lounge has no noise sensor. **Server offline** and **Backend disconnected** retain the last successful sync. Retry or refresh to reconnect.
 
 ## Feature-first architecture
 
@@ -40,7 +48,8 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | Feature | Planned responsibility |
 | --- | --- |
 | [overview](lib/features/overview) | Summaries across rooms, devices and alerts |
-| [monitoring](lib/features/monitoring) | Current environmental readings |
+| [monitoring](lib/features/monitoring) | Live comparisons, inspection, filters and display controls |
+| [telemetry](lib/features/telemetry) | Shared rooms, devices, channels, measurement rules, simulated source and polling |
 | [analytics](lib/features/analytics) | Historical measurements and comparisons |
 | [rooms](lib/features/rooms) | Room identity, details and assignments |
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
@@ -62,7 +71,9 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 
 [RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one profile read, including while it is pending. A failed read can be retried. A new session starts with its own profile. [SessionScope](lib/features/users/presentation/session_scope.dart) makes the same session available above the navigator, including in dialogs.
 
-The [desktop shell](lib/app/navigation/desktop_shell.dart) owns one [overview controller](lib/features/overview/presentation/overview_controller.dart) across navigation and theme changes. The [simulator](lib/features/overview/infrastructure/simulated_overview_repository.dart) produces a timestamped snapshot. The plain Dart [report](lib/features/overview/application/overview_report.dart) derives room status, alerts and trend statistics from it. Supply an [OverviewRepository](lib/features/overview/domain/environment.dart) through `RoomSenseApp.overviewRepository` to replace the simulator. The toolbar exposes scenario controls only for the simulated source.
+The [desktop shell](lib/app/navigation/desktop_shell.dart) connects both screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
+
+Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for both sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 
 To connect a backend later, implement [SessionRepository](lib/features/users/domain/session_repository.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
 

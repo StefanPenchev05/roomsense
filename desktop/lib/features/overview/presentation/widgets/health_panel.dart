@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
 import '../../application/overview_report.dart';
-import '../../domain/environment.dart';
-import 'common.dart';
 
 class HealthPanel extends StatelessWidget {
   const HealthPanel({

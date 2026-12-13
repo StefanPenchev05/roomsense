@@ -1,4 +1,4 @@
-import '../domain/environment.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 class Incident {
   const Incident(
@@ -95,19 +95,21 @@ class OverviewReport {
       final value = sensor.values.last!;
       final severity = metric.evaluate(value);
       if (severity == Condition.healthy) continue;
-      var start = sensor.values.length - 1;
-      while (start > 0) {
-        final previous = sensor.values[start - 1];
-        if (previous == null || metric.evaluate(previous) != severity) break;
-        start--;
-      }
+      // Resolve recent crossings at the same precision as Live monitoring.
+      bool outsideIncident(double? value) =>
+          value == null || metric.evaluate(value) != severity;
+      final recent = sensor.liveValues.lastIndexWhere(outsideIncident);
+      final since = recent >= 0
+          ? snapshot.liveTimestamps[recent + 1]
+          : snapshot.timestamps[sensor.values.lastIndexWhere(outsideIncident) +
+                1];
       final high = value >= metric.bands.$3;
       final label = metric == Metric.co2 ? 'CO₂' : metric.label.toLowerCase();
       issue(
         sensor.device,
         severity,
         '${high ? 'High' : 'Low'} $label',
-        snapshot.timestamps[start],
+        since,
         metric.name,
       );
     }
@@ -139,6 +141,8 @@ class OverviewReport {
         ? Availability.current
         : sensors.isEmpty
         ? Availability.unsupported
+        : sensors.any((s) => s.failed)
+        ? Availability.failed
         : sensors.any((s) => s.availability(now) == Availability.outdated)
         ? Availability.outdated
         : Availability.unavailable;

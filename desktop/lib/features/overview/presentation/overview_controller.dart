@@ -1,57 +1,40 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_feed.dart';
 
 import '../application/overview_report.dart';
-import '../domain/environment.dart';
 
 /// The shell owns one controller so that navigation retains filters and sync state.
 class OverviewController extends ChangeNotifier {
-  OverviewController(this._repository, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
-  final OverviewRepository _repository;
-  final DateTime Function() _clock;
+  OverviewController(
+    TelemetryRepository repository, {
+    DateTime Function()? clock,
+  }) : feed = TelemetryFeed(repository, clock: clock) {
+    feed.addListener(_onUpdate);
+  }
+  final TelemetryFeed feed;
   OverviewReport? report;
   Metric metric = Metric.temperature;
   Period period = Period.sixHours;
   String? _roomId;
   Room? get room => report?.rooms.where((r) => r.id == _roomId).firstOrNull;
-  bool loading = false;
-  bool failed = false;
-  Timer? _timer;
-  int _generation = 0;
+  bool get loading => feed.loading;
+  bool get failed => feed.failed;
 
-  void start() {
-    _timer ??= Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!loading) refresh();
-    });
-    refresh();
-  }
+  void start() => feed.start();
+  Future<void> refresh({bool reset = false}) => feed.refresh(reset: reset);
 
-  Future<void> refresh({bool reset = false}) async {
-    final request = ++_generation;
-    if (reset) report = null;
-    loading = true;
-    failed = false;
-    notifyListeners();
-    try {
-      final data = await _repository.fetch();
-      if (request != _generation) return;
-      report = OverviewReport(data, _clock());
+  void _onUpdate() {
+    final data = feed.snapshot;
+    if (data == null) {
+      report = null;
+    } else if (!loading) {
+      report = OverviewReport(data, feed.observedAt);
       if (room == null || data.rooms.every((r) => r.devices.isEmpty)) {
         _roomId = null;
       }
-    } catch (_) {
-      if (request != _generation) return;
-      failed = true;
-      final cached = report?.snapshot;
-      if (cached != null) report = OverviewReport(cached, _clock());
-    } finally {
-      if (request == _generation) {
-        loading = false;
-        notifyListeners();
-      }
     }
+    notifyListeners();
   }
 
   void selectRoom(Room? value) {
@@ -71,8 +54,7 @@ class OverviewController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _generation++;
-    _timer?.cancel();
+    feed.dispose();
     super.dispose();
   }
 }

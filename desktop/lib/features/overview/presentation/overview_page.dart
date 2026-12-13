@@ -1,13 +1,13 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
-import '../domain/environment.dart';
 import 'details.dart';
 import 'overview_controller.dart';
 import 'overview_scope.dart';
 import 'widgets/alerts_panel.dart';
 import 'widgets/chart.dart';
-import 'widgets/common.dart';
 import 'widgets/health_panel.dart';
 import 'widgets/metric_tiles.dart';
 import 'widgets/room_list.dart';

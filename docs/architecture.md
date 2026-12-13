@@ -156,7 +156,7 @@ flowchart LR
 
 The user interface presents room scores, criterion contributions, adjustable desired profiles and pairwise Saaty preferences. The administrator interface presents historical readings, disconnected-device periods, facilities and calendar events. Swagger exposes the two API families: input data and decision results.
 
-The [Flutter desktop application](../desktop/README.md) shares a Dart codebase across Windows, macOS and Linux. The prototype uses [feature-first modules](../desktop/README.md#feature-first-architecture). Overview presents simulated measurements, device and service connectivity, historical trends and alerts from one snapshot. The other eight sections have placeholder pages. The users module supplies a shared simulated profile through a repository contract. Domain and application code run independently of Flutter. The REST client in this diagram describes future work.
+The [Flutter desktop application](../desktop/README.md) shares a Dart codebase across Windows, macOS and Linux. The prototype uses [feature-first modules](../desktop/README.md#feature-first-architecture). Overview presents simulated measurements, device and service connectivity, historical trends and alerts from one snapshot. Live monitoring uses the same feed to compare rooms, devices and sensors, inspect individual readings and highlight threshold crossings. Pausing the display leaves data collection running. The other seven sections have placeholder pages. The users module supplies a shared simulated profile through a repository contract. Domain and application code run independently of Flutter. The REST client in this diagram describes future work.
 
 ## 07 · Production boundary
 

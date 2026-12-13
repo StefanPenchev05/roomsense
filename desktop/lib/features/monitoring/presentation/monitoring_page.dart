@@ -1,14 +1,216 @@
-import 'package:flutter/widgets.dart';
-import 'package:roomsense/shared/presentation/section_placeholder.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+
+import '../application/monitoring_report.dart';
+import 'monitoring_controller.dart';
+import 'monitoring_scope.dart';
+import 'widgets/comparison_card.dart';
+import 'widgets/controls.dart';
+import 'widgets/recent_readings.dart';
 
 class MonitoringPage extends StatelessWidget {
   const MonitoringPage({super.key});
-
   static const title = 'Real-time monitoring';
 
   @override
-  Widget build(BuildContext context) => const SectionPlaceholder(
-    title: title,
-    description: 'Follow temperature, humidity, CO₂, and sound levels as sensors report new readings.',
+  Widget build(BuildContext context) {
+    final model = MonitoringScope.of(context);
+    final theme = Theme.of(context);
+    return SizedBox.expand(
+      child: Material(
+        color: theme.brightness == Brightness.dark
+            ? theme.colorScheme.surfaceContainerLow
+            : const Color(0xFFF6F8FC),
+        child: ListenableBuilder(
+          listenable: model,
+          builder: (context, _) {
+            final data = model.report;
+            final snapshot = data?.snapshot;
+            final feed = model.feed;
+            final hasDevices =
+                snapshot?.rooms.any((room) => room.devices.isNotEmpty) ?? false;
+            const gap = SizedBox(height: 16);
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
+                vertical: 22,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LiveHeader(model),
+                      gap,
+                      if (data == null)
+                        _Message(
+                          icon: feed.failed
+                              ? LucideIcons.cloudOff
+                              : LucideIcons.refreshCw,
+                          title: feed.failed
+                              ? 'Couldn’t load readings'
+                              : 'Connecting to sensors…',
+                          onRetry: feed.failed ? model.refresh : null,
+                        )
+                      else ...[
+                        if (data.cached || feed.failed || model.paused) ...[
+                          _Notice(model),
+                          gap,
+                        ],
+                        if (!hasDevices)
+                          _Message(
+                            icon: LucideIcons.radio,
+                            title: snapshot!.rooms.isEmpty
+                                ? 'No rooms registered'
+                                : 'No registered devices',
+                            description: 'Monitoring starts when a room has a device with a supported sensor.',
+                          )
+                        else ...[
+                          MonitoringFilters(model),
+                          gap,
+                          if (data.groups.isEmpty)
+                            _Message(
+                              icon: LucideIcons.unplug,
+                              title: 'No supported measurements',
+                              description: 'No sensor on this device matches your selection.',
+                              onRetry: model.resetFilters,
+                              action: 'Reset filters',
+                            )
+                          else ...[
+                            _Charts(data),
+                            gap,
+                            RecentReadings(data),
+                          ],
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Charts extends StatelessWidget {
+  const _Charts(this.report);
+  final MonitoringReport report;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final doubleColumn =
+          bounds.maxWidth >= 790 * scale && report.groups.length > 1;
+      final width = doubleColumn ? (bounds.maxWidth - 16) / 2 : bounds.maxWidth;
+      return Wrap(
+        spacing: 16,
+        runSpacing: 16,
+        children: [
+          for (final entry in report.groups.entries)
+            SizedBox(
+              key: ValueKey(entry.key),
+              width: width,
+              child: ComparisonCard(entry.value),
+            ),
+        ],
+      );
+    },
   );
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.model);
+  final MonitoringController model;
+  @override
+  Widget build(BuildContext context) {
+    final data = model.report!;
+    final snapshot = data.snapshot;
+    final failure = model.feed.failed;
+    final reason = failure
+        ? 'Refresh failed'
+        : !snapshot.piOnline
+        ? 'Raspberry Pi offline'
+        : !snapshot.backendOnline
+        ? 'Backend disconnected'
+        : 'Readings outdated';
+    final paused = model.paused && !failure && !data.cached;
+    return Semantics(
+      liveRegion: true,
+      child: Panel(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Icon(
+              paused ? LucideIcons.pause : LucideIcons.triangleAlert,
+              size: 17,
+              color: Condition.warning.ink(context),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                paused
+                    ? 'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.'
+                    : '$reason. Showing the last snapshot from ${timestamp(snapshot.syncedAt)}.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            if (!paused)
+              TextButton(
+                onPressed: model.feed.loading ? null : model.refresh,
+                child: const Text('Retry'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.icon,
+    required this.title,
+    this.description,
+    this.onRetry,
+    this.action = 'Retry',
+  });
+  final IconData icon;
+  final String title;
+  final String? description;
+  final VoidCallback? onRetry;
+  final String action;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 52),
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: theme.colorScheme.primary),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          if (description != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              description!,
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ],
+          if (onRetry != null)
+            TextButton(onPressed: onRetry, child: Text(action)),
+        ],
+      ),
+    );
+  }
 }

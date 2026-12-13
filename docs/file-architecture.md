@@ -76,6 +76,12 @@ roomsense/
 │   │   │   │   ├── infrastructure/
 │   │   │   │   └── presentation/
 │   │   │   ├── monitoring/
+│   │   │   │   ├── application/
+│   │   │   │   └── presentation/
+│   │   │   ├── telemetry/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── presentation/
 │   │   │   ├── analytics/
 │   │   │   ├── rooms/
 │   │   │   ├── devices/
