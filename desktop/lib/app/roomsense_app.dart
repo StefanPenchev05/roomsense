@@ -19,6 +19,7 @@ import 'package:roomsense/features/users/presentation/session_scope.dart';
 
 import 'navigation/desktop_shell.dart';
 import 'navigation/section.dart';
+import 'navigation/macos_menu.dart';
 import 'theme.dart';
 
 class RoomSenseApp extends StatefulWidget {
@@ -108,6 +109,7 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
     _settings.selectAccount(grant.account.id);
     final session = UserSession(grant);
     setState(() {
+      _navigator = GlobalKey();
       _messenger = GlobalKey();
       _grant = grant;
       _restoring = false;
@@ -135,12 +137,14 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
     _profile?.dispose();
     _profile = null;
     _session = null;
+    _navigator = GlobalKey();
     _messenger = GlobalKey();
     _grant = null;
     _destination = null;
   }
 
   void _leave(String message) {
+    _settings.selectAccount(null);
     setState(() {
       _clear();
       _notice = message;
@@ -167,6 +171,34 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
     super.dispose();
   }
 
+  Section? _section(String? path) =>
+      Section.values.where((item) => '/${item.name}' == path).firstOrNull;
+
+  Route<void> _route(RouteSettings route) {
+    if (_grant == null) {
+      return MaterialPageRoute<void>(
+        settings: route,
+        builder: (context) => _page(context, route.name),
+      );
+    }
+    // A named destination is a section of the existing desktop, never
+    // a second workspace with its own menus and telemetry subscriptions.
+    final redirect = PageRouteBuilder<void>(
+      settings: route, opaque: false, transitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!redirect.isCurrent) return;
+      redirect.navigator!.removeRoute(redirect);
+      if (route.name == '/profile') {
+        _workspace.currentState?.showProfile();
+      } else {
+        _workspace.currentState?.selectSection(_section(route.name) ?? Section.overview);
+      }
+    });
+    return redirect;
+  }
+
   Widget _page(BuildContext context, String? destination) {
     if (_restoring) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_grant == null) {
@@ -189,8 +221,9 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
         },
       );
     }
-    final section = Section.values.where((item) => '/${item.name}' == destination).firstOrNull;
+    final section = _section(destination);
     return DesktopShell(
+      key: _workspace,
       initialSection: section ?? Section.overview,
       openProfile: destination == '/profile',
       repository: widget.overviewRepository,
@@ -201,6 +234,8 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
     );
   }
 
+  final _workspace = GlobalKey<DesktopShellState>();
+  GlobalKey<NavigatorState> _navigator = GlobalKey();
   GlobalKey<ScaffoldMessengerState> _messenger = GlobalKey();
 
   @override
@@ -217,8 +252,7 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
         return MaterialApp(
           // Recreate the entire navigator on a session change. No protected
           // dialog, back entry, shortcut or snackbar survives sign-out.
-          key: ObjectKey(_grant),
-          scaffoldMessengerKey: _messenger,
+          navigatorKey: _navigator,
           initialRoute: '/',
           title: 'RoomSense',
           debugShowCheckedModeBanner: false,
@@ -252,18 +286,21 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
               child: SettingsScope(
                 controller: controller,
                 display: display,
-                child: _session == null ? navigator! : SessionScope(
+                child: MacOSMenu(
+                  workspace: _session == null ? null : _workspace,
+                  child: ScaffoldMessenger(
+                    key: _messenger,
+                    child: _session == null ? navigator! : SessionScope(
                   session: _session!,
                   child: ProfileScope(notifier: _profile, child: navigator!),
+                    ),
+                  ),
                 ),
               ),
             );
           },
           home: Builder(builder: (context) => _page(context, _destination)),
-          onGenerateRoute: (route) => MaterialPageRoute<void>(
-            settings: route,
-            builder: (context) => _page(context, route.name),
-          ),
+          onGenerateRoute: _route,
         );
       },
     );

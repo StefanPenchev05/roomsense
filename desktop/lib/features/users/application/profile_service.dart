@@ -60,7 +60,7 @@ class ProfileService {
     if (info != null && info.email != data.info.email) {
       await authentication?.checkEmail(info.email, accountId: account.id);
     }
-    if (event == ProfileEvent.logout) await authentication?.signOut();
+
     final next = data.record(event, _clock(), changes: info);
     try {
       await store?.write(account.id, next);

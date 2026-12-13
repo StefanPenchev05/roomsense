@@ -80,7 +80,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
   Object? _remembered;
   AuthSession? _active;
   bool _loaded = false;
-  late Future<void> _queue = Future.value();
+  Future<void> _queue = Future.value();
 
   DateTime get _now => clock().toUtc();
 
@@ -180,6 +180,18 @@ class SimulatedAuthentication implements AuthenticationRepository {
     }
     return null;
   }
+
+  // Only offer the public presets while they still work. Never publish
+  // a replacement email or password in the signed-out interface.
+  Future<List<String>> demoAccounts() => _run(() async {
+    final result = <String>[];
+    for (final (index, demo) in _demos.indexed) {
+      if (_credentials.containsKey(demo.id)) continue;
+      final identity = await _identity(demo.id);
+      if (identity?.email == demoEmails[index]) result.add(demoEmails[index]);
+    }
+    return result;
+  }, local: true);
 
   @override
   Future<void> checkEmail(String email, {required String accountId}) => _run(() async {

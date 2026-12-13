@@ -189,7 +189,9 @@ void main() {
       expect(find.byType(Sidebar), findsNothing);
       expect(store.saved!.activity.first.event, ProfileEvent.logout);
       expect(find.text('Continue as Alex Morgan'), findsNothing);
-      await tap(tester, find.text('Demo account'));
+      expect(find.textContaining('sam.lee@roomsense.example'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('auth-email')), 'alex.morgan@roomsense.example');
+      await tester.enterText(find.byKey(const ValueKey('auth-password')), 'RoomSense42');
       await tap(tester, find.text('Sign in'));
       expect(find.text('Incorrect email or password.'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('auth-password')), 'Prototype42');

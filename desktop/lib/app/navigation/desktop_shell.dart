@@ -20,7 +20,6 @@ import 'package:roomsense/features/settings/presentation/settings_page.dart';
 
 import 'package:roomsense/features/rooms/presentation/room_scope.dart';
 
-import 'macos_menu.dart';
 import 'section.dart';
 import 'section_search.dart';
 import 'sidebar.dart';
@@ -36,10 +35,10 @@ class DesktopShell extends StatefulWidget {
   final bool openProfile;
 
   @override
-  State<DesktopShell> createState() => _DesktopShellState();
+  State<DesktopShell> createState() => DesktopShellState();
 }
 
-class _DesktopShellState extends State<DesktopShell> {
+class DesktopShellState extends State<DesktopShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   late Section _current = widget.initialSection;
   String? _roomId;
@@ -238,7 +237,22 @@ class _DesktopShellState extends State<DesktopShell> {
     });
   }
 
-  Future<void> _search() async {
+  void showProfile() {
+    if (ModalRoute.isCurrentOf(context) == true) _openProfile();
+  }
+
+  void selectSection(Section section) {
+    if (ModalRoute.isCurrentOf(context) != true) {
+      if (_profileOpen || _current == Section.rooms) {
+        Navigator.of(context).maybePop();
+        return;
+      }
+      Navigator.of(context).pop();
+    }
+    _select(section);
+  }
+
+  Future<void> search() async {
     if (ModalRoute.isCurrentOf(context) != true) return;
     _scaffold.currentState?.closeDrawer();
     final selected = await showDialog<Section>(
@@ -261,29 +275,14 @@ class _DesktopShellState extends State<DesktopShell> {
       current: _profileOpen ? null : _current,
       onProfile: _openProfile,
       onSelect: _select,
-      onSearch: _search,
+      onSearch: search,
     );
 
-    return MacOSMenu(
-      onSearch: _search,
-      onProfile: () {
-        if (ModalRoute.isCurrentOf(context) == true) _openProfile();
-      },
-      onSelect: (section) {
-        if (ModalRoute.isCurrentOf(context) != true) {
-          if (_profileOpen || _current == Section.rooms) {
-            Navigator.of(context).maybePop();
-            return;
-          }
-          Navigator.of(context).pop();
-        }
-        _select(section);
-      },
-      child: CallbackShortcuts(
+    return CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _search,
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): search,
           const SingleActivator(LogicalKeyboardKey.keyK, control: true):
-              _search,
+              search,
         },
         child: Focus(
           autofocus: true,
@@ -318,7 +317,7 @@ class _DesktopShellState extends State<DesktopShell> {
                         },
                         onToggleTheme: widget.onToggleTheme,
                         onAlerts: () => _select(Section.alerts),
-                        onSearch: narrow ? _search : null,
+                        onSearch: narrow ? search : null,
                       ),
                       Expanded(
                         child: OverviewScope(
@@ -407,7 +406,6 @@ class _DesktopShellState extends State<DesktopShell> {
             ),
           ),
         ),
-      ),
     );
   }
 }

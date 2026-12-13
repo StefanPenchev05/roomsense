@@ -38,24 +38,21 @@ class ProfileController extends ChangeNotifier {
 
   Future<bool> change(ProfileEvent event, {PersonalInfo? info, String? current, String? password}) async {
     if (busy) return false;
-    if (data == null || account == null) {
-      if (event != ProfileEvent.logout) return false;
-      try {
-        await _service.authentication!.signOut();
-        if (!_disposed) onSignedOut?.call();
-        return true;
-      } catch (_) {
-        return false;
-      }
-    }
+    if (event != ProfileEvent.logout && (data == null || account == null)) return false;
     busy = true;
     failure = null;
     notifyListeners();
     try {
-      if (event == ProfileEvent.password) {
-        await _service.authentication!.changePassword(current!, password!);
+      final auth = _service.authentication;
+      if (event == ProfileEvent.logout) {
+        await auth?.signOut();
+      } else if (event == ProfileEvent.password) {
+        if (auth == null || current == null || password == null) return false;
+        await auth.changePassword(current, password);
       }
-      data = await _service.change(account!, data!, event, info: info);
+      if (account != null && data != null) {
+        data = await _service.change(account!, data!, event, info: info);
+      }
       recovered = false;
       if (!_disposed && event == ProfileEvent.logout) onSignedOut?.call();
       return true;

@@ -3,21 +3,18 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'desktop_shell.dart';
 import 'section.dart';
 
 /// Register the shortcuts with AppKit as well as Flutter's focus system.
 class MacOSMenu extends StatelessWidget {
   const MacOSMenu({
     super.key,
-    required this.onSearch,
-    required this.onProfile,
-    required this.onSelect,
+    required this.workspace,
     required this.child,
   });
 
-  final VoidCallback onSearch;
-  final VoidCallback onProfile;
-  final ValueChanged<Section> onSelect;
+  final GlobalKey<DesktopShellState>? workspace;
   final Widget child;
 
   @override
@@ -30,11 +27,11 @@ class MacOSMenu extends StatelessWidget {
           label: 'RoomSense',
           menus: [
             const PlatformProvidedMenuItem(type: .about),
-            PlatformMenuItemGroup(
+            if (workspace != null) PlatformMenuItemGroup(
               members: [
                 PlatformMenuItem(
                   label: context.tr('My profile'),
-                  onSelected: onProfile,
+                  onSelected: () => workspace?.currentState?.showProfile(),
                 ),
                 PlatformMenuItem(
                   label: context.tr('Settings…'),
@@ -42,7 +39,7 @@ class MacOSMenu extends StatelessWidget {
                     LogicalKeyboardKey.comma,
                     meta: true,
                   ),
-                  onSelected: () => onSelect(Section.settings),
+                  onSelected: () => workspace?.currentState?.selectSection(Section.settings),
                 ),
               ],
             ),
@@ -100,23 +97,25 @@ class MacOSMenu extends StatelessWidget {
         PlatformMenu(
           label: context.tr('View'),
           menus: [
+            if (workspace != null) ...[
             PlatformMenuItem(
               label: context.tr('Search Sections…'),
               shortcut: const SingleActivator(
                 LogicalKeyboardKey.keyK,
                 meta: true,
               ),
-              onSelected: onSearch,
+              onSelected: () => workspace?.currentState?.search(),
             ),
             PlatformMenuItemGroup(
               members: [
                 for (final section in Section.values)
                   PlatformMenuItem(
                     label: context.tr(section.label),
-                    onSelected: () => onSelect(section),
+                    onSelected: () => workspace?.currentState?.selectSection(section),
                   ),
               ],
             ),
+            ],
             const PlatformProvidedMenuItem(type: .toggleFullScreen),
           ],
         ),

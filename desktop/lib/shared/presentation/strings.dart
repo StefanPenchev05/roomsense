@@ -250,6 +250,7 @@ const _fr = <String, String>{
   'Change password': 'Modifier le mot de passe',
   'Account security': 'Sécurité du compte',
   'Coming soon': 'Bientôt disponible',
+  'name@example.com': 'nom@example.com',
   'Welcome back': 'Bon retour',
   'Sign in to your RoomSense workspace.': 'Connectez-vous à votre espace RoomSense.',
   'Sign in': 'Se connecter',

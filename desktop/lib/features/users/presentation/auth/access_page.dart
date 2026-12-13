@@ -48,6 +48,24 @@ class _AccessPageState extends State<AccessPage> {
   String? _link;
   Timer? _timer;
   int _remaining = 0;
+  List<String> _demos = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshDemos();
+  }
+
+  Future<void> _refreshDemos() async {
+    final source = _auth;
+    if (source is! SimulatedAuthentication) return;
+    try {
+      final presets = await source.demoAccounts();
+      if (mounted) setState(() => _demos = presets);
+    } on AuthFailure {
+      // The form still allows a retry when local storage is unavailable.
+    }
+  }
 
   AuthenticationRepository get _auth => widget.authentication;
   bool get _offline => _auth is SimulatedAuthentication && !(_auth as SimulatedAuthentication).available;
@@ -64,6 +82,7 @@ class _AccessPageState extends State<AccessPage> {
 
   void _go(_Step step, {String? notice}) {
     FocusScope.of(context).unfocus();
+    if (step != _Step.inbox) _timer?.cancel();
     _password.clear();
     _confirm.clear();
     _first.clear();
@@ -79,17 +98,12 @@ class _AccessPageState extends State<AccessPage> {
 
   void _fill(int index) {
     _go(_Step.login);
-    _email.text = demoEmails[index];
+    _email.text = _demos[index];
     _password.text = demoPassword;
   }
 
-  Map<ProfileField, String> get _errors {
-    final PersonalInfo info = (
-      first: _first.text.trim(), last: _last.text.trim(),
-      email: _email.text.trim(), username: 'user', bio: '', photo: null,
-    );
-    return info.errors;
-  }
+  Map<ProfileField, String> get _errors =>
+      identityErrors(_first.text.trim(), _last.text.trim(), _email.text.trim());
 
   bool get _valid => switch (_step) {
     _Step.login => validEmail(_email.text.trim()) && _password.text.isNotEmpty,
@@ -164,6 +178,7 @@ class _AccessPageState extends State<AccessPage> {
           await _openLink(_link!);
         case _Step.reset:
           await _auth.resetPassword(_link!, _password.text);
+          await _refreshDemos();
           if (mounted) _go(_Step.login, notice: 'Password reset complete. Sign in with your new password.');
       }
     });
@@ -179,7 +194,7 @@ class _AccessPageState extends State<AccessPage> {
       itemBuilder: (context) => [
         PopupMenuItem(value: 'availability', child: Text(context.tr(_offline ? 'Restore authentication' : 'Simulate service outage'))),
         const PopupMenuDivider(),
-        for (final (index, address) in demoEmails.indexed)
+        for (final (index, address) in _demos.indexed)
           PopupMenuItem(value: '$index', child: Text(address)),
         if (_link != null)
           PopupMenuItem(value: 'link', child: Text(context.tr('Reopen last demo link'))),
@@ -265,7 +280,7 @@ class _AccessPageState extends State<AccessPage> {
         if (!inbox && _step != _Step.reset) ...[
           AccessField('Email address', _email, key: const ValueKey('auth-email'),
             email: true, enabled: !_busy, autofocus: !registering,
-            icon: LucideIcons.mail, hint: 'name@example.com',
+            icon: LucideIcons.mail, hint: context.tr('name@example.com'),
             error: _validating || _email.text.contains('@') ? errors[ProfileField.email] : null,
             onSubmit: _step == _Step.recover ? _submit : null,
           ),
@@ -332,9 +347,9 @@ class _AccessPageState extends State<AccessPage> {
             Text(context.tr('New to RoomSense?'), style: theme.textTheme.bodyMedium),
             TextButton(onPressed: _busy ? null : () => _go(_Step.register), child: Text(context.tr('Create account'))),
           ]),
-          if (_auth is SimulatedAuthentication) ...[
+          if (_demos.isNotEmpty) ...[
             gap,
-            _Demo(onTap: _busy ? null : () => _fill(0)),
+            _Demo(_demos.first, onTap: _busy ? null : () => _fill(0)),
           ],
         ] else
           TextButton.icon(
@@ -348,7 +363,8 @@ class _AccessPageState extends State<AccessPage> {
 }
 
 class _Demo extends StatelessWidget {
-  const _Demo({this.onTap});
+  const _Demo(this.email, {this.onTap});
+  final String email;
   final VoidCallback? onTap;
 
   @override
@@ -372,7 +388,7 @@ class _Demo extends StatelessWidget {
               Icon(LucideIcons.arrowUpRight, size: 15, color: colors.primary),
             ]),
             const SizedBox(height: 7),
-            Text('${demoEmails.first}  ·  $demoPassword',
+            Text('$email  ·  $demoPassword',
               style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
           ]),
         ),

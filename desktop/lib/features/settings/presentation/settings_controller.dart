@@ -13,7 +13,7 @@ class SettingsController extends ChangeNotifier {
   String? _accountId;
 
   // Older releases only had Alex's profile. Preserve its existing alias.
-  void selectAccount(String id) {
+  void selectAccount(String? id) {
     if (_accountId == id) return;
     if (_accountId == null && _value.get(Pref.name).isNotEmpty) {
       _names['RS-1042'] = _value.get(Pref.name);
