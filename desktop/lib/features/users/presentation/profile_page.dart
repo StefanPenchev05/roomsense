@@ -1,13 +1,11 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
-import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart'
-    show feedback;
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 
 import 'profile_controller.dart';
-import 'profile_summary.dart';
 import 'widgets/account_cards.dart';
 import 'widgets/profile_banner.dart';
 import 'widgets/security_cards.dart';
@@ -70,100 +68,84 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (data != null)
-                        TextButton.icon(
-                          onPressed: model.busy
-                              ? null
-                              : () => confirmSecurityChange(
-                                  context,
-                                  ProfileEvent.logout,
-                                ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          icon: const Icon(LucideIcons.logOut, size: 16),
-                          label: Text(context.tr('Sign out')),
-                        ),
+                      const SignOutButton(),
                     ],
                   ),
                   const SizedBox(height: 20),
-                  if (model.unavailable)
-                    Panel(
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            context.tr('Profile unavailable'),
-                            style: theme.textTheme.titleSmall,
+                  LoadingRegion(
+                    loading: model.initialLoading,
+                    label: 'Loading profile…',
+                    placeholder: const Column(
+                      children: [
+                        _BannerSkeleton(),
+                        gap,
+                        _Cards(
+                          details: Panel(child: SkeletonRows(count: 6)),
+                          security: Panel(
+                            child: SkeletonRows(
+                              count: 4,
+                              icons: true,
+                              rowHeight: 60,
+                            ),
                           ),
-                          TextButton(
-                            onPressed: model.load,
-                            child: Text(context.tr('Retry')),
+                          preferences: Panel(
+                            child: SkeletonRows(count: 3, icons: true),
                           ),
-                        ],
-                      ),
-                    )
-                  else if (data == null || account == null)
-                    Panel(child: Text(context.tr('Loading profile…')))
-                  else ...[
-                    if (model.recovered) ...[
-                      Panel(
-                        child: Text(
-                          context.tr(
-                            'The saved profile could not be read. Showing the simulated defaults.',
+                          activity: Panel(
+                            child: SkeletonRows(
+                              count: 3,
+                              icons: true,
+                              rowHeight: 58,
+                            ),
                           ),
                         ),
-                      ),
-                      gap,
-                    ],
-                    ProfileBanner(account, data.info),
-                    gap,
-                    LayoutBuilder(
-                      builder: (context, bounds) {
-                        final wide =
-                            bounds.maxWidth >=
-                            810 *
-                                MediaQuery.textScalerOf(context).scale(14) /
-                                14;
-                        final details = AccountDetails(account, data);
-                        final preferences = PreferenceLinks(onSettings);
-                        final security = SecurityCard(data);
-                        final activity = ActivityCard(data.activity);
-                        if (!wide) {
-                          return Column(
-                            children: [
-                              details,
-                              gap,
-                              security,
-                              gap,
-                              preferences,
-                              gap,
-                              activity,
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: Column(
-                                children: [details, gap, preferences],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              flex: 10,
-                              child: Column(
-                                children: [security, gap, activity],
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                      ],
                     ),
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (model.unavailable ||
+                            data == null ||
+                            account == null)
+                          Panel(
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  context.tr('Profile unavailable'),
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                TextButton(
+                                  onPressed: model.load,
+                                  child: Text(context.tr('Retry')),
+                                ),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          if (model.recovered) ...[
+                            Panel(
+                              child: Text(
+                                context.tr(
+                                  'The saved profile could not be read. Showing the simulated defaults.',
+                                ),
+                              ),
+                            ),
+                            gap,
+                          ],
+                          ProfileBanner(account, data.info),
+                          gap,
+                          _Cards(
+                            details: AccountDetails(account, data),
+                            preferences: PreferenceLinks(onSettings),
+                            security: SecurityCard(data),
+                            activity: ActivityCard(data.activity),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -174,64 +156,88 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class SignedOutPage extends StatelessWidget {
-  const SignedOutPage({super.key});
+class _Cards extends StatelessWidget {
+  const _Cards({
+    required this.details,
+    required this.preferences,
+    required this.security,
+    required this.activity,
+  });
+  final Widget details;
+  final Widget preferences;
+  final Widget security;
+  final Widget activity;
+
   @override
-  Widget build(BuildContext context) {
-    final model = ProfileScope.of(context);
-    final theme = Theme.of(context);
-    final info = model.data!.info;
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLow,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 430),
-            child: Panel(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                children: [
-                  ProfileAvatar(info, radius: 36),
-                  const SizedBox(height: 16),
-                  Text(
-                    context.tr('Signed out'),
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr(
-                      'This is a simulated session. You can return without a password.',
-                    ),
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: model.busy
-                        ? null
-                        : () async {
-                            final ok = await model.change(ProfileEvent.login);
-                            if (!ok && context.mounted) {
-                              feedback(
-                                context,
-                                'Couldn’t update the session. Try again.',
-                              );
-                            }
-                          },
-                    child: Text(
-                      context.tr('Continue as {name}', {
-                        'name': displayName(context, info),
-                      }),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      const gap = SizedBox(height: 16);
+      final wide =
+          bounds.maxWidth >= 810 * MediaQuery.textScalerOf(context).scale(1);
+      if (!wide) {
+        return Column(
+          children: [details, gap, security, gap, preferences, gap, activity],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 11,
+            child: Column(children: [details, gap, preferences]),
           ),
-        ),
-      ),
-    );
-  }
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 10,
+            child: Column(children: [security, gap, activity]),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _BannerSkeleton extends StatelessWidget {
+  const _BannerSkeleton();
+  @override
+  Widget build(BuildContext context) => Panel(
+    padding: const EdgeInsets.all(24),
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final narrow =
+            bounds.maxWidth < 630 * MediaQuery.textScalerOf(context).scale(1);
+        final size = narrow ? 64.0 : 88.0;
+        final avatar = SkeletonBar(width: size, height: size, radius: size / 2);
+        const identity = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonBar(width: 186, height: 22),
+            SizedBox(height: 12),
+            SkeletonBar(width: 112),
+            SizedBox(height: 16),
+            SkeletonBar(width: 256),
+          ],
+        );
+        const edit = SkeletonBar(width: 126, height: 42, radius: 10);
+        if (narrow) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(spacing: 18, runSpacing: 8, children: [avatar, edit]),
+              const SizedBox(height: 14),
+              identity,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            avatar,
+            const SizedBox(width: 22),
+            const Expanded(child: identity),
+            edit,
+          ],
+        );
+      },
+    ),
+  );
 }

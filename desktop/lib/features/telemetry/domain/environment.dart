@@ -115,7 +115,7 @@ class SensorSeries {
     if (lastReading != null && now.difference(lastReading!) >= staleAfter) {
       return Availability.outdated;
     }
-    return lastReading == null || values.last == null || !device.connected
+    return lastReading == null || values.lastOrNull == null || !device.connected
         ? Availability.unavailable
         : Availability.current;
   }

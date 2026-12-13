@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring, Analytics and Rooms share its simulated data. Settings configures these views and the shared simulation. The other four sidebar sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics and Rooms share its simulated data. Settings configures these views and the shared simulation. The other four sidebar sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
 
 ## Run locally
 
@@ -24,6 +24,25 @@ Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. 
 
 On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settings.
 
+## Sign in and recover access
+
+Use **sample information and a disposable password**. This local simulation does not verify ownership of an email address. Anyone who can access the app can open its demo recovery links. There is no backend, real email delivery, production token or two-factor challenge.
+
+- **Demo account** fills the form. Select **Sign in** to continue. The flask menu offers a second account and a simulated service outage. Choose **Restore authentication** in the same menu to resume.
+- **Create account** registers a Viewer with a separate profile. Email addresses are case-insensitive. Use at least eight characters with a letter and a number.
+- **Remember me** restores the session for up to 30 days from sign-in. Otherwise the session ends on exit or after eight hours. Select **Sign out** in the top-right toolbar or on **My profile** and confirm to clear the remembered session and close the workspace. In smaller windows, use the exit icon beside the bell. Room data, devices, measurements and app settings stay in place.
+- **Forgot password? → Request reset link → Open demo link** opens a simulated email link. A link works once for 15 minutes within the current app run. Resending after 30 seconds replaces the previous link. The flask menu lets you reopen the last link or try an invalid link. Unknown addresses see the same flow and no account is created.
+- Use the language and appearance menus before signing in or change the same preferences in Settings. Text size and reduced motion also apply before sign-in.
+
+| Sample account | Initial email | Initial password |
+| --- | --- | --- |
+| Alex Morgan, Administrator | `alex.morgan@roomsense.example` | `RoomSense42` |
+| Sam Lee, Viewer | `sam.lee@roomsense.example` | `RoomSense42` |
+
+A sample account leaves the preset list when its email or password changes. If you edited Alex’s email in an earlier build, use that saved address with the initial password. Existing profiles keep their original IDs. The old shared display name belongs to Alex.
+
+The application support directory contains `roomsense-auth.json` with salted PBKDF2-HMAC-SHA256 verifiers for new or changed passwords and an optional session marker. No password is written to application preferences. The files are local, editable and unencrypted. This is a single-process prototype, unsuitable for protecting real data.
+
 ## Manage rooms
 
 Open **Rooms** from the sidebar. The summary filters by health. Search by name, code, location or device ID, filter for reading issues or disconnected devices, or sort by name, device count or latest reading. Select a room for its hour-long trends, assignments, threshold ranges and recent alerts.
@@ -40,9 +59,9 @@ The app saves room edits, changes of assignment, limit revisions and the simulat
 
 Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS. **Users & access** remains reserved for future administration.
 
-- **Edit profile** changes your name, username, email address, optional description and picture. Choose a PNG or JPEG up to 8 MB and 40 megapixels. **Save changes** updates the sidebar and account details. Cancel or press Escape to review unsaved changes before discarding them.
+- **Edit profile** changes your name, username, email address, optional description and picture. Use the updated email for future sign-ins and recovery. Choose a PNG or JPEG up to 8 MB and 40 megapixels. **Save changes** updates the sidebar and account details. Cancel or press Escape to review unsaved changes before discarding them.
 - **Preferences** opens the corresponding Settings tab. The display name is the same preference in both places. Clearing it or resetting Account settings restores the full name and preserves the rest of the profile.
-- **Account security** simulates password changes, two-factor status and a single desktop session. **Sign out** ends the current simulation. Select **Continue as …** to return. A new launch starts a simulated session. RoomSense never asks for credentials or contacts an authentication service.
+- **Account security** checks the current password before changing it. The new password replaces the previous one and clears automatic sign-in for the next launch. Two-factor status is simulated. **Sessions** shows the current desktop session and previous activity.
 - **Recent activity** shows timestamped changes and session events. Choose **View all** for up to 30 entries. The role and permissions come from the simulated workspace and are read-only.
 
 RoomSense stores the editable profile, a resized PNG copy of the picture and simulated activity in `roomsense-profile-<account ID>.json` in the local application support directory. The file is unencrypted. Use sample information. The original picture can be moved or deleted after saving. If the file is malformed, the profile shows a warning and simulated defaults. If storage is unavailable, you can retry.
@@ -61,6 +80,18 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 - **Account** shows the signed-in user and role, edits the shared display name and links to **My profile**. **About** includes build, platform, project and licence information.
 
 **Reset category** and **Reset all settings** ask for confirmation. They preserve measurements and exported files.
+
+## Preview loading states
+
+Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms and Devices while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
+
+To preview session restoration and profile loading too, start a separate run from the `desktop` directory. Replace `macos` with `windows` or `linux` on those platforms.
+
+```sh
+flutter run -d macos --dart-define=ROOMSENSE_SLOW_START=true
+```
+
+This opt-in run delays the session check and editable profile read by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
 
 ## Explore the dashboard
 
@@ -101,7 +132,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Raspberry Pi and service health |
-| [users](lib/features/users) | Personal profile, session, simulated security and activity |
+| [users](lib/features/users) | Account access, recovery, sessions, personal profile and activity |
 | [settings](lib/features/settings) | Application preferences |
 
 ### Inside a feature
@@ -115,7 +146,7 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 | Infrastructure | Simulated sources, future API adapters and data conversion | Domain contracts |
 | Presentation | Flutter widgets, view state and formatting | Application and domain |
 
-[RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one identity read across callers. [ProfileService](lib/features/users/application/profile_service.dart) combines the assigned [account](lib/features/users/infrastructure/simulated_account_source.dart) with editable data from the injected [profile store](lib/features/users/infrastructure/local_profile_store.dart). [ProfileScope](lib/features/users/presentation/profile_controller.dart) shares the restored profile with the sidebar, Settings and dialogs above the navigator.
+[RoomSenseApp.simulated](lib/app/roomsense_app.dart) checks the [simulated authentication repository](lib/features/users/infrastructure/simulated_authentication.dart) before mounting the desktop shell. Named sections such as `/rooms` and `/profile` also require a session. Each sign-in creates a [UserSession](lib/features/users/application/user_session.dart) and a fresh navigator. The app keeps the same telemetry repository across sessions. [ProfileService](lib/features/users/application/profile_service.dart) combines the assigned [account](lib/features/users/infrastructure/simulated_account_source.dart) with editable data from the injected [profile store](lib/features/users/infrastructure/local_profile_store.dart). [ProfileScope](lib/features/users/presentation/profile_controller.dart) shares the restored profile with the sidebar, Settings and dialogs above the navigator.
 
 [SettingsController](lib/features/settings/presentation/settings_controller.dart) saves validated [preferences](lib/features/settings/domain/preferences.dart) through an injected [local store](lib/features/settings/infrastructure/local_preferences.dart). [SettingsScope](lib/features/settings/presentation/settings_scope.dart) shares one display formatter above the navigator. The shell applies monitoring defaults on launch and when the corresponding preference changes. [Notification policy](lib/features/settings/application/notification_policy.dart) is independent of the alert records.
 
@@ -125,7 +156,7 @@ The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all four scr
 
 Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for all three sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 
-To connect a backend later, implement [SessionRepository](lib/features/users/domain/session_repository.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
+To connect a backend later, implement [AuthenticationRepository](lib/features/users/domain/authentication.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
 
 ### Extend a section
 

@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
@@ -66,7 +67,8 @@ class _RoomsPageState extends State<RoomsPage> {
         id: room.id,
         info: null,
         devices: {},
-        observed: model.feed.snapshot!.syncedAt,
+        observed:
+            model.feed.snapshot!.timestamps.lastOrNull ?? model.feed.observedAt,
       );
       if (!mounted) return;
       if (context.prefs.get(Pref.room) == room.id) {
@@ -132,80 +134,82 @@ class _RoomsPageState extends State<RoomsPage> {
                 horizontal: MediaQuery.sizeOf(context).width > 1050 ? 28 : 16,
                 vertical: 22,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (report == null) ...[
-                    Text(
-                      context.tr('Rooms'),
-                      style: theme.textTheme.headlineMedium,
-                    ),
-                    roomGap,
-                    message(
-                      model.loading ? 'Loading rooms…' : 'Couldn’t load rooms.',
-                      retry: !model.loading,
-                    ),
-                  ] else ...[
-                    if (cached) ...[
-                      message(
-                        hide
-                            ? 'Connection interrupted. Current readings are hidden.'
-                            : 'Connection interrupted. Showing last known readings.',
-                        retry: true,
+              child: LoadingRegion(
+                loading: model.feed.initialLoading,
+                label: 'Loading rooms…',
+                placeholder: _RoomSkeleton(detail: scope.selected != null),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (report == null) ...[
+                      Text(
+                        context.tr('Rooms'),
+                        style: theme.textTheme.headlineMedium,
                       ),
                       roomGap,
-                    ],
-                    if (scope.resumeSimulation != null) ...[
-                      Panel(
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          spacing: 10,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              context.tr(
-                                'This scenario hides saved rooms or devices. Editing resumes live simulation.',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: scope.resumeSimulation,
-                              child: Text(
-                                context.tr('Return to live simulation'),
-                              ),
-                            ),
-                          ],
+                      message('Couldn’t load rooms.', retry: true),
+                    ] else ...[
+                      if (cached) ...[
+                        message(
+                          hide
+                              ? 'Connection interrupted. Current readings are hidden.'
+                              : 'Connection interrupted. Showing last known readings.',
+                          retry: true,
                         ),
-                      ),
-                      roomGap,
+                        roomGap,
+                      ],
+                      if (scope.resumeSimulation != null) ...[
+                        Panel(
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 10,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                context.tr(
+                                  'This scenario hides saved rooms or devices. Editing resumes live simulation.',
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: scope.resumeSimulation,
+                                child: Text(
+                                  context.tr('Return to live simulation'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        roomGap,
+                      ],
+                      if (scope.service?.recovered == true) ...[
+                        message(
+                          'Saved rooms could not be read. Showing the simulated defaults.',
+                        ),
+                        roomGap,
+                      ],
+                      if (selected == null)
+                        RoomBrowser(
+                          report: report,
+                          directory: directory,
+                          hide: hide,
+                          onAdd: editable ? () => _edit() : null,
+                          onRefresh: model.loading ? null : source.refresh,
+                        )
+                      else
+                        RoomDetail(
+                          room: selected,
+                          info: directory?.entries[selected.id],
+                          report: report,
+                          hide: hide,
+                          edit: editable ? (tab) => _edit(selected, tab) : null,
+                          remove: editable && scope.resumeSimulation == null
+                              ? () => _remove(selected)
+                              : null,
+                        ),
                     ],
-                    if (scope.service?.recovered == true) ...[
-                      message(
-                        'Saved rooms could not be read. Showing the simulated defaults.',
-                      ),
-                      roomGap,
-                    ],
-                    if (selected == null)
-                      RoomBrowser(
-                        report: report,
-                        directory: directory,
-                        hide: hide,
-                        onAdd: editable ? () => _edit() : null,
-                        onRefresh: model.loading ? null : source.refresh,
-                      )
-                    else
-                      RoomDetail(
-                        room: selected,
-                        info: directory?.entries[selected.id],
-                        report: report,
-                        hide: hide,
-                        edit: editable ? (tab) => _edit(selected, tab) : null,
-                        remove: editable && scope.resumeSimulation == null
-                            ? () => _remove(selected)
-                            : null,
-                      ),
                   ],
-                ],
+                ),
               ),
             );
           },
@@ -213,4 +217,168 @@ class _RoomsPageState extends State<RoomsPage> {
       ),
     );
   }
+}
+
+class _RoomSkeleton extends StatelessWidget {
+  const _RoomSkeleton({required this.detail});
+  final bool detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (detail) ...[
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: SkeletonBar(width: 124, height: 32),
+          ),
+          roomGap,
+          const Panel(
+            child: SkeletonRows(count: 1, icons: true, rowHeight: 60),
+          ),
+          roomGap,
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: SkeletonBar(width: 196, height: 18),
+          ),
+          roomGap,
+          RoomGrid(
+            List.filled(4, const Panel(child: SkeletonRows(count: 3))),
+            minimum: 247,
+            maxColumns: 4,
+          ),
+        ] else ...[
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('Rooms'),
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const SkeletonBar(width: 256, height: 16),
+                ],
+              ),
+              const Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  SkeletonBar(width: 157, height: 38, radius: 10),
+                  SkeletonBar(width: 122, height: 38, radius: 10),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final compact =
+                  bounds.maxWidth <
+                  700 * MediaQuery.textScalerOf(context).scale(1);
+              final width =
+                  (bounds.maxWidth - (compact ? 12 : 36)) / (compact ? 2 : 4);
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: List.filled(
+                  4,
+                  SizedBox(
+                    width: width,
+                    child: const Panel(
+                      padding: EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Expanded(child: SkeletonBar()),
+                          SizedBox(width: 12),
+                          SkeletonBar(width: 22, height: 26),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          const Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              SkeletonBar(width: 320, height: 44, radius: 10),
+              SkeletonBar(width: 298, height: 40, radius: 10),
+            ],
+          ),
+        ],
+        roomGap,
+        RoomGrid(
+          List.filled(
+            detail ? 3 : 6,
+            detail
+                ? const Panel(
+                    child: SkeletonRows(count: 3, icons: true, rowHeight: 56),
+                  )
+                : const _RoomCardSkeleton(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RoomCardSkeleton extends StatelessWidget {
+  const _RoomCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            SkeletonBar(width: 43, height: 43, radius: 13),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBar(width: 110, height: 16),
+                  SizedBox(height: 8),
+                  SkeletonBar(width: 86, height: 10),
+                ],
+              ),
+            ),
+            SizedBox(width: 12),
+            SkeletonBar(width: 62, height: 22, radius: 12),
+          ],
+        ),
+        const SizedBox(height: 20),
+        RoomGrid(
+          List.filled(
+            4,
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBar(width: 82, height: 10),
+                SizedBox(height: 10),
+                SkeletonBar(width: 56, height: 22),
+              ],
+            ),
+          ),
+          minimum: 96,
+          maxColumns: 2,
+        ),
+        const Divider(height: 28),
+        const SkeletonBar(width: 156, height: 16),
+      ],
+    ),
+  );
 }

@@ -3,21 +3,14 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'desktop_shell.dart';
 import 'section.dart';
 
 /// Register the shortcuts with AppKit as well as Flutter's focus system.
 class MacOSMenu extends StatelessWidget {
-  const MacOSMenu({
-    super.key,
-    required this.onSearch,
-    required this.onProfile,
-    required this.onSelect,
-    required this.child,
-  });
+  const MacOSMenu({super.key, required this.workspace, required this.child});
 
-  final VoidCallback onSearch;
-  final VoidCallback onProfile;
-  final ValueChanged<Section> onSelect;
+  final GlobalKey<DesktopShellState>? workspace;
   final Widget child;
 
   @override
@@ -30,22 +23,25 @@ class MacOSMenu extends StatelessWidget {
           label: 'RoomSense',
           menus: [
             const PlatformProvidedMenuItem(type: .about),
-            PlatformMenuItemGroup(
-              members: [
-                PlatformMenuItem(
-                  label: context.tr('My profile'),
-                  onSelected: onProfile,
-                ),
-                PlatformMenuItem(
-                  label: context.tr('Settings…'),
-                  shortcut: const SingleActivator(
-                    LogicalKeyboardKey.comma,
-                    meta: true,
+            if (workspace != null)
+              PlatformMenuItemGroup(
+                members: [
+                  PlatformMenuItem(
+                    label: context.tr('My profile'),
+                    onSelected: () => workspace?.currentState?.showProfile(),
                   ),
-                  onSelected: () => onSelect(Section.settings),
-                ),
-              ],
-            ),
+                  PlatformMenuItem(
+                    label: context.tr('Settings…'),
+                    shortcut: const SingleActivator(
+                      LogicalKeyboardKey.comma,
+                      meta: true,
+                    ),
+                    onSelected: () => workspace?.currentState?.selectSection(
+                      Section.settings,
+                    ),
+                  ),
+                ],
+              ),
             const PlatformProvidedMenuItem(type: .servicesSubmenu),
             const PlatformMenuItemGroup(
               members: [
@@ -100,23 +96,26 @@ class MacOSMenu extends StatelessWidget {
         PlatformMenu(
           label: context.tr('View'),
           menus: [
-            PlatformMenuItem(
-              label: context.tr('Search Sections…'),
-              shortcut: const SingleActivator(
-                LogicalKeyboardKey.keyK,
-                meta: true,
+            if (workspace != null) ...[
+              PlatformMenuItem(
+                label: context.tr('Search Sections…'),
+                shortcut: const SingleActivator(
+                  LogicalKeyboardKey.keyK,
+                  meta: true,
+                ),
+                onSelected: () => workspace?.currentState?.search(),
               ),
-              onSelected: onSearch,
-            ),
-            PlatformMenuItemGroup(
-              members: [
-                for (final section in Section.values)
-                  PlatformMenuItem(
-                    label: context.tr(section.label),
-                    onSelected: () => onSelect(section),
-                  ),
-              ],
-            ),
+              PlatformMenuItemGroup(
+                members: [
+                  for (final section in Section.values)
+                    PlatformMenuItem(
+                      label: context.tr(section.label),
+                      onSelected: () =>
+                          workspace?.currentState?.selectSection(section),
+                    ),
+                ],
+              ),
+            ],
             const PlatformProvidedMenuItem(type: .toggleFullScreen),
           ],
         ),

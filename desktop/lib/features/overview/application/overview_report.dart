@@ -21,7 +21,11 @@ class Incident {
 class OverviewReport {
   OverviewReport(this.snapshot, this.now) {
     for (final room in rooms) {
-      _evaluate(room);
+      if (snapshot.timestamps.isEmpty) {
+        _conditions[room.id] = Condition.unknown;
+      } else {
+        _evaluate(room);
+      }
     }
     alerts.sort((a, b) => b.since.compareTo(a.since));
   }
@@ -31,7 +35,9 @@ class OverviewReport {
   final alerts = <Incident>[];
   final _conditions = <String, Condition>{};
 
-  bool get outdated => now.difference(snapshot.syncedAt) >= staleAfter;
+  bool get outdated =>
+      snapshot.timestamps.isNotEmpty &&
+      now.difference(snapshot.syncedAt) >= staleAfter;
   List<Room> get rooms => snapshot.rooms;
   Iterable<Device> get devices => rooms.expand((room) => room.devices);
   int get connected => devices.where((device) => device.connected).length;
@@ -126,6 +132,9 @@ class OverviewReport {
 
   Trend trend(Metric metric, Period period, {Room? room}) {
     final times = snapshot.timestamps;
+    if (times.isEmpty) {
+      return Trend(metric, period, const [], Availability.unavailable, 0);
+    }
     final start = times.last.subtract(period.duration);
     final selected = room == null ? rooms : [room];
     final active = [for (final item in selected) ...item.current(metric)];
@@ -185,7 +194,7 @@ class Trend {
   final Availability availability;
   final int contributors;
 
-  double? get current => points.last.value;
+  double? get current => points.lastOrNull?.value;
   double? get delta => current == null || points.first.value == null
       ? null
       : current! - points.first.value!;

@@ -8,19 +8,21 @@ import 'features/rooms/infrastructure/local_room_store.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
 import 'features/users/infrastructure/local_profile_store.dart';
+import 'features/users/infrastructure/local_auth_store.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LucideIcons.forceCompileTimeTreeShaking();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Inter'], license);
   });
-  final settings = await SettingsController.restore(LocalPreferences());
   runApp(
     RoomSenseApp.simulated(
-      settings: settings,
+      settings: SettingsController.restoring(LocalPreferences()),
+      slowStart: const bool.fromEnvironment('ROOMSENSE_SLOW_START'),
       profileStore: LocalProfileStore(),
+      authStore: LocalAuthStore(),
       roomStore: LocalRoomStore(),
     ),
   );

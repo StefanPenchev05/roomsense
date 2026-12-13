@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart'
     show confirmAction;
@@ -132,7 +133,7 @@ class _RoomEditorState extends State<RoomEditor> {
         id: widget.room?.id,
         info: draft,
         devices: devices,
-        observed: snapshot.syncedAt,
+        observed: snapshot.timestamps.lastOrNull ?? widget.feed.observedAt,
       );
       if (mounted) Navigator.pop(context, id);
     } catch (_) {
@@ -216,7 +217,28 @@ class _RoomEditorState extends State<RoomEditor> {
     return ListenableBuilder(
       listenable: widget.feed,
       builder: (context, _) {
-        final all = widget.feed.snapshot?.inventory.toList() ?? [];
+        final feed = widget.feed;
+        if (feed.initialLoading) {
+          return const Skeleton(
+            'Loading devices…',
+            child: SkeletonRows(count: 4, icons: true, rowHeight: 64),
+          );
+        }
+        final snapshot = feed.snapshot;
+        if (snapshot == null) {
+          return Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              Text(context.tr('Couldn’t load devices.')),
+              TextButton(
+                onPressed: feed.refresh,
+                child: Text(context.tr('Retry')),
+              ),
+            ],
+          );
+        }
+        final all = snapshot.inventory.toList();
         int rank(Device d) => before.contains(d.id)
             ? 0
             : directory.assignments[d.id] == null

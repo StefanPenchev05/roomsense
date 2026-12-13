@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/section.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
 import 'package:roomsense/app/navigation/toolbar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/users/presentation/profile_page.dart';
+
+import '../../signed_in_app.dart';
 
 void main() {
   for (final section in <Section?>[
@@ -22,7 +23,7 @@ void main() {
         addTearDown(view.reset);
         view.devicePixelRatio = 1;
         view.physicalSize = const Size(1280, 800);
-        await tester.pumpWidget(RoomSenseApp.simulated());
+        await tester.pumpWidget(await signedInApp());
         await tester.pumpAndSettle();
 
         final sidebar = find.byType(Sidebar);

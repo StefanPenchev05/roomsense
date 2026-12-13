@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
@@ -7,36 +9,54 @@ import 'package:roomsense/features/rooms/domain/room_directory.dart';
 import 'package:roomsense/features/users/application/profile_service.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_account_source.dart';
-import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
+import 'package:roomsense/features/users/domain/authentication.dart';
+import 'package:roomsense/features/users/infrastructure/local_auth_store.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart';
+import 'package:roomsense/features/users/presentation/auth/access_layout.dart';
+import 'package:roomsense/features/users/presentation/auth/access_page.dart';
 import 'package:roomsense/features/users/presentation/profile_controller.dart';
-import 'package:roomsense/features/users/presentation/profile_page.dart';
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
 
 import 'navigation/desktop_shell.dart';
+import 'navigation/section.dart';
+import 'navigation/macos_menu.dart';
 import 'theme.dart';
 
 class RoomSenseApp extends StatefulWidget {
   const RoomSenseApp({
     super.key,
-    required this.session,
+    required this.authentication,
+    required this.profileStore,
     this.overviewRepository,
     this.settings,
-    this.profileStore,
+    this.clock = DateTime.now,
   });
 
   factory RoomSenseApp.simulated({
     SettingsController? settings,
     ProfileStore? profileStore,
+    LocalAuthStore? authStore,
     RoomStore? roomStore,
-  }) => RoomSenseApp(
-    session: UserSession(const SimulatedSessionRepository()),
-    settings: settings,
-    profileStore: profileStore,
-    overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore),
-  );
+    bool slowStart = false,
+  }) {
+    final auth = SimulatedAuthentication(
+      profiles: profileStore,
+      store: authStore,
+      slowRestore: slowStart,
+    );
+    return RoomSenseApp(
+      authentication: auth,
+      settings: settings,
+      profileStore: slowStart ? SlowProfileStore(auth.profiles) : auth.profiles,
+      overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore)
+        ..scenario = slowStart ? Scenario.slow : Scenario.live,
+    );
+  }
 
-  final ProfileStore? profileStore;
-  final UserSession session;
+  final ProfileStore profileStore;
+  final AuthenticationRepository authentication;
+  final DateTime Function() clock;
   final TelemetryRepository? overviewRepository;
   final SettingsController? settings;
 
@@ -44,40 +64,207 @@ class RoomSenseApp extends StatefulWidget {
   State<RoomSenseApp> createState() => _RoomSenseAppState();
 }
 
-class _RoomSenseAppState extends State<RoomSenseApp> {
+class _RoomSenseAppState extends State<RoomSenseApp>
+    with WidgetsBindingObserver {
   final _local = SettingsController();
-  late ProfileController _profile;
+  SettingsController get _settings => widget.settings ?? _local;
+  ProfileController? _profile;
+  UserSession? _session;
+  AuthSession? _grant;
+  Timer? _timer;
+  bool _restoring = true;
+  String? _notice;
+  String? _destination;
 
   @override
   void initState() {
     super.initState();
-    _profile = _startProfile();
+    WidgetsBinding.instance.addObserver(this);
+    final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    if (route != '/') _destination = route;
+    _restore();
   }
 
-  ProfileController _startProfile() => ProfileController(
-    ProfileService(
-      widget.session,
-      const SimulatedAccountSource(),
-      widget.profileStore,
-    ),
-  )..load();
+  Future<void> _restore() async {
+    final source = widget.authentication;
+    if (_settings.initializing) {
+      await _settings.ready;
+      if (!mounted || widget.authentication != source) return;
+    }
+    AuthSession? grant;
+    String? notice;
+    try {
+      grant = await source.restore();
+    } on AuthFailure catch (error) {
+      notice = error.message;
+    } catch (_) {
+      notice = AuthFailure.unavailable.message;
+    }
+    if (!mounted || widget.authentication != source) return;
+    if (grant != null) {
+      _enter(grant);
+    } else {
+      setState(() {
+        _restoring = false;
+        _notice = notice;
+      });
+    }
+  }
+
+  void _enter(AuthSession grant) {
+    if (!mounted) return;
+    final remaining = grant.expires.difference(widget.clock());
+    if (remaining <= Duration.zero) {
+      _leave(AuthFailure.expired.message);
+      return;
+    }
+    _settings.selectAccount(grant.account.id);
+    final session = UserSession(grant);
+    setState(() {
+      _navigator = GlobalKey();
+      _messenger = GlobalKey();
+      _grant = grant;
+      _restoring = false;
+      _session = session;
+      _profile =
+          ProfileController(
+              ProfileService(
+                session,
+                const SimulatedAccountSource(),
+                widget.profileStore,
+                authentication: widget.authentication,
+                grant: grant,
+                clock: widget.clock,
+              ),
+            )
+            ..onSignedOut = () {
+              _leave('You signed out.');
+            }
+            ..load();
+      _timer = Timer(remaining, () => _leave(AuthFailure.expired.message));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final grant = _grant;
+    if (grant != null && !widget.clock().isBefore(grant.expires)) {
+      _leave(AuthFailure.expired.message);
+    }
+  }
+
+  void _clear() {
+    _timer?.cancel();
+    _profile?.dispose();
+    _profile = null;
+    _session = null;
+    _navigator = GlobalKey();
+    _messenger = GlobalKey();
+    _grant = null;
+    _destination = null;
+  }
+
+  void _leave(String message) {
+    _settings.selectAccount(null);
+    setState(() {
+      _clear();
+      _notice = message;
+      _restoring = false;
+    });
+  }
 
   @override
   void didUpdateWidget(RoomSenseApp oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.session != oldWidget.session ||
+    if (widget.authentication != oldWidget.authentication ||
         widget.profileStore != oldWidget.profileStore) {
-      _profile.dispose();
-      _profile = _startProfile();
+      _clear();
+      _restoring = true;
+      _restore();
     }
   }
 
   @override
   void dispose() {
-    _profile.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _clear();
     _local.dispose();
     super.dispose();
   }
+
+  Section? _section(String? path) =>
+      Section.values.where((item) => '/${item.name}' == path).firstOrNull;
+
+  Route<void> _route(RouteSettings route) {
+    if (_grant == null) {
+      return MaterialPageRoute<void>(
+        settings: route,
+        builder: (context) => _page(context, route.name),
+      );
+    }
+    // A named destination is a section of the existing desktop, never
+    // a second workspace with its own menus and telemetry subscriptions.
+    final redirect = PageRouteBuilder<void>(
+      settings: route,
+      opaque: false,
+      transitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!redirect.isCurrent) return;
+      redirect.navigator!.removeRoute(redirect);
+      if (route.name == '/profile') {
+        _workspace.currentState?.showProfile();
+      } else {
+        _workspace.currentState?.selectSection(
+          _section(route.name) ?? Section.overview,
+        );
+      }
+    });
+    return redirect;
+  }
+
+  Widget _page(BuildContext context, String? destination) {
+    if (_grant == null) {
+      return AccessPage(
+        authentication: widget.authentication,
+        notice:
+            _notice ??
+            (destination == null ? null : 'Sign in to open this section.'),
+        onSignedIn: (grant) {
+          _destination = destination;
+          _enter(grant);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || _grant != grant) return;
+            final context = _messenger.currentContext!;
+            _messenger.currentState!.showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                width: (MediaQuery.sizeOf(context).width - 32).clamp(0, 320),
+                content: Text(context.tr('Signed in successfully.')),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+          });
+        },
+      );
+    }
+    final section = _section(destination);
+    return DesktopShell(
+      key: _workspace,
+      initialSection: section ?? Section.overview,
+      openProfile: destination == '/profile',
+      repository: widget.overviewRepository,
+      onToggleTheme: () => _settings.set(
+        Pref.theme,
+        Theme.of(context).brightness == Brightness.dark ? 'light' : 'dark',
+      ),
+    );
+  }
+
+  final _workspace = GlobalKey<DesktopShellState>();
+  GlobalKey<NavigatorState> _navigator = GlobalKey();
+  GlobalKey<ScaffoldMessengerState> _messenger = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +278,17 @@ class _RoomSenseAppState extends State<RoomSenseApp> {
             prefs.get(Pref.reduceMotion) ||
             MediaQuery.disableAnimationsOf(context);
         return MaterialApp(
+          // Recreate the entire navigator on a session change. No protected
+          // dialog, back entry, shortcut or snackbar survives sign-out.
+          navigatorKey: _navigator,
+          // The platform route was captured once at startup. Building Flutter's
+          // default route stack here would replay it on every account switch.
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/'),
+              builder: (context) => _page(context, _destination),
+            ),
+          ],
           title: 'RoomSense',
           debugShowCheckedModeBanner: false,
           theme: RoomSenseTheme.light,
@@ -123,26 +321,27 @@ class _RoomSenseAppState extends State<RoomSenseApp> {
               child: SettingsScope(
                 controller: controller,
                 display: display,
-                child: SessionScope(
-                  session: widget.session,
-                  child: ProfileScope(notifier: _profile, child: navigator!),
-                ),
+                child: _restoring
+                    ? AccessSkeleton(preferences: controller.initializing)
+                    : MacOSMenu(
+                        workspace: _session == null ? null : _workspace,
+                        child: ScaffoldMessenger(
+                          key: _messenger,
+                          child: _session == null
+                              ? navigator!
+                              : SessionScope(
+                                  session: _session!,
+                                  child: ProfileScope(
+                                    notifier: _profile,
+                                    child: navigator!,
+                                  ),
+                                ),
+                        ),
+                      ),
               ),
             );
           },
-          home: Builder(
-            builder: (context) => ProfileScope.of(context).signedOut
-                ? const SignedOutPage()
-                : DesktopShell(
-                    repository: widget.overviewRepository,
-                    onToggleTheme: () => controller.set(
-                      Pref.theme,
-                      Theme.of(context).brightness == Brightness.dark
-                          ? 'light'
-                          : 'dark',
-                    ),
-                  ),
-          ),
+          onGenerateRoute: _route,
         );
       },
     );

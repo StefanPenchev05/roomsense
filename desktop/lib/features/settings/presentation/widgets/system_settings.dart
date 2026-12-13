@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kReleaseMode, kProfileMode;
@@ -57,8 +59,6 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
   Widget build(BuildContext context) {
     final feed = SettingsServices.of(context).feed;
     final theme = Theme.of(context);
-    String last(DateTime? t) =>
-        t == null ? context.tr('Never') : context.display.timestamp(t);
     return Column(
       children: [
         GroupCard(
@@ -122,6 +122,15 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                 : !data.backendOnline
                 ? 'Backend disconnected'
                 : 'Connected';
+            Widget value(Widget child) => feed.initialLoading
+                ? const Skeleton(
+                    'Connecting…',
+                    child: SkeletonBar(width: 96, height: 14),
+                  )
+                : child;
+            Widget last(DateTime? time) => time == null
+                ? value(Text(context.tr('Never')))
+                : Text(context.display.timestamp(time));
             return GroupCard('Simulated infrastructure', [
               SettingRow(
                 'Connection status',
@@ -138,30 +147,34 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
               ),
               SettingRow(
                 'Last successful connection',
-                Text(last(feed.lastConnection)),
+                last(feed.lastConnection),
               ),
-              SettingRow('Last successful sync', Text(last(feed.lastSync))),
+              SettingRow('Last successful sync', last(feed.lastSync)),
               SettingRow(
                 'Raspberry Pi',
-                Text(
-                  context.tr(
-                    data == null || feed.failed
-                        ? 'Unknown'
-                        : data.piOnline
-                        ? 'Online'
-                        : 'Offline',
+                value(
+                  Text(
+                    context.tr(
+                      data == null || feed.failed
+                          ? 'Unknown'
+                          : data.piOnline
+                          ? 'Online'
+                          : 'Offline',
+                    ),
                   ),
                 ),
               ),
               SettingRow(
                 'Backend',
-                Text(
-                  context.tr(
-                    data == null || feed.failed
-                        ? 'Unknown'
-                        : data.backendOnline
-                        ? 'Connected'
-                        : 'Disconnected',
+                value(
+                  Text(
+                    context.tr(
+                      data == null || feed.failed
+                          ? 'Unknown'
+                          : data.backendOnline
+                          ? 'Connected'
+                          : 'Disconnected',
+                    ),
                   ),
                 ),
               ),
@@ -246,10 +259,14 @@ class _StorageSettingsState extends State<StorageSettings> {
                       : () => _clear(true),
                   child: Text(context.tr('Reset simulation')),
                 ),
-                note: context.tr('{n} rooms · {t} timestamps in memory', {
-                  'n': snapshot?.rooms.length ?? 0,
-                  't': snapshot?.timestamps.length ?? 0,
-                }),
+                note: snapshot == null
+                    ? context.tr(
+                        feed.failed ? 'Unavailable' : 'Loading measurements…',
+                      )
+                    : context.tr('{n} rooms · {t} timestamps in memory', {
+                        'n': snapshot.rooms.length,
+                        't': snapshot.timestamps.length,
+                      }),
               ),
             ]);
           },
@@ -298,18 +315,32 @@ class AccountSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = ProfileScope.of(context);
     final user = profile.data?.info;
+    Widget value(Widget child) => profile.initialLoading
+        ? const Skeleton(
+            'Loading profile…',
+            child: SkeletonBar(width: 120, height: 14),
+          )
+        : child;
     return GroupCard(
       'Account',
       [
         SettingRow(
           'Signed in as',
-          Text(user?.fullName ?? context.tr('Profile unavailable')),
+          value(Text(user?.fullName ?? context.tr('Profile unavailable'))),
         ),
         SettingRow(
           'Role',
-          Text(context.tr(profile.account?.owner.role ?? 'Unknown')),
+          value(Text(context.tr(profile.account?.owner.role ?? 'Unknown'))),
         ),
-        if (user != null)
+        if (profile.initialLoading)
+          const SettingRow(
+            'Display name',
+            Skeleton(
+              'Loading profile…',
+              child: SkeletonBar(width: 275, height: 42, radius: 10),
+            ),
+          )
+        else if (user != null)
           TextPreference(
             'Display name',
             Pref.name,
@@ -338,7 +369,10 @@ class AboutSettings extends StatefulWidget {
 
 class _AboutSettingsState extends State<AboutSettings> {
   static const repository = 'https://github.com/StefanPenchev05/roomsense';
-  late final package = PackageInfo.fromPlatform();
+  // A desktop platform channel may never answer when the plugin is missing.
+  late final package = PackageInfo.fromPlatform().timeout(
+    const Duration(seconds: 5),
+  );
   Future<void> open() async {
     try {
       if (await launchUrl(
@@ -386,11 +420,13 @@ class _AboutSettingsState extends State<AboutSettings> {
           final info = state.data;
           return SettingRow(
             'Version',
-            Text(
-              info == null
-                  ? context.tr(state.hasError ? 'Unavailable' : 'Loading…')
-                  : '${info.version} (${info.buildNumber})',
-            ),
+            state.connectionState != ConnectionState.done
+                ? const Skeleton('Loading…', child: SkeletonBar(width: 78))
+                : Text(
+                    info == null
+                        ? context.tr('Unavailable')
+                        : '${info.version} (${info.buildNumber})',
+                  ),
           );
         },
       ),

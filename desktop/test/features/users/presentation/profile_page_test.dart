@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_page.dart';
 import 'package:roomsense/features/users/domain/account.dart';
 import 'package:roomsense/features/users/presentation/profile_page.dart';
+
+import '../../../signed_in_app.dart';
 
 class _Store implements ProfileStore {
   ProfileRecord? saved;
@@ -50,7 +51,7 @@ Future<SettingsController> launch(
   final settings = SettingsController();
   addTearDown(settings.dispose);
   await tester.pumpWidget(
-    RoomSenseApp.simulated(settings: settings, profileStore: store),
+    await signedInApp(settings: settings, profileStore: store),
   );
   await tester.pumpAndSettle();
   await openProfile(tester);
@@ -159,7 +160,7 @@ void main() {
   );
 
   testWidgets(
-    'permissions are read only and security simulations never request credentials',
+    'permissions stay read only and password changes require credentials',
     (tester) async {
       final store = _Store();
       await launch(tester, store: store);
@@ -168,8 +169,19 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       await tap(tester, find.text('Close'));
       await tap(tester, find.text('Change password'));
-      expect(find.byType(TextField), findsNothing);
-      await tap(tester, find.text('Simulate change'));
+      await tester.enterText(
+        find.byKey(const ValueKey('current-password')),
+        'RoomSense42',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('new-password')),
+        'Prototype42',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('confirm-password')),
+        'Prototype42',
+      );
+      await tap(tester, find.text('Save password'));
       expect(store.saved!.activity.first.event, ProfileEvent.password);
       await tap(tester, find.text('Two-factor authentication'));
       await tap(tester, find.text('Simulate enabling'));
@@ -185,8 +197,24 @@ void main() {
       await tap(tester, find.text('Sign out').last);
       expect(find.byType(Sidebar), findsNothing);
       expect(store.saved!.activity.first.event, ProfileEvent.logout);
-      await tap(tester, find.text('Continue as Alex Morgan'));
-      expect(store.saved!.activity.first.event, ProfileEvent.login);
+      expect(find.text('Continue as Alex Morgan'), findsNothing);
+      expect(find.textContaining('sam.lee@roomsense.example'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email')),
+        'alex.morgan@roomsense.example',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        'RoomSense42',
+      );
+      await tap(tester, find.text('Sign in'));
+      expect(find.text('Incorrect email or password.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        'Prototype42',
+      );
+      await tap(tester, find.text('Sign in'));
+      expect(find.byType(Sidebar), findsOneWidget);
       await openProfile(tester);
       await tap(tester, find.text('Two-factor authentication'));
       await tap(tester, find.text('Simulate disabling'));

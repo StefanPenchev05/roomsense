@@ -31,34 +31,42 @@ typedef PersonalInfo = ({
 
 enum ProfileField { first, last, username, email, bio }
 
+bool validEmail(String email) =>
+    email.length <= 254 &&
+    !email.contains('..') &&
+    !email.contains('.@') &&
+    RegExp(
+      r'^[^\s@.<>][^\s@<>]{0,63}@'
+      r'(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$',
+    ).hasMatch(email);
+
+Map<ProfileField, String> identityErrors(
+  String first,
+  String last,
+  String email,
+) {
+  bool badName(String name) =>
+      name.trim().isEmpty ||
+      name.trim() != name ||
+      name.length > 48 ||
+      !RegExp(r'\p{L}', unicode: true).hasMatch(name) ||
+      RegExp(r'[\x00-\x1f]').hasMatch(name);
+  return {
+    if (badName(first))
+      ProfileField.first: 'Enter a first name of up to 48 characters.',
+    if (badName(last))
+      ProfileField.last: 'Enter a last name of up to 48 characters.',
+    if (!validEmail(email)) ProfileField.email: 'Enter a valid email address.',
+  };
+}
+
 extension PersonalInfoRules on PersonalInfo {
   String get fullName => '$first $last'.trim();
 
   Map<ProfileField, String> get errors {
-    final errors = <ProfileField, String>{};
-    bool badName(String name) =>
-        name.trim().isEmpty ||
-        name.trim() != name ||
-        name.length > 48 ||
-        !RegExp(r'\p{L}', unicode: true).hasMatch(name) ||
-        RegExp(r'[\x00-\x1f]').hasMatch(name);
-    if (badName(first)) {
-      errors[ProfileField.first] = 'Enter a first name of up to 48 characters.';
-    }
-    if (badName(last)) {
-      errors[ProfileField.last] = 'Enter a last name of up to 48 characters.';
-    }
+    final errors = identityErrors(first, last, email);
     if (!RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$').hasMatch(username)) {
       errors[ProfileField.username] = 'Use 3–32 letters, numbers, dots, underscores or hyphens. Start with a letter or number.';
-    }
-    if (email.length > 254 ||
-        email.contains('..') ||
-        email.contains('.@') ||
-        !RegExp(
-          r'^[^\s@.<>][^\s@<>]{0,63}@'
-          r'(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$',
-        ).hasMatch(email)) {
-      errors[ProfileField.email] = 'Enter a valid email address.';
     }
     if (bio.length > 280) {
       errors[ProfileField.bio] = 'Use up to 280 characters.';

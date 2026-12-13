@@ -250,6 +250,82 @@ const _fr = <String, String>{
   'Change password': 'Modifier le mot de passe',
   'Account security': 'Sécurité du compte',
   'Coming soon': 'Bientôt disponible',
+  'name@example.com': 'nom@example.com',
+  'Welcome back': 'Bon retour',
+  'Sign in to your RoomSense workspace.':
+      'Connectez-vous à votre espace RoomSense.',
+  'Sign in': 'Se connecter',
+  'Create account': 'Créer un compte',
+  'Use sample details for this local simulation.':
+      'Utilisez des données fictives pour cette simulation locale.',
+  'Forgot password?': 'Mot de passe oublié ?',
+  'Enter your email to request a password reset link.': 'Saisissez votre adresse e-mail pour demander un lien de réinitialisation.',
+  'Request reset link': 'Demander un lien',
+  'Check your email': 'Consultez vos e-mails',
+  'If an account exists for this address, we’ve requested a reset link.': 'Si un compte est associé à cette adresse, une demande de réinitialisation a été envoyée.',
+  'Open demo link': 'Ouvrir le lien de démonstration',
+  'Reset password': 'Réinitialiser le mot de passe',
+  'Choose a new password for your account.':
+      'Choisissez un nouveau mot de passe pour votre compte.',
+  'Incorrect email or password.': 'Adresse e-mail ou mot de passe incorrect.',
+  'This email address is already in use.':
+      'Cette adresse e-mail est déjà utilisée.',
+  'Use at least 8 characters, including a letter and a number.':
+      'Utilisez au moins 8 caractères, dont une lettre et un chiffre.',
+  'Choose a different password.': 'Choisissez un mot de passe différent.',
+  'Your current password is incorrect.':
+      'Votre mot de passe actuel est incorrect.',
+  'Authentication is unavailable. Try again.':
+      'Le service d’authentification est indisponible. Réessayez.',
+  'Your session expired. Sign in again.':
+      'Votre session a expiré. Reconnectez-vous.',
+  'This session is no longer valid. Sign in again.':
+      'Cette session n’est plus valide. Reconnectez-vous.',
+  'This recovery link is invalid. Request a new link.':
+      'Ce lien de récupération est invalide. Demandez un nouveau lien.',
+  'This recovery link expired. Request a new link.':
+      'Ce lien de récupération a expiré. Demandez un nouveau lien.',
+  'This recovery link has already been used. Request a new link.':
+      'Ce lien de récupération a déjà été utilisé. Demandez un nouveau lien.',
+  'Please wait 30 seconds between requests.':
+      'Patientez 30 secondes entre deux demandes.',
+  'You signed out.': 'Vous avez été déconnecté.',
+  'Sign in to open this section.':
+      'Connectez-vous pour accéder à cette section.',
+  'Signed in successfully.': 'Connexion réussie.',
+  'Another link was requested.': 'Un nouveau lien a été demandé.',
+  'Account created. Sign in to continue.':
+      'Compte créé. Connectez-vous pour continuer.',
+  'Password reset complete. Sign in with your new password.': 'Mot de passe réinitialisé. Connectez-vous avec votre nouveau mot de passe.',
+  'Restore authentication': 'Rétablir l’authentification',
+  'Simulate service outage': 'Simuler une panne du service',
+  'Reopen last demo link': 'Rouvrir le dernier lien de démonstration',
+  'Test invalid link': 'Tester un lien invalide',
+  'Password': 'Mot de passe',
+  'Enter your password.': 'Saisissez votre mot de passe.',
+  'Stay signed in for 30 days on this computer.':
+      'Rester connecté pendant 30 jours sur cet ordinateur.',
+  'Remember me': 'Se souvenir de moi',
+  'Demo email': 'E-mail de démonstration',
+  'No email was sent. This link works once for 15 minutes while RoomSense is open.': 'Aucun e-mail n’a été envoyé. Ce lien est valable une seule fois pendant 15 minutes, tant que RoomSense reste ouvert.',
+  'Resend in {seconds}s': 'Renvoyer dans {seconds} s',
+  'Resend link': 'Renvoyer le lien',
+  'New to RoomSense?': 'Vous débutez sur RoomSense ?',
+  'Back to sign in': 'Retour à la connexion',
+  'Demo account': 'Compte de démonstration',
+  'Fill in': 'Remplir',
+  'Hide password': 'Masquer le mot de passe',
+  'Show password': 'Afficher le mot de passe',
+  'Strength': 'Robustesse',
+  'Weak': 'Faible',
+  'Good': 'Bon',
+  'Strong': 'Fort',
+  'New password': 'Nouveau mot de passe',
+  'Confirm password': 'Confirmer le mot de passe',
+  'Passwords do not match.': 'Les mots de passe ne correspondent pas.',
+  'Use a sample password. Changing it turns off automatic sign-in on the next launch.': 'Utilisez un mot de passe fictif. Sa modification désactive la connexion automatique au prochain lancement.',
+  'Current password': 'Mot de passe actuel',
+  'Save password': 'Enregistrer le mot de passe',
   'My profile': 'Mon profil',
   'Personal information and security': 'Informations personnelles et sécurité',
   'This display name is shared with your profile. Leave it empty to use your full name.': 'Ce nom apparaît aussi sur votre profil. Laissez ce champ vide pour utiliser votre nom complet.',
@@ -308,8 +384,6 @@ const _fr = <String, String>{
       'Compte simulé. Ces actions n’ont aucun effet sur un compte réel.',
   'Simulation updated': 'Simulation mise à jour',
   'Changed {date}': 'Modifié le {date}',
-  'Simulate a password change for this account. No password is requested or stored.': 'Simulez un changement de mot de passe pour ce compte. Aucun mot de passe ne sera demandé ou enregistré.',
-  'Simulate change': 'Simuler la modification',
   'Two-factor authentication': 'Authentification à deux facteurs',
   'Enable two-factor authentication?':
       'Activer l’authentification à deux facteurs ?',
@@ -329,11 +403,6 @@ const _fr = <String, String>{
   'Sign out': 'Se déconnecter',
   'Sign out?': 'Se déconnecter ?',
   'End this simulated session on this computer. Your saved profile and preferences will remain available.': 'Terminez cette session simulée sur cet ordinateur. Votre profil et vos préférences resteront disponibles.',
-  'Continue as {name}': 'Continuer en tant que {name}',
-  'This is a simulated session. You can return without a password.':
-      'Cette session est simulée. Vous pouvez revenir sans mot de passe.',
-  'Couldn’t update the session. Try again.':
-      'Impossible de mettre à jour la session. Réessayez.',
   'Signed in': 'Connexion',
   'Signed out': 'Déconnexion',
   'Profile updated': 'Profil mis à jour',
@@ -437,6 +506,10 @@ const _fr = <String, String>{
   'Last measurement · {0}': 'Dernière mesure · {0}',
   'Latest reading': 'Dernière mesure',
   'Library': 'Bibliothèque',
+  'Loading devices…': 'Chargement des appareils…',
+  'Couldn’t load devices.': 'Impossible de charger les appareils.',
+  'Loading preferences…': 'Chargement des préférences…',
+  'Restoring session…': 'Restauration de la session…',
   'Loading rooms…': 'Chargement des salles…',
   'Location, floor or building': 'Emplacement, étage ou bâtiment',
   'Lounge': 'Salon',

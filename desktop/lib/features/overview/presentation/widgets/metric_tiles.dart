@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,6 +13,25 @@ import 'chart.dart';
 class MetricTiles extends StatelessWidget {
   const MetricTiles({super.key, required this.controller});
   final OverviewController controller;
+
+  @override
+  Widget build(BuildContext context) => MetricGrid(
+    tile: (metric) => _MetricTile(
+      trend: controller.report!.trend(
+        metric,
+        Period.sixHours,
+        room: controller.room,
+      ),
+      selected: metric == controller.metric,
+      room: controller.room,
+      onSelect: () => controller.selectMetric(metric),
+    ),
+  );
+}
+
+class MetricGrid extends StatelessWidget {
+  const MetricGrid({super.key, required this.tile});
+  final Widget Function(Metric metric) tile;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -30,22 +50,37 @@ class MetricTiles extends StatelessWidget {
         runSpacing: gap,
         children: [
           for (final metric in Metric.values)
-            SizedBox(
-              width: tileWidth,
-              child: _MetricTile(
-                trend: controller.report!.trend(
-                  metric,
-                  Period.sixHours,
-                  room: controller.room,
-                ),
-                selected: metric == controller.metric,
-                room: controller.room,
-                onSelect: () => controller.selectMetric(metric),
-              ),
-            ),
+            SizedBox(width: tileWidth, child: tile(metric)),
         ],
       );
     },
+  );
+}
+
+class MetricSkeleton extends StatelessWidget {
+  const MetricSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => MetricGrid(
+    tile: (_) => const Panel(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SkeletonBar(width: 29, height: 29, radius: 9),
+              SizedBox(width: 9),
+              Flexible(child: SkeletonBar(width: 90)),
+            ],
+          ),
+          SizedBox(height: 14),
+          SkeletonBar(width: 88, height: 29),
+          SizedBox(height: 14),
+          SkeletonBar(width: 106, height: 10),
+        ],
+      ),
+    ),
   );
 }
 

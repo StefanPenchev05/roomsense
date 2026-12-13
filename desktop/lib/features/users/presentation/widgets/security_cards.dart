@@ -8,6 +8,7 @@ import 'package:roomsense/features/settings/presentation/widgets/setting_control
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 
+import '../auth/change_password.dart';
 import '../profile_controller.dart';
 import 'account_cards.dart';
 
@@ -17,11 +18,6 @@ Future<void> confirmSecurityChange(
 ) async {
   final model = ProfileScope.of(context);
   final (title, details, action) = switch (event) {
-    ProfileEvent.password => (
-      'Change password',
-      'Simulate a password change for this account. No password is requested or stored.',
-      'Simulate change',
-    ),
     ProfileEvent.enabled => (
       'Enable two-factor authentication?',
       'This only updates the simulated status. No verification code will be requested.',
@@ -71,6 +67,35 @@ Future<void> confirmSecurityChange(
   }
 }
 
+class SignOutButton extends StatelessWidget {
+  const SignOutButton({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.tr('Sign out');
+    final onPressed = ProfileScope.of(context).busy
+        ? null
+        : () => confirmSecurityChange(context, ProfileEvent.logout);
+    if (compact) {
+      return IconButton(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: const Icon(LucideIcons.logOut),
+      );
+    }
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      icon: const Icon(LucideIcons.logOut, size: 16),
+      label: Text(label),
+    );
+  }
+}
+
 class SecurityCard extends StatelessWidget {
   const SecurityCard(this.data, {super.key});
   final ProfileRecord data;
@@ -90,9 +115,7 @@ class SecurityCard extends StatelessWidget {
               : context.tr('Changed {date}', {
                   'date': context.display.date(changed),
                 }),
-          action: busy
-              ? null
-              : () => confirmSecurityChange(context, ProfileEvent.password),
+          action: busy ? null : () => changePassword(context),
         ),
         ProfileRow(
           LucideIcons.shieldCheck,

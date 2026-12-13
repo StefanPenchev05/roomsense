@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -5,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
-import '../application/monitoring_report.dart';
 import 'monitoring_controller.dart';
 import 'monitoring_scope.dart';
 import 'widgets/comparison_card.dart';
@@ -47,54 +48,102 @@ class MonitoringPage extends StatelessWidget {
                     children: [
                       LiveHeader(model),
                       gap,
-                      if (data == null)
-                        _Message(
-                          icon: feed.failed
-                              ? LucideIcons.cloudOff
-                              : LucideIcons.refreshCw,
-                          title: feed.failed
-                              ? context.tr('Couldn’t load readings')
-                              : context.tr('Connecting to sensors…'),
-                          onRetry: feed.failed ? model.refresh : null,
-                        )
-                      else ...[
-                        if (data.cached || feed.failed || model.paused) ...[
-                          _Notice(model),
-                          gap,
-                        ],
-                        if ((data.cached || feed.failed) &&
-                            !context.prefs.get(Pref.showCached))
-                          const SizedBox.shrink()
-                        else if (!hasDevices)
-                          _Message(
-                            icon: LucideIcons.radio,
-                            title: snapshot!.rooms.isEmpty
-                                ? context.tr('No rooms registered')
-                                : context.tr('No registered devices'),
-                            description: context.tr(
-                              'Monitoring starts when a room has a device with a supported sensor.',
+                      LoadingRegion(
+                        loading: feed.initialLoading,
+                        label: 'Connecting to sensors…',
+                        placeholder: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 10,
+                              children: [
+                                FilterSkeleton(widths: [128, 138, 130, 165]),
+                                SkeletonBar(width: 190, height: 36, radius: 9),
+                              ],
                             ),
-                          )
-                        else ...[
-                          MonitoringFilters(model),
-                          gap,
-                          if (data.groups.isEmpty)
-                            _Message(
-                              icon: LucideIcons.unplug,
-                              title: context.tr('No supported measurements'),
-                              description: context.tr(
-                                'No sensor on this device matches your selection.',
-                              ),
-                              onRetry: model.resetFilters,
-                              action: context.tr('Reset filters'),
-                            )
-                          else ...[
-                            _Charts(data),
                             gap,
-                            RecentReadings(data),
+                            _Charts([
+                              for (final _
+                                  in model.metrics.isEmpty
+                                      ? Metric.values
+                                      : model.metrics)
+                                const ChartSkeleton(
+                                  height: 142,
+                                  footer: TableSkeleton(compact: true),
+                                ),
+                            ]),
+                            gap,
+                            const TableSkeleton(),
                           ],
-                        ],
-                      ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (data == null)
+                              _Message(
+                                icon: LucideIcons.cloudOff,
+                                title: context.tr('Couldn’t load readings'),
+                                onRetry: model.refresh,
+                              )
+                            else ...[
+                              if (data.cached ||
+                                  feed.failed ||
+                                  model.paused) ...[
+                                _Notice(model),
+                                gap,
+                              ],
+                              if ((data.cached || feed.failed) &&
+                                  !context.prefs.get(Pref.showCached))
+                                const SizedBox.shrink()
+                              else if (!hasDevices)
+                                _Message(
+                                  icon: LucideIcons.radio,
+                                  title: snapshot!.rooms.isEmpty
+                                      ? context.tr('No rooms registered')
+                                      : context.tr('No registered devices'),
+                                  description: context.tr(
+                                    'Monitoring starts when a room has a device with a supported sensor.',
+                                  ),
+                                )
+                              else if (data.times.isEmpty)
+                                _Message(
+                                  icon: LucideIcons.radio,
+                                  title: context.tr('No recorded measurements'),
+                                )
+                              else ...[
+                                MonitoringFilters(model),
+                                gap,
+                                if (data.groups.isEmpty)
+                                  _Message(
+                                    icon: LucideIcons.unplug,
+                                    title: context.tr(
+                                      'No supported measurements',
+                                    ),
+                                    description: context.tr(
+                                      'No sensor on this device matches your selection.',
+                                    ),
+                                    onRetry: model.resetFilters,
+                                    action: context.tr('Reset filters'),
+                                  )
+                                else ...[
+                                  _Charts([
+                                    for (final entry in data.groups.entries)
+                                      ComparisonCard(
+                                        entry.value,
+                                        key: ValueKey(entry.key),
+                                      ),
+                                  ]),
+                                  gap,
+                                  RecentReadings(data),
+                                ],
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -108,25 +157,20 @@ class MonitoringPage extends StatelessWidget {
 }
 
 class _Charts extends StatelessWidget {
-  const _Charts(this.report);
-  final MonitoringReport report;
+  const _Charts(this.cards);
+  final List<Widget> cards;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final doubleColumn =
-          bounds.maxWidth >= 790 * scale && report.groups.length > 1;
+      final doubleColumn = bounds.maxWidth >= 790 * scale && cards.length > 1;
       final width = doubleColumn ? (bounds.maxWidth - 16) / 2 : bounds.maxWidth;
       return Wrap(
         spacing: 16,
         runSpacing: 16,
         children: [
-          for (final entry in report.groups.entries)
-            SizedBox(
-              key: ValueKey(entry.key),
-              width: width,
-              child: ComparisonCard(entry.value),
-            ),
+          for (final card in cards)
+            SizedBox(key: card.key, width: width, child: card),
         ],
       );
     },
@@ -167,6 +211,8 @@ class _Notice extends StatelessWidget {
                     ? context.tr(
                         'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.',
                       )
+                    : snapshot.timestamps.isEmpty
+                    ? reason
                     : !context.prefs.get(Pref.showCached)
                     ? context.tr('{0}. Outdated readings hidden.', {
                         '0': reason,

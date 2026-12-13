@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/section.dart';
 import 'package:roomsense/app/navigation/section_search.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
-import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
 import 'package:roomsense/shared/presentation/section_placeholder.dart';
+
+import '../../signed_in_app.dart';
 
 Future<void> launch(
   WidgetTester tester, {
@@ -17,7 +17,7 @@ Future<void> launch(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(RoomSenseApp.simulated());
+  await tester.pumpWidget(await signedInApp());
   await tester.pumpAndSettle();
 }
 
@@ -89,15 +89,7 @@ void main() {
     tester,
   ) async {
     await launch(tester);
-    await tester.pumpWidget(
-      RoomSenseApp(
-        session: UserSession(
-          const SimulatedSessionRepository(
-            profile: (name: 'Sam Lee', role: 'Viewer'),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(await signedInApp(viewer: true));
     await tester.pumpAndSettle();
     expect(find.text('Sam Lee'), findsOneWidget);
     expect(find.text('SL'), findsOneWidget);

@@ -29,7 +29,12 @@ class MonitoringReport {
   }) : cached =
            !snapshot.online ||
            failed ||
-           now.difference(snapshot.syncedAt) >= staleAfter {
+           snapshot.timestamps.isNotEmpty &&
+               now.difference(snapshot.syncedAt) >= staleAfter {
+    if (snapshot.timestamps.isEmpty) {
+      times = const [];
+      return;
+    }
     final live = snapshot.liveTimestamps.isNotEmpty;
     final timeline = live ? snapshot.liveTimestamps : snapshot.timestamps;
     final start = snapshot.syncedAt.subtract(Duration(minutes: window.minutes));

@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -58,10 +59,21 @@ class MonitoringSettings extends StatelessWidget {
           [
             ListenableBuilder(
               listenable: feed,
-              builder: (context, _) => Pick('Default room', Pref.room, {
-                '': 'All rooms',
-                for (final r in feed.snapshot?.rooms ?? <Room>[]) r.id: r.name,
-              }, icon: LucideIcons.doorOpen),
+              builder: (context, _) => feed.initialLoading
+                  ? const SettingRow(
+                      'Default room',
+                      Skeleton(
+                        'Loading rooms…',
+                        child: SkeletonBar(width: 145, height: 36, radius: 9),
+                      ),
+                    )
+                  : feed.failed && feed.snapshot == null
+                  ? SettingRow('Default room', Text(context.tr('Unavailable')))
+                  : Pick('Default room', Pref.room, {
+                      '': 'All rooms',
+                      for (final r in feed.snapshot?.rooms ?? <Room>[])
+                        r.id: r.name,
+                    }, icon: LucideIcons.doorOpen),
             ),
             Pick('Overview and Analytics measurement', Pref.metric, metrics),
             Pick('Live measurement', Pref.liveMetric, {

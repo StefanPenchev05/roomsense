@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../application/profile_service.dart';
 import '../domain/account.dart';
+import '../domain/authentication.dart';
 
 export '../domain/account.dart';
 
@@ -10,10 +11,12 @@ class ProfileController extends ChangeNotifier {
   final ProfileService _service;
   Account? account;
   ProfileRecord? data;
-  bool signedOut = false;
+  AuthFailure? failure;
+  VoidCallback? onSignedOut;
   bool recovered = false;
   bool unavailable = false;
   bool busy = false;
+  bool get initialLoading => busy && data == null && !unavailable;
   bool _disposed = false;
 
   Future<void> load() async {
@@ -34,16 +37,36 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
-  Future<bool> change(ProfileEvent event, {PersonalInfo? info}) async {
-    if (busy || data == null || account == null) return false;
+  Future<bool> change(
+    ProfileEvent event, {
+    PersonalInfo? info,
+    String? current,
+    String? password,
+  }) async {
+    if (busy) return false;
+    if (event != ProfileEvent.logout && (data == null || account == null)) {
+      return false;
+    }
     busy = true;
+    failure = null;
     notifyListeners();
     try {
-      data = await _service.change(account!, data!, event, info: info);
+      final auth = _service.authentication;
+      if (event == ProfileEvent.logout) {
+        await auth?.signOut();
+      } else if (event == ProfileEvent.password) {
+        if (auth == null || current == null || password == null) return false;
+        await auth.changePassword(current, password);
+      }
+      if (account != null && data != null) {
+        data = await _service.change(account!, data!, event, info: info);
+      }
       recovered = false;
-      if (event == ProfileEvent.logout) signedOut = true;
-      if (event == ProfileEvent.login) signedOut = false;
+      if (!_disposed && event == ProfileEvent.logout) onSignedOut?.call();
       return true;
+    } on AuthFailure catch (error) {
+      failure = error;
+      return false;
     } catch (_) {
       return false;
     } finally {

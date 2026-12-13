@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
 import 'package:roomsense/app/navigation/toolbar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/analytics/presentation/analytics_controller.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_scope.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
@@ -15,6 +14,8 @@ import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/settings/presentation/settings_services.dart';
 import 'package:roomsense/features/settings/presentation/widgets/setting_controls.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+
+import '../../signed_in_app.dart';
 
 Future<void> tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
@@ -39,7 +40,7 @@ Future<SettingsController> launch(
   addTearDown(tester.view.reset);
   final settings = initial ?? SettingsController();
   addTearDown(settings.dispose);
-  await tester.pumpWidget(RoomSenseApp.simulated(settings: settings));
+  await tester.pumpWidget(await signedInApp(settings: settings));
   await tester.pumpAndSettle();
   await navigate(tester, 'Settings');
   return settings;
@@ -72,7 +73,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       final restored = (await tester.runAsync(restore))!;
       addTearDown(restored.dispose);
-      await tester.pumpWidget(RoomSenseApp.simulated(settings: restored));
+      await tester.pumpWidget(await signedInApp(settings: restored));
       await tester.pumpAndSettle();
       expect(find.text('État des salles'), findsOneWidget);
       expect(find.textContaining('°F', findRichText: true), findsWidgets);

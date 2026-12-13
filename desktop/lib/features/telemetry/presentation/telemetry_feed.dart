@@ -47,7 +47,14 @@ class TelemetryFeed extends ChangeNotifier {
   void _scheduleExpiry() {
     _expiry?.cancel();
     final data = snapshot;
-    if (automatic || loading || failed || data == null || !data.online) return;
+    if (automatic ||
+        loading ||
+        failed ||
+        data == null ||
+        !data.online ||
+        data.timestamps.isEmpty) {
+      return;
+    }
     if (observedAt.difference(data.syncedAt) >= staleAfter) return;
     _expiry = Timer(data.syncedAt.add(staleAfter).difference(_clock()), () {
       observedAt = _clock();
@@ -57,6 +64,9 @@ class TelemetryFeed extends ChangeNotifier {
 
   int _generation = 0;
   bool loading = false;
+  // An empty snapshot is still a completed read. Polling and retries with
+  // cached data must leave the current workspace intact.
+  bool get initialLoading => loading && snapshot == null;
   bool failed = false;
   Snapshot? snapshot;
   late DateTime observedAt = _clock();

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/section.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/overview/domain/environment.dart';
 import 'package:roomsense/features/overview/presentation/overview_page.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
@@ -12,11 +11,13 @@ import 'package:roomsense/features/overview/presentation/widgets/common.dart';
 import 'package:roomsense/features/overview/presentation/widgets/metric_tiles.dart';
 import 'package:roomsense/features/overview/presentation/widgets/room_list.dart';
 
+import '../../../signed_in_app.dart';
+
 Future<void> launch(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(1360, 980);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(RoomSenseApp.simulated());
+  await tester.pumpWidget(await signedInApp());
   await tester.pumpAndSettle();
 }
 
