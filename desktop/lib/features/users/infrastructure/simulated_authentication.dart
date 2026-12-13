@@ -115,7 +115,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
     await store?.write({
       'version': 1,
       'accounts': accounts.map((id, entry) => MapEntry(id, entry.toJson())),
-      if (session != null) 'session': session,
+      'session': ?session,
     });
     _credentials = accounts;
     _remembered = session;

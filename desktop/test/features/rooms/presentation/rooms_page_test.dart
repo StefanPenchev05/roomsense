@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
 import 'package:roomsense/features/analytics/presentation/analytics_controller.dart';
 import 'package:roomsense/features/analytics/presentation/analytics_page.dart';
@@ -13,6 +12,8 @@ import 'package:roomsense/features/rooms/presentation/room_scope.dart';
 import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+
+import '../../../signed_in_app.dart';
 
 Future<void> tap(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
@@ -32,7 +33,7 @@ Future<SettingsController> launch(WidgetTester t) async {
   addTearDown(t.view.reset);
   final settings = SettingsController();
   addTearDown(settings.dispose);
-  await t.pumpWidget(RoomSenseApp.simulated(settings: settings));
+  await t.pumpWidget(await signedInApp(settings: settings));
   await t.pumpAndSettle();
   await section(t, 'Rooms');
   return settings;

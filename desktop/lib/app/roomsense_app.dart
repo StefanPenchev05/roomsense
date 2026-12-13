@@ -116,7 +116,7 @@ class _RoomSenseAppState extends State<RoomSenseApp> with WidgetsBindingObserver
         session, const SimulatedAccountSource(), widget.profileStore,
         authentication: widget.authentication, grant: grant, clock: widget.clock,
       ))
-        ..onSignedOut = () => _leave('You signed out.')
+        ..onSignedOut = () { _leave('You signed out.'); }
         ..load();
       _timer = Timer(remaining, () => _leave(AuthFailure.expired.message));
     });

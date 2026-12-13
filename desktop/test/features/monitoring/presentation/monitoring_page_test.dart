@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
-import 'package:roomsense/app/roomsense_app.dart';
 import 'package:roomsense/features/monitoring/application/monitoring_report.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_controller.dart';
 import 'package:roomsense/features/monitoring/presentation/monitoring_page.dart';
@@ -13,6 +12,8 @@ import 'package:roomsense/features/overview/presentation/overview_page.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_plot.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+
+import '../../../signed_in_app.dart';
 
 Finder within(Type type, String label) =>
     find.descendant(of: find.byType(type), matching: find.text(label));
@@ -27,7 +28,7 @@ Future<MonitoringController> launch(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(1360, 960);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(RoomSenseApp.simulated());
+  await tester.pumpWidget(await signedInApp());
   await tester.pumpAndSettle();
   await tap(tester, within(Sidebar, 'Live monitoring'));
   return MonitoringScope.of(tester.element(find.byType(MonitoringPage)));

@@ -38,7 +38,7 @@ class AccessLayout extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text('RoomSense', style: theme.textTheme.titleLarge),
                 ))),
-                if (simulation != null) simulation!,
+                ?simulation,
                 const SizedBox(width: 6),
                 const _Preferences(),
               ]),
