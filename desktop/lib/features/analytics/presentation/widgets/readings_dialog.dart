@@ -12,31 +12,42 @@ Future<void> showReadings(
   HistoryReport report, {
   Room? room,
   DateTime? time,
+  Reading? bucket,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _ReadingsDialog(report: report, room: room, time: time),
+  builder: (_) =>
+      _ReadingsDialog(report: report, room: room, time: time, bucket: bucket),
 );
 
 class _ReadingsDialog extends StatefulWidget {
-  const _ReadingsDialog({required this.report, this.room, this.time});
+  const _ReadingsDialog({
+    required this.report,
+    this.room,
+    this.time,
+    this.bucket,
+  });
   final HistoryReport report;
   final Room? room;
   final DateTime? time;
+  final Reading? bucket;
   @override
   State<_ReadingsDialog> createState() => _ReadingsDialogState();
 }
 
 class _ReadingsDialogState extends State<_ReadingsDialog> {
   Condition? filter;
-  static const pageSize = 10;
-  late final all = widget.report.readings
-      .where(
-        (reading) =>
-            widget.room == null || reading.trace.room.id == widget.room!.id,
-      )
-      .toList()
-      .reversed
-      .toList();
+  static const pageSize = 9;
+  late final all =
+      (widget.bucket == null
+              ? widget.report.readings
+              : widget.report.bucketReadings(widget.bucket!))
+          .where(
+            (reading) =>
+                widget.room == null || reading.trace.room.id == widget.room!.id,
+          )
+          .toList()
+          .reversed
+          .toList();
   late List<Reading> rows = all;
   late int page = widget.time == null
       ? 0
@@ -83,7 +94,9 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    widget.room?.name ?? 'Selected rooms',
+                    widget.bucket == null
+                        ? widget.room?.name ?? 'Selected rooms'
+                        : '${widget.room!.name} · Interval ending ${timestamp(widget.bucket!.time)}',
                     style: theme.textTheme.titleSmall,
                   ),
                   ChoiceButton<Condition>(
@@ -176,7 +189,8 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
                                   ),
                                 ),
                                 SizedBox(
-                                  width: 106,
+                                  width: MediaQuery.textScalerOf(context)
+                                      .scale(126),
                                   child: Align(
                                     alignment: Alignment.centerRight,
                                     child: StatusBadge(reading.condition),
@@ -192,43 +206,49 @@ class _ReadingsDialogState extends State<_ReadingsDialog> {
               ),
               const Divider(),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      rows.isEmpty
-                          ? '0 readings'
-                          : '${number(start + 1)}–${number(end)} of ${number(rows.length)}',
-                      style: theme.textTheme.bodySmall,
-                    ),
+                  Text(
+                    rows.isEmpty
+                        ? '0 readings'
+                        : '${number(start + 1)}–${number(end)} of ${number(rows.length)}',
+                    style: theme.textTheme.bodySmall,
                   ),
-                  IconButton(
-                    tooltip: 'Newest readings',
-                    onPressed: page == 0
-                        ? null
-                        : () => setState(() => page = 0),
-                    icon: const Icon(LucideIcons.chevronsLeft),
-                  ),
-                  IconButton(
-                    tooltip: 'Newer readings',
-                    onPressed: page == 0 ? null : () => setState(() => page--),
-                    icon: const Icon(LucideIcons.chevronLeft),
-                  ),
-                  IconButton(
-                    tooltip: 'Older readings',
-                    onPressed: end == rows.length
-                        ? null
-                        : () => setState(() => page++),
-                    icon: const Icon(LucideIcons.chevronRight),
-                  ),
-                  IconButton(
-                    tooltip: 'Oldest readings',
-                    onPressed: end == rows.length
-                        ? null
-                        : () => setState(
-                            () => page = (rows.length - 1) ~/ pageSize,
-                          ),
-                    icon: const Icon(LucideIcons.chevronsRight),
+                  Wrap(
+                    children: [
+                      IconButton(
+                        tooltip: 'Newest readings',
+                        onPressed: page == 0
+                            ? null
+                            : () => setState(() => page = 0),
+                        icon: const Icon(LucideIcons.chevronsLeft),
+                      ),
+                      IconButton(
+                        tooltip: 'Newer readings',
+                        onPressed: page == 0
+                            ? null
+                            : () => setState(() => page--),
+                        icon: const Icon(LucideIcons.chevronLeft),
+                      ),
+                      IconButton(
+                        tooltip: 'Older readings',
+                        onPressed: end == rows.length
+                            ? null
+                            : () => setState(() => page++),
+                        icon: const Icon(LucideIcons.chevronRight),
+                      ),
+                      IconButton(
+                        tooltip: 'Oldest readings',
+                        onPressed: end == rows.length
+                            ? null
+                            : () => setState(
+                                () => page = (rows.length - 1) ~/ pageSize,
+                              ),
+                        icon: const Icon(LucideIcons.chevronsRight),
+                      ),
+                    ],
                   ),
                 ],
               ),

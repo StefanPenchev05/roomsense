@@ -118,7 +118,7 @@ class ComparisonTable extends StatelessWidget {
                         if (!compact) cell('Max', formatted(stats?.max)),
                         if (hasPrevious && width > 450)
                           cell(
-                            'vs. prior',
+                            'Change',
                             diff == null
                                 ? null
                                 : '${diff >= .05 ? "+" : ""}${diff.abs() < .05 ? "0.0" : diff.toStringAsFixed(1)} ${metric.unit}',
@@ -192,7 +192,7 @@ class ComparisonTable extends StatelessWidget {
                         ),
                       if (hasPrevious && width > 450)
                         Text(
-                          'vs. prior compares averages with the preceding period.',
+                          'Change from the preceding period’s average.',
                           style: theme.textTheme.bodySmall,
                         ),
                     ],

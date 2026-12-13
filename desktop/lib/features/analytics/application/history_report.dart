@@ -78,23 +78,37 @@ class HistoryReport {
     }
   }
 
-  /// Each mean is anchored to the last observed timestamp in its interval.
+  /// Use the same boundaries as the chart when inspecting an average.
+  Iterable<Reading> bucketReadings(Reading point) sync* {
+    final trace = traces.firstWhere((t) => t.room.id == point.trace.room.id);
+    final after = point.index == 0 ? null : point.trace.times[point.index - 1];
+    for (var i = 0; i < times.length && !times[i].isAfter(point.time); i++) {
+      if (after == null || times[i].isAfter(after)) yield Reading(trace, i);
+    }
+  }
+
+  final _plots = <Resolution, List<Trace>>{};
+  List<Trace> plot(Resolution resolution) =>
+      _plots.putIfAbsent(resolution, () => _buildPlot(resolution));
+
+  /// Each mean is labelled with the end of its interval.
   /// A bucket with no valid observations stays empty.
-  List<Trace> plot(Resolution resolution) {
+  List<Trace> _buildPlot(Resolution resolution) {
     final step = resolution.interval.inMicroseconds;
     if (step == 0 || times.length < 2) return traces;
     final span = times.last.difference(times.first).inMicroseconds;
-    final count = (span / step).ceil().clamp(1, times.length);
+    final count = (span / step).ceil();
     final ends = <int>[];
+    final labels = <DateTime>[];
     var i = 0;
     for (var bucket = 1; bucket <= count; bucket++) {
       final until = times.first.add(Duration(microseconds: step * bucket));
       while (i < times.length && !times[i].isAfter(until)) {
         i++;
       }
+      labels.add(until.isAfter(times.last) ? times.last : until);
       ends.add(i);
     }
-    final labels = [for (final end in ends) times[end - 1]];
     return [for (final trace in traces) _average(trace, labels, ends)];
   }
 

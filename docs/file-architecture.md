@@ -83,6 +83,10 @@ roomsense/
 │   │   │   │   ├── infrastructure/
 │   │   │   │   └── presentation/
 │   │   │   ├── analytics/
+│   │   │   │   ├── domain/
+│   │   │   │   ├── application/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   └── presentation/
 │   │   │   ├── rooms/
 │   │   │   ├── devices/
 │   │   │   ├── alerts/
@@ -152,7 +156,7 @@ flowchart LR
 | firmware/src and lib | Acquisition loop, sensor drivers and communication adapters |
 | desktop/lib/app | Flutter application, dependency wiring, theme and navigation shell |
 | desktop/lib/features | [Feature modules](../desktop/README.md#feature-first-architecture) with internal layers as needed |
-| desktop/lib/shared/presentation | Reusable placeholder and illustration widgets |
+| desktop/lib/shared/presentation | Reusable filter, placeholder and illustration widgets |
 | desktop/linux, macos and windows | Native desktop runners |
 | shared/schemas | Telemetry JSON schemas |
 | shared/contracts | Versioned API contracts |

@@ -304,11 +304,11 @@ class _Lines extends CustomPainter {
       );
     }
     final multiDay =
-        scale.times.last.difference(scale.times.first).inHours >= 24;
+        scale.times.last.difference(scale.times.first).inHours >= 18;
     final ticks = end == 0
         ? 1
         : multiDay
-        ? (rect.width / 115).floor().clamp(1, 7)
+        ? (rect.width / 135).floor().clamp(1, 6)
         : rect.width < 260
         ? 2
         : rect.width < 540
@@ -326,7 +326,9 @@ class _Lines extends CustomPainter {
         ),
       );
       label(
-        multiDay ? '${time.day}/${time.month} · ${clock(time)}' : clock(time),
+        multiDay && rect.width >= 200
+            ? '${time.day}/${time.month} · ${clock(time)}'
+            : clock(time),
         rect.left + rect.width * i / ticks,
         rect.bottom + 16,
         i == 0
