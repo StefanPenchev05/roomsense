@@ -59,8 +59,6 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
   Widget build(BuildContext context) {
     final feed = SettingsServices.of(context).feed;
     final theme = Theme.of(context);
-    String last(DateTime? t) =>
-        t == null ? context.tr('Never') : context.display.timestamp(t);
     return Column(
       children: [
         GroupCard(
@@ -130,6 +128,9 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                     child: SkeletonBar(width: 96, height: 14),
                   )
                 : child;
+            Widget last(DateTime? time) => time == null
+                ? value(Text(context.tr('Never')))
+                : Text(context.display.timestamp(time));
             return GroupCard('Simulated infrastructure', [
               SettingRow(
                 'Connection status',
@@ -146,16 +147,9 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
               ),
               SettingRow(
                 'Last successful connection',
-                feed.lastConnection == null
-                    ? value(Text(last(null)))
-                    : Text(last(feed.lastConnection)),
+                last(feed.lastConnection),
               ),
-              SettingRow(
-                'Last successful sync',
-                feed.lastSync == null
-                    ? value(Text(last(null)))
-                    : Text(last(feed.lastSync)),
-              ),
+              SettingRow('Last successful sync', last(feed.lastSync)),
               SettingRow(
                 'Raspberry Pi',
                 value(

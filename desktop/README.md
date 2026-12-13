@@ -81,6 +81,18 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 
 **Reset category** and **Reset all settings** ask for confirmation. They preserve measurements and exported files.
 
+## Preview loading states
+
+Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms and Devices while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
+
+To preview session restoration and profile loading too, start a separate run from the `desktop` directory. Replace `macos` with `windows` or `linux` on those platforms.
+
+```sh
+flutter run -d macos --dart-define=ROOMSENSE_SLOW_START=true
+```
+
+This opt-in run delays the session check and editable profile read by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
+
 ## Explore the dashboard
 
 - Select a measurement or use the trend menu. Choose **1h**, **6h**, **24h** or **7d**. Hover or drag across the plot, or focus it and use the arrow keys to inspect readings. Escape hides the cursor. The hollow marker identifies the largest significant 30-minute change in a continuous series.

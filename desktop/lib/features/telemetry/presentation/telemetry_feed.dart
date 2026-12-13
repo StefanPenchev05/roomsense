@@ -52,8 +52,9 @@ class TelemetryFeed extends ChangeNotifier {
         failed ||
         data == null ||
         !data.online ||
-        data.timestamps.isEmpty)
+        data.timestamps.isEmpty) {
       return;
+    }
     if (observedAt.difference(data.syncedAt) >= staleAfter) return;
     _expiry = Timer(data.syncedAt.add(staleAfter).difference(_clock()), () {
       observedAt = _clock();

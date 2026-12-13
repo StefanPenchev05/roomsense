@@ -65,7 +65,7 @@ Future<void> frame(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<_Telemetry> launch(
+Future<_Telemetry> _launch(
   WidgetTester tester, {
   SettingsController? settings,
 }) async {
@@ -167,7 +167,7 @@ void main() {
   testWidgets(
     'one pending snapshot follows navigation and resolves in analytics',
     (tester) async {
-      final repo = await launch(tester);
+      final repo = await _launch(tester);
       expect(find.byType(MetricSkeleton), findsOneWidget);
       expect(find.byType(ChartSkeleton), findsOneWidget);
       expect(find.bySemanticsLabel('Syncing measurements…'), findsOneWidget);
@@ -206,7 +206,7 @@ void main() {
     (tester) async {
       final settings = SettingsController()..set(Pref.timeout, 1);
       addTearDown(settings.dispose);
-      final repo = await launch(tester, settings: settings);
+      final repo = await _launch(tester, settings: settings);
       await open(tester, Section.analytics);
       await tester.pump(const Duration(seconds: 1));
       await frame(tester);
@@ -231,7 +231,7 @@ void main() {
   testWidgets(
     'live polls and failed refreshes keep the displayed chart mounted',
     (tester) async {
-      final repo = await launch(tester);
+      final repo = await _launch(tester);
       await repo.resolve();
       await tester.pumpAndSettle();
       await open(tester, Section.monitoring);
@@ -301,7 +301,7 @@ void main() {
       platform.platformBrightnessTestValue = Brightness.dark;
       final settings = SettingsController();
       addTearDown(settings.dispose);
-      final repo = await launch(tester, settings: settings);
+      final repo = await _launch(tester, settings: settings);
       final shape = find.byType(SkeletonBar).first;
       Brightness appearance() => Theme.of(tester.element(shape)).brightness;
       final fade = find.descendant(
@@ -355,7 +355,7 @@ void main() {
         ..set(Pref.timeout, 60)
         ..set(Pref.size, 130);
       addTearDown(settings.dispose);
-      final repo = await launch(tester, settings: settings);
+      final repo = await _launch(tester, settings: settings);
       final shell = tester.state<DesktopShellState>(find.byType(DesktopShell));
       for (final section in [
         Section.overview,
@@ -398,7 +398,7 @@ void main() {
   testWidgets('failed device request retries to a completed inventory', (
     tester,
   ) async {
-    final repo = await launch(tester);
+    final repo = await _launch(tester);
     await open(tester, Section.devices);
     repo.requests.single.completeError(StateError('offline'));
     await frame(tester);
@@ -419,7 +419,7 @@ void main() {
     (tester) async {
       final settings = SettingsController()..set(Pref.automatic, false);
       addTearDown(settings.dispose);
-      final repo = await launch(tester, settings: settings);
+      final repo = await _launch(tester, settings: settings);
       final device = Device('empty', connected: true, lastSeen: DateTime.now());
       repo.requests.single.complete(
         Snapshot(

@@ -132,8 +132,9 @@ class OverviewReport {
 
   Trend trend(Metric metric, Period period, {Room? room}) {
     final times = snapshot.timestamps;
-    if (times.isEmpty)
+    if (times.isEmpty) {
       return Trend(metric, period, const [], Availability.unavailable, 0);
+    }
     final start = times.last.subtract(period.duration);
     final selected = room == null ? rooms : [room];
     final active = [for (final item in selected) ...item.current(metric)];

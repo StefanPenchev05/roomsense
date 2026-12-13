@@ -34,7 +34,8 @@ class SettingsController extends ChangeNotifier {
   }
 
   late final Future<void> ready;
-  bool initializing = false;
+  bool _initializing = false;
+  bool get initializing => _initializing;
 
   static Future<SettingsController> restore(PreferencesStore store) async {
     final controller = SettingsController.restoring(store);
@@ -43,7 +44,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> _read(PreferencesStore store) async {
-    initializing = true;
+    _initializing = true;
     try {
       final json = await store.read();
       if (json != null) {
@@ -64,7 +65,7 @@ class SettingsController extends ChangeNotifier {
     } catch (_) {
       state = SaveState.unavailable;
     }
-    initializing = false;
+    _initializing = false;
     if (!_disposed) notifyListeners();
   }
 
