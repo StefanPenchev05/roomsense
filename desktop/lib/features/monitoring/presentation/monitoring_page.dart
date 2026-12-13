@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -51,8 +53,8 @@ class MonitoringPage extends StatelessWidget {
                               ? LucideIcons.cloudOff
                               : LucideIcons.refreshCw,
                           title: feed.failed
-                              ? 'Couldn’t load readings'
-                              : 'Connecting to sensors…',
+                              ? context.tr('Couldn’t load readings')
+                              : context.tr('Connecting to sensors…'),
                           onRetry: feed.failed ? model.refresh : null,
                         )
                       else ...[
@@ -60,13 +62,18 @@ class MonitoringPage extends StatelessWidget {
                           _Notice(model),
                           gap,
                         ],
-                        if (!hasDevices)
+                        if ((data.cached || feed.failed) &&
+                            !context.prefs.get(Pref.showCached))
+                          const SizedBox.shrink()
+                        else if (!hasDevices)
                           _Message(
                             icon: LucideIcons.radio,
                             title: snapshot!.rooms.isEmpty
-                                ? 'No rooms registered'
-                                : 'No registered devices',
-                            description: 'Monitoring starts when a room has a device with a supported sensor.',
+                                ? context.tr('No rooms registered')
+                                : context.tr('No registered devices'),
+                            description: context.tr(
+                              'Monitoring starts when a room has a device with a supported sensor.',
+                            ),
                           )
                         else ...[
                           MonitoringFilters(model),
@@ -74,10 +81,12 @@ class MonitoringPage extends StatelessWidget {
                           if (data.groups.isEmpty)
                             _Message(
                               icon: LucideIcons.unplug,
-                              title: 'No supported measurements',
-                              description: 'No sensor on this device matches your selection.',
+                              title: context.tr('No supported measurements'),
+                              description: context.tr(
+                                'No sensor on this device matches your selection.',
+                              ),
                               onRetry: model.resetFilters,
-                              action: 'Reset filters',
+                              action: context.tr('Reset filters'),
                             )
                           else ...[
                             _Charts(data),
@@ -133,12 +142,12 @@ class _Notice extends StatelessWidget {
     final snapshot = data.snapshot;
     final failure = model.feed.failed;
     final reason = failure
-        ? 'Refresh failed'
+        ? context.tr('Refresh failed')
         : !snapshot.piOnline
-        ? 'Raspberry Pi offline'
+        ? context.tr('Raspberry Pi offline')
         : !snapshot.backendOnline
-        ? 'Backend disconnected'
-        : 'Readings outdated';
+        ? context.tr('Backend disconnected')
+        : context.tr('Readings outdated');
     final paused = model.paused && !failure && !data.cached;
     return Semantics(
       liveRegion: true,
@@ -155,15 +164,24 @@ class _Notice extends StatelessWidget {
             Expanded(
               child: Text(
                 paused
-                    ? 'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.'
-                    : '$reason. Showing the last snapshot from ${timestamp(snapshot.syncedAt)}.',
+                    ? context.tr(
+                        'Display paused. Sensors continue collecting readings. Refresh to see the latest sample.',
+                      )
+                    : !context.prefs.get(Pref.showCached)
+                    ? context.tr('{0}. Outdated readings hidden.', {
+                        '0': reason,
+                      })
+                    : context.tr('{0}. Showing the last snapshot from {1}.', {
+                        '0': reason,
+                        '1': context.display.timestamp(snapshot.syncedAt),
+                      }),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
             if (!paused)
               TextButton(
                 onPressed: model.feed.loading ? null : model.refresh,
-                child: const Text('Retry'),
+                child: Text(context.tr('Retry')),
               ),
           ],
         ),
@@ -208,7 +226,7 @@ class _Message extends StatelessWidget {
             ),
           ],
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: Text(action)),
+            TextButton(onPressed: onRetry, child: Text(context.tr(action))),
         ],
       ),
     );

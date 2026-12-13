@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -28,8 +30,8 @@ class RoomList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: PanelTitle(
-              'All rooms',
-              trailing: LinkButton('Manage rooms', onManage),
+              context.tr('All rooms'),
+              trailing: LinkButton(context.tr('Manage rooms'), onManage),
             ),
           ),
           const SizedBox(height: 8),
@@ -80,7 +82,7 @@ class RoomList extends StatelessWidget {
                   child: Row(
                     children: [
                       if (room == null)
-                        cell('Room', 18)
+                        cell(context.tr('Room'), 18)
                       else
                         Expanded(
                           flex: 18,
@@ -116,7 +118,7 @@ class RoomList extends StatelessWidget {
                           ),
                         ),
                       if (room == null)
-                        cell('Status', 14)
+                        cell(context.tr('Status'), 14)
                       else
                         Expanded(
                           flex: 14,
@@ -125,7 +127,7 @@ class RoomList extends StatelessWidget {
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Tooltip(
-                                message: activeAlertCount(alerts),
+                                message: activeAlertCount(context, alerts),
                                 child: StatusBadge(report.status(room)),
                               ),
                             ),
@@ -136,13 +138,14 @@ class RoomList extends StatelessWidget {
                           cell(
                             metric == Metric.temperature
                                 ? 'Temp.'
-                                : metric.label,
+                                : context.tr(metric.label),
                             10,
                           )
                         else if (room.availability(metric, report.now) ==
                             Availability.current)
                           cell(
-                            metric.format(
+                            context.display.format(
+                              metric,
                               room.sensors[metric]!.values.last!,
                               units: metric != Metric.co2,
                             ),
@@ -154,18 +157,21 @@ class RoomList extends StatelessWidget {
                             10,
                             muted: true,
                             hint:
-                                '${metric.label} ${room.availability(metric, report.now).name}',
+                                '${context.tr(metric.label)} ${context.tr(room.availability(metric, report.now).name)}',
                           ),
                       if (devices)
                         cell(
                           room == null
-                              ? 'Devices'
+                              ? context.tr('Devices')
                               : '${room.connected}/${room.devices.length}',
                           8,
-                          hint: 'Online / assigned',
+                          hint: context.tr('Online / assigned'),
                         ),
                       if (width > 650)
-                        cell(room == null ? 'Alerts' : '$alerts', 7),
+                        cell(
+                          room == null ? context.tr('Alerts') : '$alerts',
+                          7,
+                        ),
                       SizedBox(
                         width: 14,
                         child: room == null
@@ -189,7 +195,7 @@ class RoomList extends StatelessWidget {
                       const Divider(indent: 18, endIndent: 18),
                     Semantics(
                       button: true,
-                      label: 'View ${room.name}',
+                      label: context.tr('View {0}', {'0': room.name}),
                       child: Ink(
                         color: selected == room
                             ? theme.colorScheme.primaryContainer.withValues(

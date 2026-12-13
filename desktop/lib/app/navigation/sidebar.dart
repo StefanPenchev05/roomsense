@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,7 +80,7 @@ class Sidebar extends StatelessWidget {
                     IconButton(
                       onPressed: onSearch,
                       icon: const Icon(LucideIcons.search),
-                      tooltip: 'Search sections',
+                      tooltip: context.tr('Search sections'),
                     )
                   else
                     _SearchButton(onTap: onSearch),
@@ -95,7 +96,7 @@ class Sidebar extends StatelessWidget {
                           short ? 5 : 9,
                         ),
                         child: Text(
-                          group.label.toUpperCase(),
+                          context.tr(group.label).toUpperCase(),
                           style: theme.textTheme.labelSmall,
                         ),
                       ),
@@ -179,7 +180,7 @@ class _SectionButton extends StatelessWidget {
                   const SizedBox(width: 13),
                   Expanded(
                     child: Text(
-                      section.label,
+                      context.tr(section.label),
                       style:
                           (selected
                                   ? theme.textTheme.titleSmall
@@ -194,7 +195,9 @@ class _SectionButton extends StatelessWidget {
         ),
       ),
     );
-    return compact ? Tooltip(message: section.label, child: button) : button;
+    return compact
+        ? Tooltip(message: context.tr(section.label), child: button)
+        : button;
   }
 }
 
@@ -226,7 +229,7 @@ class _SearchButton extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Search',
+                    context.tr('Search'),
                     style: theme.textTheme.bodySmall?.copyWith(fontSize: 13.5),
                   ),
                 ),
@@ -266,7 +269,7 @@ class _ProfileMenu extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return PopupMenuButton<Section>(
-      tooltip: 'Account menu',
+      tooltip: context.tr('Account menu'),
       borderRadius: BorderRadius.circular(10),
       onSelected: onSelect,
       itemBuilder: (_) => [
@@ -277,7 +280,7 @@ class _ProfileMenu extends StatelessWidget {
               children: [
                 Icon(page.icon, size: 17),
                 const SizedBox(width: 12),
-                Text(page.label, style: theme.textTheme.bodyMedium),
+                Text(context.tr(page.label), style: theme.textTheme.bodyMedium),
               ],
             ),
           ),

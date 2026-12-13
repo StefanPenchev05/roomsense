@@ -1,3 +1,5 @@
+import 'package:roomsense/features/settings/domain/display_format.dart';
+import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 /// Rolling windows follow the last successful acquisition. Calendar days
@@ -11,12 +13,15 @@ class HistoryRange {
   final Period? period;
   final (DateTime, DateTime)? days;
 
-  ({DateTime start, DateTime end}) resolve(DateTime latest) {
+  ({DateTime start, DateTime end}) resolve(
+    DateTime latest, [
+    DisplayFormat display = const DisplayFormat(Preferences()),
+  ]) {
     if (days != null) {
       final (first, last) = days!;
-      final nextDay = DateTime(last.year, last.month, last.day + 1);
+      final nextDay = display.midnight(last, offset: 1);
       return (
-        start: DateTime(first.year, first.month, first.day),
+        start: display.midnight(first),
         end: nextDay.isAfter(latest)
             ? latest
             : nextDay.subtract(const Duration(microseconds: 1)),

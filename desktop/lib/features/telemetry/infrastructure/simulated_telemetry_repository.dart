@@ -22,7 +22,32 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     : _clock = clock ?? DateTime.now,
       _start = (clock ?? DateTime.now)();
   final DateTime Function() _clock;
-  final DateTime _start;
+  DateTime _start;
+  void reset() {
+    _start = _clock();
+    _scenarioStart = _start;
+    _scenario = Scenario.live;
+    _last = null;
+    _received.clear();
+  }
+
+  // Reserved .invalid hosts let users exercise an unreachable endpoint locally.
+  Uri? endpoint;
+  bool _unreachable(Uri? uri) => uri?.host.endsWith('.invalid') ?? false;
+
+  Future<String?> testConnection(String address, int seconds) async {
+    if (_unreachable(Uri.parse(address))) {
+      return 'Address unavailable in simulation';
+    }
+    if (scenario == Scenario.slow && seconds < 2) return 'Connection timed out';
+    return switch (scenario) {
+      Scenario.offline => 'Raspberry Pi offline',
+      Scenario.backend => 'Backend disconnected',
+      Scenario.failure => 'Request failed',
+      _ => null,
+    };
+  }
+
   Scenario _scenario = Scenario.live;
   Scenario get scenario => _scenario;
   late DateTime _scenarioStart = _start;
@@ -65,6 +90,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
 
   @override
   Future<Snapshot> fetch() async {
+    if (_unreachable(endpoint)) {
+      throw StateError('Simulated address unavailable');
+    }
     final mode = scenario;
     if (mode == Scenario.failure) throw StateError('Simulated request failure');
     if (mode == Scenario.slow) {

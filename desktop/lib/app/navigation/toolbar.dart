@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,14 +47,16 @@ class WorkspaceToolbar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: collapsed ? 'Open sidebar' : 'Collapse sidebar',
+            tooltip: collapsed
+                ? context.tr('Open sidebar')
+                : context.tr('Collapse sidebar'),
             onPressed: onMenu,
             icon: Icon(narrow ? LucideIcons.menu : LucideIcons.panelLeft),
           ),
           if (wide) ...[
             const VerticalDivider(width: 30, indent: 23, endIndent: 23),
             Text(
-              current.group.label,
+              context.tr(current.group.label),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.outline,
                 fontSize: 13.5,
@@ -71,20 +74,20 @@ class WorkspaceToolbar extends StatelessWidget {
             const SizedBox(width: 6),
           Expanded(
             child: Text(
-              current.label,
+              context.tr(current.label),
               style: theme.textTheme.titleSmall,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           if (onSearch != null)
             IconButton(
-              tooltip: 'Search sections',
+              tooltip: context.tr('Search sections'),
               onPressed: onSearch,
               icon: const Icon(LucideIcons.search),
             ),
           if (simulation case final selected?) ...[
             PopupMenuButton<Scenario>(
-              tooltip: 'Simulation scenarios',
+              tooltip: context.tr('Simulation scenarios'),
               initialValue: selected,
               borderRadius: BorderRadius.circular(9),
               onSelected: onScenarioChanged,
@@ -107,7 +110,7 @@ class WorkspaceToolbar extends StatelessWidget {
                         ),
                         Flexible(
                           child: Text(
-                            scenario.label,
+                            context.tr(scenario.label),
                             style: theme.textTheme.bodyMedium,
                           ),
                         ),
@@ -138,8 +141,8 @@ class WorkspaceToolbar extends StatelessWidget {
                           const SizedBox(width: 11),
                           Text(
                             selected == Scenario.live
-                                ? 'Simulation mode'
-                                : selected.label,
+                                ? context.tr('Simulation mode')
+                                : context.tr(selected.label),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontSize: 12.5,
                             ),
@@ -158,12 +161,14 @@ class WorkspaceToolbar extends StatelessWidget {
               const VerticalDivider(width: 24, indent: 23, endIndent: 23),
           ],
           IconButton(
-            tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+            tooltip: dark
+                ? context.tr('Switch to light mode')
+                : context.tr('Switch to dark mode'),
             onPressed: onToggleTheme,
             icon: Icon(dark ? LucideIcons.sun : LucideIcons.moon),
           ),
           IconButton(
-            tooltip: 'Open alerts',
+            tooltip: context.tr('Open alerts'),
             onPressed: onAlerts,
             icon: const Icon(LucideIcons.bell),
           ),

@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -27,9 +29,9 @@ class ComparisonTable extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelTitle(
-            'Room comparison',
+            context.tr('Room comparison'),
             trailing: LinkButton(
-              'View readings',
+              context.tr('View readings'),
               () => showReadings(context, report),
             ),
           ),
@@ -67,8 +69,9 @@ class ComparisonTable extends StatelessWidget {
                         : textStyle,
                   ),
                 );
-                String? formatted(double? value) =>
-                    value == null ? null : metric.format(value);
+                String? formatted(double? value) => value == null
+                    ? null
+                    : context.display.format(metric, value);
                 return InkWell(
                   onTap: trace == null
                       ? null
@@ -96,7 +99,7 @@ class ComparisonTable extends StatelessWidget {
                               ],
                               Flexible(
                                 child: Text(
-                                  trace?.room.name ?? 'Room',
+                                  trace?.room.name ?? context.tr('Room'),
                                   style: trace == null
                                       ? textStyle
                                       : style?.copyWith(
@@ -110,7 +113,7 @@ class ComparisonTable extends StatelessWidget {
                         ),
                         if (!compact) cell('Min', formatted(stats?.min)),
                         cell(
-                          'Average',
+                          context.tr('Average'),
                           formatted(stats?.avg),
                           bold: true,
                           flex: 11,
@@ -118,15 +121,21 @@ class ComparisonTable extends StatelessWidget {
                         if (!compact) cell('Max', formatted(stats?.max)),
                         if (hasPrevious && width > 450)
                           cell(
-                            'Change',
+                            context.tr('Change'),
                             diff == null
                                 ? null
-                                : '${diff >= .05 ? "+" : ""}${diff.abs() < .05 ? "0.0" : diff.toStringAsFixed(1)} ${metric.unit}',
+                                : context.display.format(
+                                    metric,
+                                    diff,
+                                    difference: true,
+                                    signed: true,
+                                    fallback: 1,
+                                  ),
                             flex: 13,
                           ),
                         if (width > 380)
                           cell(
-                            'Readings',
+                            context.tr('Readings'),
                             locale.formatDecimal(stats?.count ?? 0),
                             flex: 11,
                           ),
@@ -134,7 +143,7 @@ class ComparisonTable extends StatelessWidget {
                           flex: compact ? 11 : 20,
                           child: trace == null
                               ? Text(
-                                  'In range',
+                                  context.tr('In range'),
                                   textAlign: TextAlign.right,
                                   style: textStyle,
                                 )
@@ -184,7 +193,7 @@ class ComparisonTable extends StatelessWidget {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                '${locale.formatDecimal(count)} ${condition.label.toLowerCase()}',
+                                '${locale.formatDecimal(count)} ${context.tr(condition.label).toLowerCase()}',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ),
@@ -192,7 +201,9 @@ class ComparisonTable extends StatelessWidget {
                         ),
                       if (hasPrevious && width > 450)
                         Text(
-                          'Change from the preceding period’s average.',
+                          context.tr(
+                            'Change from the preceding period’s average.',
+                          ),
                           style: theme.textTheme.bodySmall,
                         ),
                     ],
@@ -216,7 +227,10 @@ class _Distribution extends StatelessWidget {
     final s = stats;
     if (s == null) return const Text('—', textAlign: TextAlign.right);
     return Tooltip(
-      message: '${s.warnings} warning · ${s.critical} critical',
+      message: context.tr('{0} warning · {1} critical', {
+        '0': s.warnings,
+        '1': s.critical,
+      }),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
@@ -245,7 +259,7 @@ class _Distribution extends StatelessWidget {
             ),
           Flexible(
             child: Text(
-              '${s.healthyPercent.toStringAsFixed(1)}%',
+              context.display.percent(s.healthyPercent),
               textAlign: TextAlign.right,
               style: Theme.of(context).textTheme.labelMedium,
             ),

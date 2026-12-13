@@ -1,3 +1,5 @@
+import 'package:roomsense/features/settings/domain/display_format.dart';
+import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:flutter/widgets.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_feed.dart';
@@ -31,6 +33,17 @@ class AnalyticsController extends ChangeNotifier {
   HistoryRange get range => _range;
   Resolution _resolution = Resolution.halfHour;
   Resolution get resolution => _resolution;
+  DisplayFormat _display = const DisplayFormat(Preferences());
+  void useDisplay(DisplayFormat value) {
+    if (_display.preferences.get(Pref.zone) !=
+        value.preferences.get(Pref.zone)) {
+      _report = null;
+    }
+    _display = value;
+  }
+
+  int get cachedPlots => _report?.cachedPlots ?? 0;
+  void clearPlots() => _report?.clearPlots();
   HistoryReport? _report;
   HistoryReport? get report {
     final snapshot = feed.snapshot;
@@ -38,6 +51,7 @@ class AnalyticsController extends ChangeNotifier {
     return _report ??= HistoryReport(
       snapshot,
       metric: metric,
+      display: _display,
       range: range,
       roomIds: roomIds,
     );

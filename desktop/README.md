@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. The other six sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. Settings configures these views and the shared simulation. The other five sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -20,9 +20,22 @@ Choose the command for your host operating system.
 | Windows | `flutter run -d windows` | `flutter build windows` |
 | Linux | `flutter run -d linux` | `flutter build linux` |
 
-Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Navigation and theme choices last for the current session.
+Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Your theme persists across launches.
 
-On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens the Settings placeholder.
+On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settings.
+
+## Application settings
+
+RoomSense restores preferences from `roomsense-preferences.json` in the operating system’s application support directory before displaying the workspace. Changes save locally, even during simulated outages. Invalid fields fall back to their defaults. If a save fails, changes remain active in memory and **Retry** writes the latest preferences.
+
+- **Appearance** controls light, dark or automatic mode, text size and reduced motion. **Language & region** offers English, French and automatic language selection with an English fallback. Date and time use system locale defaults unless overridden. Calendar ranges follow the selected time zone, including daylight-saving changes.
+- **Measurements** controls precision and Celsius or Fahrenheit across all three views. Threshold checks and statistics use the original sensor values. Pressure units are saved for future hardware. The current devices report temperature, humidity, CO₂ and noise.
+- **Monitoring** sets initial rooms, measurements, periods and refresh intervals. Temporary filters stay in their views. With automatic refresh off, the app requests one initial snapshot and provides manual refresh controls. Hiding outdated readings leaves alerts and historical data available.
+- **Notifications** previews event, severity, delivery and Do Not Disturb rules locally. No operating system alerts or sounds are emitted. **Connection** simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
+- **Data & storage** controls the filename, separator, headings, gaps, display units and regional timestamps for CSV files. Clearing cached chart series preserves measurements. Resetting the simulation replaces its in-memory samples. Neither action deletes existing exports or preferences.
+- **Account** lets you change the local display name. Sign-in, password changes and account security are simulated or reserved for future work. **About** includes build, platform, project and licence information.
+
+**Reset category** and **Reset all settings** ask for confirmation. They preserve measurements and exported files.
 
 ## Explore the dashboard
 
@@ -31,7 +44,7 @@ On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens the Se
 - Select a room or alert to inspect the room’s sensors, assigned devices, timestamps and acknowledgement status. Select **Devices online** for the device list or **Last sync** for system connectivity.
 - Use **Simulation mode** in the toolbar to try healthy conditions, sensor issues, infrastructure outages, empty registries, slow loading and request errors. An outage retains the last snapshot. Retry or manual refresh restores the simulated link. A request error affects one fetch.
 
-The live simulation starts with six rooms and twelve devices. Overview refreshes every 30 seconds. Dashboard history spans seven days with two-minute samples. A reading becomes outdated after five minutes. Missing values remain gaps. The [metric thresholds](lib/features/telemetry/domain/environment.dart) are illustrative prototype settings.
+The live simulation starts with six rooms and twelve devices. Overview refreshes every 30 seconds by default. Dashboard history spans seven days with two-minute samples. A reading becomes outdated after five minutes. Missing values remain gaps. The [metric thresholds](lib/features/telemetry/domain/environment.dart) are illustrative prototype settings.
 
 ## Explore live monitoring
 
@@ -43,11 +56,11 @@ The live simulation starts with six rooms and twelve devices. Overview refreshes
 
 ## Explore historical data
 
-- Open **Analytics** and select a measurement. Choose one or more rooms and select **Done**. The date menu offers the last hour, six hours, 24 hours, seven days or custom calendar dates within the available history. Custom dates include both selected days in local time. The chart header shows the actual time span covered by readings.
+- Open **Analytics** and select a measurement. Choose one or more rooms and select **Done**. The date menu offers the last hour, six hours, 24 hours, seven days or custom calendar dates within the available history. Custom dates include both selected days in the chosen time zone. The chart header shows the actual time span covered by readings.
 - Choose raw samples or interval averages on the chart. Hover over the legend to highlight a room. Use the same pointer and keyboard controls as Live monitoring. Select a mean to inspect the readings in that interval, or select a raw point to locate it in the room’s history.
 - **Room comparison** uses raw samples. **Change** shows how each room’s mean differs from the preceding period when that history is available. The summary gives each received reading equal weight and uses population standard deviation. **In range** is the percentage classified as healthy by the shared thresholds. Missing samples do not count toward statistics.
 - Select a room row to inspect that room or **View readings** to browse the full selection. Filter by condition, including missing packets, and page through the results. The dialog keeps the snapshot you opened.
-- **Export CSV** opens the native Save dialog. It exports the chosen measurement, rooms and date range at full resolution, independent of the chart interval. UTF-8 rows include UTC time, room, device and sensor identifiers, value, unit, condition and quality. Gaps have an empty value and missing quality. Rooms without the selected sensor have no rows. Offline exports use the last successful snapshot.
+- **Export CSV** opens the native Save dialog. It exports the chosen measurement, rooms and date range at full resolution, independent of the chart interval. By default, UTF-8 rows include UTC time, room, device and sensor identifiers, value, unit, condition and quality. Gaps have an empty value and missing quality. Rooms without the selected sensor have no rows. Offline exports use the last successful snapshot.
 
 ## Feature-first architecture
 
@@ -78,6 +91,8 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 | Presentation | Flutter widgets, view state and formatting | Application and domain |
 
 [RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one profile read, including while it is pending. A failed read can be retried. A new session starts with its own profile. [SessionScope](lib/features/users/presentation/session_scope.dart) makes the same session available above the navigator, including in dialogs.
+
+[SettingsController](lib/features/settings/presentation/settings_controller.dart) saves validated [preferences](lib/features/settings/domain/preferences.dart) through an injected [local store](lib/features/settings/infrastructure/local_preferences.dart). [SettingsScope](lib/features/settings/presentation/settings_scope.dart) shares one display formatter above the navigator. The shell applies monitoring defaults on launch and when the corresponding preference changes. [Notification policy](lib/features/settings/application/notification_policy.dart) is independent of the alert records.
 
 The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all three screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
 

@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -53,25 +55,43 @@ class AnalyticsPage extends StatelessWidget {
                       Semantics(
                         header: true,
                         child: Text(
-                          'Historical data',
+                          context.tr('Historical data'),
                           style: theme.textTheme.headlineMedium,
                         ),
                       ),
-                      ExportButton(model),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (!model.feed.automatic)
+                            IconButton(
+                              tooltip: context.tr('Refresh readings'),
+                              onPressed: model.feed.loading
+                                  ? null
+                                  : model.refresh,
+                              icon: const Icon(LucideIcons.refreshCw, size: 18),
+                            ),
+                          ExportButton(model),
+                        ],
+                      ),
                     ],
                   ),
                   gap,
                   if (snapshot == null || report == null)
                     _Message(
                       failed
-                          ? 'Couldn’t load history'
-                          : 'Loading measurements…',
+                          ? context.tr('Couldn’t load history')
+                          : context.tr('Loading measurements…'),
                       action: failed ? model.refresh : null,
                     )
                   else ...[
                     if (cached) ...[
                       _Message(
-                        'Showing saved history through ${timestamp(snapshot.syncedAt)}. Connection interrupted.',
+                        context.tr(
+                          'Showing saved history through {0}. Connection interrupted.',
+                          {'0': context.display.timestamp(snapshot.syncedAt)},
+                        ),
                         action: model.feed.loading ? null : model.refresh,
                       ),
                       gap,
@@ -79,10 +99,10 @@ class AnalyticsPage extends StatelessWidget {
                     if (!hasDevices || snapshot.timestamps.isEmpty)
                       _Message(
                         snapshot.rooms.isEmpty
-                            ? 'No rooms registered'
+                            ? context.tr('No rooms registered')
                             : !hasDevices
-                            ? 'No registered devices'
-                            : 'No recorded measurements',
+                            ? context.tr('No registered devices')
+                            : context.tr('No recorded measurements'),
                       )
                     else ...[
                       HistoryControls(model),
@@ -90,10 +110,17 @@ class AnalyticsPage extends StatelessWidget {
                       if (report.slots == 0)
                         _Message(
                           report.times.isEmpty
-                              ? 'No measurements in this date range'
-                              : 'No ${model.metric.label.toLowerCase()} sensor in the selected rooms',
+                              ? context.tr('No measurements in this date range')
+                              : context.tr(
+                                  'No {0} sensor in the selected rooms',
+                                  {
+                                    '0': context
+                                        .tr(model.metric.label)
+                                        .toLowerCase(),
+                                  },
+                                ),
                           action: model.reset,
-                          button: 'Reset filters',
+                          button: context.tr('Reset filters'),
                         )
                       else ...[
                         HistoryChart(report, model),
@@ -142,7 +169,8 @@ class _Message extends StatelessWidget {
             ),
           ],
         ),
-        if (action != null) TextButton(onPressed: action, child: Text(button)),
+        if (action != null)
+          TextButton(onPressed: action, child: Text(context.tr(button))),
       ],
     ),
   );

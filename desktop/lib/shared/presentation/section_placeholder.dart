@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,7 +38,7 @@ class SectionPlaceholder extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      title,
+                      context.tr(title),
                       style: theme.textTheme.headlineMedium,
                       textAlign: TextAlign.center,
                     ),
@@ -46,7 +47,7 @@ class SectionPlaceholder extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 395),
                     child: Text(
-                      description,
+                      context.tr(description),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge,
                     ),
@@ -72,7 +73,7 @@ class SectionPlaceholder extends StatelessWidget {
                           ),
                           const SizedBox(width: 7),
                           Text(
-                            'Coming soon',
+                            context.tr('Coming soon'),
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: colors.primary,
                             ),

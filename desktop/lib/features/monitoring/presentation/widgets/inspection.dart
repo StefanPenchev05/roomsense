@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -5,12 +7,15 @@ import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart
 
 import '../../application/monitoring_report.dart';
 
-String readingLabel(Reading reading) => reading.quality == Quality.received
-    ? reading.condition.label
-    : reading.quality.label;
+String readingLabel(BuildContext context, Reading reading) =>
+    reading.quality == Quality.received
+    ? context.tr(reading.condition.label)
+    : context.tr(reading.quality.label);
 
-String readingValue(Reading reading) =>
-    reading.value == null ? '—' : reading.trace.metric.format(reading.value!);
+String readingValue(BuildContext context, Reading reading) =>
+    reading.value == null
+    ? '—'
+    : context.display.format(reading.trace.metric, reading.value!);
 
 /// Inspection captures a specific packet, even when the feed advances.
 Future<void> inspectReading(BuildContext context, Reading reading) {
@@ -18,69 +23,98 @@ Future<void> inspectReading(BuildContext context, Reading reading) {
   final source = trace.sensor;
   final stats = trace.statistics;
   final metric = trace.metric;
-  return _dialog(context, metric, '${metric.label} reading', [
-    Text(trace.room.name, style: Theme.of(context).textTheme.titleLarge),
-    const SizedBox(height: 8),
-    Wrap(
-      spacing: 12,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          readingValue(reading),
-          style: Theme.of(context).textTheme.headlineMedium,
+  return _dialog(
+    context,
+    metric,
+    context.tr('{0} reading', {'0': context.tr(metric.label)}),
+    [
+      Text(trace.room.name, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            readingValue(context, reading),
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          if (reading.condition != Condition.unknown)
+            StatusBadge(reading.condition)
+          else
+            Text(readingLabel(context, reading)),
+        ],
+      ),
+      const SizedBox(height: 14),
+      _Field(
+        reading.value == null ? context.tr('Checked') : context.tr('Received'),
+        context.display.timestamp(reading.time),
+      ),
+      if (source != null) ...[
+        _Field(context.tr('Device'), source.device.id),
+        _Field(context.tr('Sensor'), trace.sensorId),
+        _Field(context.tr('Quality'), context.tr(reading.quality.label)),
+        _Field(
+          context.tr('Last received'),
+          source.lastReading == null
+              ? context.tr('Never')
+              : context.display.timestamp(source.lastReading!),
         ),
-        if (reading.condition != Condition.unknown)
-          StatusBadge(reading.condition)
-        else
-          Text(readingLabel(reading)),
       ],
-    ),
-    const SizedBox(height: 14),
-    _Field(
-      reading.value == null ? 'Checked' : 'Received',
-      timestamp(reading.time),
-    ),
-    if (source != null) ...[
-      _Field('Device', source.device.id),
-      _Field('Sensor', trace.sensorId),
-      _Field('Quality', reading.quality.label),
-      _Field(
-        'Last received',
-        source.lastReading == null ? 'Never' : timestamp(source.lastReading!),
-      ),
+      if (stats != null) ...[
+        const Divider(height: 24),
+        _Field(
+          context.tr('Period minimum'),
+          context.display.format(metric, stats.min),
+        ),
+        _Field(
+          context.tr('Period average'),
+          context.display.format(metric, stats.avg),
+        ),
+        _Field(
+          context.tr('Period maximum'),
+          context.display.format(metric, stats.max),
+        ),
+        _Field(
+          context.tr('Outside healthy range'),
+          context.tr('{0} of {1} samples', {
+            '0': stats.violations,
+            '1': stats.count,
+          }),
+        ),
+      ],
+      _Thresholds(metric),
     ],
-    if (stats != null) ...[
-      const Divider(height: 24),
-      _Field('Period minimum', metric.format(stats.min)),
-      _Field('Period average', metric.format(stats.avg)),
-      _Field('Period maximum', metric.format(stats.max)),
-      _Field(
-        'Outside healthy range',
-        '${stats.violations} of ${stats.count} samples',
-      ),
-    ],
-    _Thresholds(metric),
-  ]);
+  );
 }
 
 Future<void> showLimits(BuildContext context, List<Trace> traces) {
   final metric = traces.first.metric;
-  return _dialog(context, metric, '${metric.label} thresholds', [
-    Text(
-      'Shaded areas on the chart mark warning and critical ranges.',
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
-    _Thresholds(metric),
-    const Divider(height: 24),
-    Text('Current readings', style: Theme.of(context).textTheme.titleMedium),
-    const SizedBox(height: 8),
-    for (final trace in traces)
-      _Field(
-        '${trace.room.name} · ${trace.sensorId}',
-        '${readingValue(trace.latest)} · ${readingLabel(trace.latest)}',
+  return _dialog(
+    context,
+    metric,
+    context.tr('{0} thresholds', {'0': context.tr(metric.label)}),
+    [
+      Text(
+        context.tr(
+          'Shaded areas on the chart mark warning and critical ranges.',
+        ),
+        style: Theme.of(context).textTheme.bodyMedium,
       ),
-  ]);
+      _Thresholds(metric),
+      const Divider(height: 24),
+      Text(
+        context.tr('Current readings'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const SizedBox(height: 8),
+      for (final trace in traces)
+        _Field(
+          '${trace.room.name} · ${trace.sensorId}',
+          '${readingValue(context, trace.latest)} · ${readingLabel(context, trace.latest)}',
+        ),
+    ],
+  );
 }
 
 Future<void> _dialog(
@@ -109,7 +143,7 @@ Future<void> _dialog(
                 ),
               ),
               IconButton(
-                tooltip: 'Close inspection',
+                tooltip: context.tr('Close inspection'),
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(LucideIcons.x, size: 20),
               ),
@@ -154,28 +188,40 @@ class _Thresholds extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (lc, lw, hw, hc) = metric.bands;
-    String number(double value) => metric.format(value, units: false);
+    String number(double value) =>
+        context.display.format(metric, value, units: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Divider(height: 24),
         Text(
-          'Thresholds (${metric.unit})',
+          context.tr('Thresholds ({0})', {'0': context.display.unit(metric)}),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),
         for (final (state, limits) in [
           (
             Condition.healthy,
-            lw > 0 ? '${number(lw)} to < ${number(hw)}' : '< ${number(hw)}',
+            lw > 0
+                ? context.tr('{0} to < {1}', {'0': number(lw), '1': number(hw)})
+                : '< ${number(hw)}',
           ),
           (
             Condition.warning,
-            '${lw > 0 ? "${number(lc)} to < ${number(lw)}  or  " : ""}${number(hw)} to < ${number(hc)}',
+            context.tr('{0}{1} to < {2}', {
+              '0': lw > 0
+                  ? context.tr('{0} to < {1}  or  ', {
+                      '0': number(lc),
+                      '1': number(lw),
+                    })
+                  : '',
+              '1': number(hw),
+              '2': number(hc),
+            }),
           ),
           (
             Condition.critical,
-            '${lc > 0 ? "< ${number(lc)}  or  " : ""}≥ ${number(hc)}',
+            '${lc > 0 ? context.tr('< {0}  or  ', {'0': number(lc)}) : ""}≥ ${number(hc)}',
           ),
         ])
           Padding(

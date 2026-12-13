@@ -1,3 +1,4 @@
+import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,14 @@ class _SectionSearchState extends State<SectionSearch> {
   void _filter(String query) {
     setState(() {
       _results = Section.values
-          .where((section) => section.matches(query))
+          .where(
+            (section) =>
+                section.matches(query) ||
+                context
+                    .tr(context.tr(section.label))
+                    .toLowerCase()
+                    .contains(query.toLowerCase().trim()),
+          )
           .toList();
       _highlight = 0;
     });
@@ -81,8 +89,8 @@ class _SectionSearchState extends State<SectionSearch> {
                     child: TextField(
                       autofocus: true,
                       style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15),
-                      decoration: const InputDecoration(
-                        hintText: 'Search sections',
+                      decoration: InputDecoration(
+                        hintText: context.tr('Search sections'),
                         border: InputBorder.none,
                       ),
                       onChanged: _filter,
@@ -90,7 +98,7 @@ class _SectionSearchState extends State<SectionSearch> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close search',
+                    tooltip: context.tr('Close search'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(LucideIcons.x),
                   ),
@@ -108,7 +116,7 @@ class _SectionSearchState extends State<SectionSearch> {
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          'No matching sections',
+                          context.tr('No matching sections'),
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -122,7 +130,7 @@ class _SectionSearchState extends State<SectionSearch> {
                         leading: Icon(section.icon, size: 18),
                         selected: _highlight == index,
                         selectedTileColor: colors.primaryContainer,
-                        title: Text(section.label),
+                        title: Text(context.tr(section.label)),
                         titleTextStyle: theme.textTheme.bodyMedium,
                         trailing: _highlight == index
                             ? const Icon(LucideIcons.cornerDownLeft, size: 16)

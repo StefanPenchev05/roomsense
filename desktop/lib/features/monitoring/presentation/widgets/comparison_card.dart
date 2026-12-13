@@ -1,3 +1,5 @@
+import 'package:roomsense/shared/presentation/strings.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_plot.dart';
@@ -45,14 +47,17 @@ class _ComparisonCardState extends State<ComparisonCard> {
         ? Condition.unknown
         : Condition.healthy;
     final status = critical > 0
-        ? '$critical critical'
+        ? context.tr('{0} critical', {'0': critical})
         : warnings > 0
-        ? '$warnings warning${warnings > 1 ? "s" : ""}'
+        ? context.tr('{0} warning{1}', {
+            '0': warnings,
+            '1': warnings > 1 ? 's' : '',
+          })
         : unknown > 0
         ? (traces.every((trace) => trace.quality == traces.first.quality)
-              ? readingLabel(traces.first.latest)
-              : '$unknown unavailable')
-        : 'Healthy';
+              ? readingLabel(context, traces.first.latest)
+              : context.tr('{0} unavailable', {'0': unknown}))
+        : context.tr('Healthy');
     return Panel(
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 10),
       child: Column(
@@ -80,7 +85,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                     const SizedBox(width: 9),
                     Flexible(
                       child: Text(
-                        metric.label,
+                        context.tr(metric.label),
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontSize: 17,
                           letterSpacing: -.42,
@@ -88,14 +93,19 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       ),
                     ),
                     const SizedBox(width: 7),
-                    Text(metric.unit, style: theme.textTheme.bodySmall),
+                    Text(
+                      context.display.unit(metric),
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ],
                 ),
                 InkWell(
                   borderRadius: BorderRadius.circular(9),
                   onTap: () => showLimits(context, traces),
                   child: Tooltip(
-                    message: '${metric.label} thresholds',
+                    message: context.tr('{0} thresholds', {
+                      '0': context.tr(metric.label),
+                    }),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         vertical: 9,
@@ -141,7 +151,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                   )
                 : Center(
                     child: Text(
-                      'No readings for this period',
+                      context.tr('No readings for this period'),
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -178,10 +188,10 @@ class _ComparisonCardState extends State<ComparisonCard> {
                   final text = trace == null
                       ? header
                       : showQuality
-                      ? readingLabel(reading)
+                      ? readingLabel(context, reading)
                       : value == null
                       ? '—'
-                      : metric.format(value, units: false);
+                      : context.display.format(metric, value, units: false);
                   return Expanded(
                     flex: primary ? 18 : 13,
                     child: Align(
@@ -220,7 +230,7 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       Expanded(
                         flex: 38,
                         child: trace == null
-                            ? Text('Room', style: small)
+                            ? Text(context.tr('Room'), style: small)
                             : Row(
                                 children: [
                                   Container(
@@ -246,10 +256,14 @@ class _ComparisonCardState extends State<ComparisonCard> {
                                 ],
                               ),
                       ),
-                      cell('Current', reading?.value, primary: true),
+                      cell(
+                        context.tr('Current'),
+                        reading?.value,
+                        primary: true,
+                      ),
                       if (showStats) ...[
                         cell('Min', stats?.min),
-                        cell('Avg', stats?.avg),
+                        cell(context.tr('Avg'), stats?.avg),
                         cell('Max', stats?.max),
                       ],
                       const SizedBox(width: 6),
@@ -275,11 +289,24 @@ class _ComparisonCardState extends State<ComparisonCard> {
                     const Divider(indent: 6, endIndent: 6),
                     Semantics(
                       button: true,
-                      label: 'Inspect ${trace.room.name} ${metric.label}',
+                      label: context.tr('Inspect {0} {1}', {
+                        '0': trace.room.name,
+                        '1': context.tr(metric.label),
+                      }),
                       child: Tooltip(
                         message: trace.sensor == null
-                            ? 'Unsupported'
-                            : '${trace.sensor!.device.id} · ${trace.sensorId} · ${readingLabel(trace.latest)}\nLast received ${trace.sensor!.lastReading == null ? "—" : clock(trace.sensor!.lastReading!, seconds: true)}',
+                            ? context.tr('Unsupported')
+                            : context.tr('{0} · {1} · {2}\nLast received {3}', {
+                                '0': trace.sensor!.device.id,
+                                '1': trace.sensorId,
+                                '2': readingLabel(context, trace.latest),
+                                '3': trace.sensor!.lastReading == null
+                                    ? '—'
+                                    : context.display.clock(
+                                        trace.sensor!.lastReading!,
+                                        seconds: true,
+                                      ),
+                              }),
                         child: InkWell(
                           onHover: (active) => _highlight(trace, active),
                           onFocusChange: (active) => _highlight(trace, active),
