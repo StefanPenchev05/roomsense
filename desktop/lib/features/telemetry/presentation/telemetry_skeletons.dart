@@ -13,16 +13,25 @@ class FilterSkeleton extends StatelessWidget {
     runSpacing: 8,
     children: [
       for (final width in widths)
-        SkeletonBar(width: width, height: 36, radius: 9),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: SkeletonBar(width: width, height: 36, radius: 9),
+        ),
     ],
   );
 }
 
 /// Reserve the plot and its axis labels without implying sensor readings.
 class ChartSkeleton extends StatelessWidget {
-  const ChartSkeleton({super.key, required this.height, this.summary = false});
+  const ChartSkeleton({
+    super.key,
+    required this.height,
+    this.summary,
+    this.footer,
+  });
   final double height;
-  final bool summary;
+  final Widget? summary;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Panel(
@@ -48,17 +57,11 @@ class ChartSkeleton extends StatelessWidget {
             ),
           ],
         ),
-        if (summary) ...[
-          const SizedBox(height: 20),
-          const Wrap(
-            spacing: 24,
-            runSpacing: 10,
-            children: [
-              SkeletonBar(width: 100, height: 32),
-              SkeletonBar(width: 82, height: 32),
-              SkeletonBar(width: 94, height: 32),
-            ],
-          ),
+        if (summary != null) ...[
+          const SizedBox(height: 5),
+          const SkeletonBar(width: 198, height: 10),
+          const SizedBox(height: 24),
+          summary!,
         ],
         const SizedBox(height: 18),
         SizedBox(
@@ -86,16 +89,17 @@ class ChartSkeleton extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        const Wrap(
-          spacing: 18,
-          runSpacing: 8,
-          children: [
-            SkeletonBar(width: 72),
-            SkeletonBar(width: 78),
-            SkeletonBar(width: 64),
-          ],
-        ),
+        SizedBox(height: footer == null ? 22 : 8),
+        footer ??
+            const Wrap(
+              spacing: 18,
+              runSpacing: 8,
+              children: [
+                SkeletonBar(width: 72),
+                SkeletonBar(width: 78),
+                SkeletonBar(width: 64),
+              ],
+            ),
       ],
     ),
   );
@@ -103,22 +107,32 @@ class ChartSkeleton extends StatelessWidget {
 
 /// Match the visible number of table columns to the available space.
 class TableSkeleton extends StatelessWidget {
-  const TableSkeleton({super.key});
+  const TableSkeleton({super.key, this.compact = false});
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) => Panel(
-    child: LayoutBuilder(
+  Widget build(BuildContext context) {
+    final table = LayoutBuilder(
       builder: (context, bounds) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        final columns = (bounds.maxWidth / (100 * scale)).floor().clamp(2, 7);
+        final width = bounds.maxWidth / scale;
+        final columns = compact
+            ? (width >= 345 ? 5 : 2)
+            : (width / 100).floor().clamp(2, 7);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SkeletonBar(width: 136, height: 17),
-            const SizedBox(height: 12),
+            if (!compact) ...[
+              const SkeletonBar(width: 136, height: 17),
+              const SizedBox(height: 12),
+            ],
             for (var row = 0; row < 7; row++)
               SizedBox(
-                height: row == 0 ? 34 : 50,
+                height: compact
+                    ? 29 * scale
+                    : row == 0
+                    ? 34
+                    : 50,
                 child: Row(
                   children: [
                     for (var i = 0; i < columns; i++)
@@ -140,6 +154,7 @@ class TableSkeleton extends StatelessWidget {
           ],
         );
       },
-    ),
-  );
+    );
+    return compact ? table : Panel(child: table);
+  }
 }

@@ -232,10 +232,15 @@ void main() {
     'live polls and failed refreshes keep the displayed chart mounted',
     (tester) async {
       final repo = await _launch(tester);
+      await open(tester, Section.monitoring);
+      final reserved = tester.getSize(find.byType(ChartSkeleton).first);
       await repo.resolve();
       await tester.pumpAndSettle();
-      await open(tester, Section.monitoring);
       final chart = find.byType(ComparisonCard).first;
+      final populated = tester.getSize(chart);
+      expect(reserved.width, populated.width);
+      // The default six-room comparison should fit within one row of the placeholder.
+      expect(reserved.height, closeTo(populated.height, 32));
       final original = tester.state(chart);
       final feed = OverviewScope.of(tester.element(chart)).controller.feed;
       for (final fail in [false, true]) {

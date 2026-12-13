@@ -264,7 +264,7 @@ class _RoomSkeleton extends StatelessWidget {
                     style: theme.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 8),
-                  const SkeletonBar(width: 256),
+                  const SkeletonBar(width: 256, height: 16),
                 ],
               ),
               const Wrap(
@@ -313,8 +313,8 @@ class _RoomSkeleton extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              SkeletonBar(width: 320, height: 40, radius: 10),
-              SkeletonBar(width: 248, height: 40, radius: 10),
+              SkeletonBar(width: 320, height: 44, radius: 10),
+              SkeletonBar(width: 298, height: 40, radius: 10),
             ],
           ),
         ],
@@ -369,7 +369,7 @@ class _RoomCardSkeleton extends StatelessWidget {
               children: [
                 SkeletonBar(width: 82, height: 10),
                 SizedBox(height: 10),
-                SkeletonBar(width: 56, height: 19),
+                SkeletonBar(width: 56, height: 22),
               ],
             ),
           ),
@@ -377,7 +377,7 @@ class _RoomCardSkeleton extends StatelessWidget {
           maxColumns: 2,
         ),
         const Divider(height: 28),
-        const SkeletonBar(width: 156),
+        const SkeletonBar(width: 156, height: 16),
       ],
     ),
   );

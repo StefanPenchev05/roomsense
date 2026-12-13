@@ -54,8 +54,15 @@ class MonitoringPage extends StatelessWidget {
                         placeholder: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const FilterSkeleton(
-                              widths: [128, 138, 130, 165, 94],
+                            const Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 10,
+                              children: [
+                                FilterSkeleton(widths: [128, 138, 130, 165]),
+                                SkeletonBar(width: 190, height: 36, radius: 9),
+                              ],
                             ),
                             gap,
                             _Charts([
@@ -63,7 +70,10 @@ class MonitoringPage extends StatelessWidget {
                                   in model.metrics.isEmpty
                                       ? Metric.values
                                       : model.metrics)
-                                const ChartSkeleton(height: 142),
+                                const ChartSkeleton(
+                                  height: 142,
+                                  footer: TableSkeleton(compact: true),
+                                ),
                             ]),
                             gap,
                             const TableSkeleton(),

@@ -89,9 +89,12 @@ class AnalyticsPage extends StatelessWidget {
                     placeholder: const Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        FilterSkeleton(widths: [156, 128, 158, 158, 112]),
+                        FilterSkeleton(widths: [146, 128, 150]),
                         gap,
-                        ChartSkeleton(height: 220, summary: true),
+                        ChartSkeleton(
+                          height: 220,
+                          summary: _HistorySummarySkeleton(),
+                        ),
                         gap,
                         TableSkeleton(),
                       ],
@@ -165,6 +168,35 @@ class AnalyticsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HistorySummarySkeleton extends StatelessWidget {
+  const _HistorySummarySkeleton();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final columns = (bounds.maxWidth / (112 * scale)).floor().clamp(1, 5);
+      return Wrap(
+        runSpacing: 12,
+        children: [
+          for (var i = 0; i < 5; i++)
+            SizedBox(
+              width: bounds.maxWidth / columns,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBar(width: 72, height: 11),
+                  SizedBox(height: 10),
+                  SkeletonBar(width: 62, height: 22),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _Message extends StatelessWidget {
