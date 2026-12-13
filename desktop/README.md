@@ -26,6 +26,8 @@ On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settin
 
 ## Application settings
 
+Select a tab below the Settings heading to open a category. The tabs stay visible while you scroll through its controls. In smaller windows, scroll horizontally or use the arrows at either end of the bar to reach more tabs.
+
 RoomSense restores preferences from `roomsense-preferences.json` in the operating system’s application support directory before displaying the workspace. Changes save locally, even during simulated outages. Invalid fields fall back to their defaults. If a save fails, changes remain active in memory and **Retry** writes the latest preferences.
 
 - **Appearance** controls light, dark or automatic mode, text size and reduced motion. **Language & region** offers English, French and automatic language selection with an English fallback. Date and time use system locale defaults unless overridden. Calendar ranges follow the selected time zone, including daylight-saving changes.

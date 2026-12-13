@@ -80,7 +80,8 @@ const _fr = <String, String>{
   'Reset category': 'Réinitialiser la catégorie',
   'Retry': 'Réessayer',
   'Reset all settings': 'Tout réinitialiser',
-  'Settings category': 'Catégorie de paramètres',
+  'Scroll tabs left': 'Faire défiler les onglets vers la gauche',
+  'Scroll tabs right': 'Faire défiler les onglets vers la droite',
   'Choose a theme or follow your computer’s appearance.':
       'Choisissez un thème ou suivez l’apparence de votre ordinateur.',
   'Accessibility': 'Accessibilité',
