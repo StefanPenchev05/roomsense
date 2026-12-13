@@ -1,7 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:roomsense/features/overview/infrastructure/simulated_overview_repository.dart';
+import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
 
 import 'section.dart';
 

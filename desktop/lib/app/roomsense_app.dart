@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'package:roomsense/features/overview/domain/environment.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
@@ -19,7 +19,7 @@ class RoomSenseApp extends StatefulWidget {
       RoomSenseApp(session: UserSession(const SimulatedSessionRepository()));
 
   final UserSession session;
-  final OverviewRepository? overviewRepository;
+  final TelemetryRepository? overviewRepository;
 
   @override
   State<RoomSenseApp> createState() => _RoomSenseAppState();

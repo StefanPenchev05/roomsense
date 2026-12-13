@@ -1,0 +1,197 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
+
+import '../../application/monitoring_report.dart';
+
+String readingLabel(Reading reading) => reading.quality == Quality.received
+    ? reading.condition.label
+    : reading.quality.label;
+
+String readingValue(Reading reading) =>
+    reading.value == null ? '—' : reading.trace.metric.format(reading.value!);
+
+/// Inspection captures a specific packet, even when the feed advances.
+Future<void> inspectReading(BuildContext context, Reading reading) {
+  final trace = reading.trace;
+  final source = trace.sensor;
+  final stats = trace.statistics;
+  final metric = trace.metric;
+  return _dialog(context, metric, '${metric.label} reading', [
+    Text(trace.room.name, style: Theme.of(context).textTheme.titleLarge),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          readingValue(reading),
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        if (reading.condition != Condition.unknown)
+          StatusBadge(reading.condition)
+        else
+          Text(readingLabel(reading)),
+      ],
+    ),
+    const SizedBox(height: 14),
+    _Field(
+      reading.value == null ? 'Checked' : 'Received',
+      timestamp(reading.time),
+    ),
+    if (source != null) ...[
+      _Field('Device', source.device.id),
+      _Field('Sensor', trace.sensorId),
+      _Field('Quality', reading.quality.label),
+      _Field(
+        'Last received',
+        source.lastReading == null ? 'Never' : timestamp(source.lastReading!),
+      ),
+    ],
+    if (stats != null) ...[
+      const Divider(height: 24),
+      _Field('Period minimum', metric.format(stats.min)),
+      _Field('Period average', metric.format(stats.avg)),
+      _Field('Period maximum', metric.format(stats.max)),
+      _Field(
+        'Outside healthy range',
+        '${stats.violations} of ${stats.count} samples',
+      ),
+    ],
+    _Thresholds(metric),
+  ]);
+}
+
+Future<void> showLimits(BuildContext context, List<Trace> traces) {
+  final metric = traces.first.metric;
+  return _dialog(context, metric, '${metric.label} thresholds', [
+    Text(
+      'Shaded areas on the chart mark warning and critical ranges.',
+      style: Theme.of(context).textTheme.bodyMedium,
+    ),
+    _Thresholds(metric),
+    const Divider(height: 24),
+    Text('Current readings', style: Theme.of(context).textTheme.titleMedium),
+    const SizedBox(height: 8),
+    for (final trace in traces)
+      _Field(
+        '${trace.room.name} · ${trace.sensorId}',
+        '${readingValue(trace.latest)} · ${readingLabel(trace.latest)}',
+      ),
+  ]);
+}
+
+Future<void> _dialog(
+  BuildContext context,
+  Metric metric,
+  String title,
+  List<Widget> children,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => Dialog(
+    constraints: const BoxConstraints(maxWidth: 490, maxHeight: 680),
+    insetPadding: const EdgeInsets.all(18),
+    child: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(metric.icon, size: 20, color: metric.color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close inspection',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(LucideIcons.x, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+class _Field extends StatelessWidget {
+  const _Field(this.name, this.value);
+  final String name, value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 10,
+      runSpacing: 4,
+      children: [
+        Text(name, style: Theme.of(context).textTheme.bodyMedium),
+        Text(value, style: Theme.of(context).textTheme.titleSmall),
+      ],
+    ),
+  );
+}
+
+class _Thresholds extends StatelessWidget {
+  const _Thresholds(this.metric);
+  final Metric metric;
+  @override
+  Widget build(BuildContext context) {
+    final (lc, lw, hw, hc) = metric.bands;
+    String number(double value) => metric.format(value, units: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 24),
+        Text(
+          'Thresholds (${metric.unit})',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        for (final (state, limits) in [
+          (
+            Condition.healthy,
+            lw > 0 ? '${number(lw)} to < ${number(hw)}' : '< ${number(hw)}',
+          ),
+          (
+            Condition.warning,
+            '${lw > 0 ? "${number(lc)} to < ${number(lw)}  or  " : ""}${number(hw)} to < ${number(hc)}',
+          ),
+          (
+            Condition.critical,
+            '${lc > 0 ? "< ${number(lc)}  or  " : ""}≥ ${number(hc)}',
+          ),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                StatusBadge(state),
+                Text(limits, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

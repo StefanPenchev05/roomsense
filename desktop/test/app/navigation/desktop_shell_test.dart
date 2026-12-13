@@ -27,6 +27,9 @@ void expectPage(WidgetTester tester, Section section) {
   if (section == Section.overview) {
     expect(view, findsNothing);
     expect(find.text('Room health'), findsOneWidget);
+  } else if (section == Section.monitoring) {
+    expect(view, findsNothing);
+    expect(find.text('Recent readings'), findsOneWidget);
   } else {
     expect(
       find.descendant(of: view, matching: find.text(section.title)),
@@ -123,23 +126,25 @@ void main() {
     expectPage(tester, Section.settings);
   });
 
-  testWidgets('the dashboard and all eight placeholders share the shell', (
-    tester,
-  ) async {
-    await launch(tester);
-    expectPage(tester, Section.overview);
-    expect(Section.values, hasLength(9));
-    for (final page in Section.values) {
-      final item = find.descendant(
-        of: find.byType(Sidebar),
-        matching: find.text(page.label),
-      );
-      await tester.ensureVisible(item);
-      await tester.tap(item);
-      await tester.pumpAndSettle();
-      expectPage(tester, page);
-    }
-  }, variant: TargetPlatformVariant.desktop());
+  testWidgets(
+    'the dashboard, live monitoring and seven placeholders share the shell',
+    (tester) async {
+      await launch(tester);
+      expectPage(tester, Section.overview);
+      expect(Section.values, hasLength(9));
+      for (final page in Section.values) {
+        final item = find.descendant(
+          of: find.byType(Sidebar),
+          matching: find.text(page.label),
+        );
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+        expectPage(tester, page);
+      }
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
 
   for (final modifier in [
     LogicalKeyboardKey.controlLeft,

@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:roomsense/features/overview/domain/environment.dart';
-import 'package:roomsense/features/overview/infrastructure/simulated_overview_repository.dart';
+import 'package:roomsense/features/monitoring/presentation/monitoring_controller.dart';
+import 'package:roomsense/features/monitoring/presentation/monitoring_scope.dart';
 import 'package:roomsense/features/overview/presentation/overview_controller.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
 
 import 'macos_menu.dart';
 import 'section.dart';
@@ -15,7 +16,7 @@ import 'toolbar.dart';
 class DesktopShell extends StatefulWidget {
   const DesktopShell({super.key, required this.onToggleTheme, this.repository});
 
-  final OverviewRepository? repository;
+  final TelemetryRepository? repository;
 
   final VoidCallback onToggleTheme;
 
@@ -28,26 +29,32 @@ class _DesktopShellState extends State<DesktopShell> {
   Section _current = Section.overview;
   bool _collapsed = false;
 
-  late OverviewRepository _source;
+  late TelemetryRepository _source;
   late OverviewController _overview;
+  late MonitoringController _monitoring;
 
-  void _startOverview() {
-    _source = widget.repository ?? SimulatedOverviewRepository();
+  void _startTelemetry() {
+    _source = widget.repository ?? SimulatedTelemetryRepository();
     _overview = OverviewController(_source)..start();
+    _monitoring = MonitoringController(
+      _overview.feed,
+      requestRefresh: _manualRefresh,
+    )..setActive(_current == Section.monitoring);
   }
 
   @override
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.repository != oldWidget.repository) {
+      _monitoring.dispose();
       _overview.dispose();
-      _startOverview();
+      _startTelemetry();
     }
   }
 
   void _simulate(Scenario mode) {
     final source = _source;
-    if (source is! SimulatedOverviewRepository) return;
+    if (source is! SimulatedTelemetryRepository) return;
     setState(() {
       source.scenario = mode;
       _overview.refresh(reset: true);
@@ -58,7 +65,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   void _manualRefresh() {
     final source = _source;
-    if (source is SimulatedOverviewRepository &&
+    if (source is SimulatedTelemetryRepository &&
         (source.scenario == Scenario.offline ||
             source.scenario == Scenario.backend)) {
       // Manual retries restore the simulated link. Polls keep the outage active.
@@ -70,11 +77,12 @@ class _DesktopShellState extends State<DesktopShell> {
   @override
   void initState() {
     super.initState();
-    _startOverview();
+    _startTelemetry();
   }
 
   @override
   void dispose() {
+    _monitoring.dispose();
     _overview.dispose();
     super.dispose();
   }
@@ -90,6 +98,7 @@ class _DesktopShellState extends State<DesktopShell> {
 
   void _select(Section section) {
     _scaffold.currentState?.closeDrawer();
+    _monitoring.setActive(section == Section.monitoring);
     setState(() => _current = section);
   }
 
@@ -151,7 +160,7 @@ class _DesktopShellState extends State<DesktopShell> {
                     children: [
                       WorkspaceToolbar(
                         current: _current,
-                        simulation: source is SimulatedOverviewRepository
+                        simulation: source is SimulatedTelemetryRepository
                             ? source.scenario
                             : null,
                         onScenarioChanged: _simulate,
@@ -172,11 +181,14 @@ class _DesktopShellState extends State<DesktopShell> {
                           controller: _overview,
                           open: _open,
                           refresh: _manualRefresh,
-                          child: AnimatedSwitcher(
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 180),
-                            child: _current.page,
+                          child: MonitoringScope(
+                            controller: _monitoring,
+                            child: AnimatedSwitcher(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              child: _current.page,
+                            ),
                           ),
                         ),
                       ),
