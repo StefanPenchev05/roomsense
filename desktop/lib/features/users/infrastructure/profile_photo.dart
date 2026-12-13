@@ -17,7 +17,17 @@ Future<Uint8List?> chooseProfilePhoto() async {
   );
   if (file == null) return null;
   if (await file.length() > 8 * 1024 * 1024) throw const FormatException();
-  final bytes = await file.readAsBytes();
+  return normalizeProfilePhoto(await file.readAsBytes());
+}
+
+Future<Uint8List> normalizeProfilePhoto(Uint8List bytes) async {
+  if (bytes.length < 8 || bytes.length > 8 * 1024 * 1024) {
+    throw const FormatException();
+  }
+  final header = ByteData.sublistView(bytes);
+  if (header.getUint32(0) != 0x89504e47 && header.getUint16(0) != 0xffd8) {
+    throw const FormatException();
+  }
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   try {
     final descriptor = await ui.ImageDescriptor.encoded(buffer);

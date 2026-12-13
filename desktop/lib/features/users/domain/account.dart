@@ -53,8 +53,11 @@ extension PersonalInfoRules on PersonalInfo {
     }
     if (email.length > 254 ||
         email.contains('..') ||
-        !RegExp(r'^[^\s@.][^\s@]*@([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$')
-            .hasMatch(email)) {
+        email.contains('.@') ||
+        !RegExp(
+          r'^[^\s@.<>][^\s@<>]{0,63}@'
+          r'(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$',
+        ).hasMatch(email)) {
       errors[ProfileField.email] = 'Enter a valid email address.';
     }
     if (bio.length > 280) {
@@ -104,20 +107,21 @@ class ProfileRecord {
   }) {
     final entries = [(event: event, at: at.toUtc()), ...activity];
     // Retain the latest security state even after it leaves the recent timeline.
-    final recent = entries.take(30).toList();
-    for (final types in [
-      const {ProfileEvent.enabled, ProfileEvent.disabled},
-      const {ProfileEvent.password},
-      const {ProfileEvent.login},
-    ]) {
-      if (recent.any((item) => types.contains(item.event))) continue;
-      final last = entries
-          .where((item) => types.contains(item.event))
-          .firstOrNull;
-      if (last != null) recent.add(last);
-    }
-    recent.sort((a, b) => b.at.compareTo(a.at));
-    return ProfileRecord(changes ?? info, List.unmodifiable(recent));
+    final keep = {
+      entries.indexWhere(
+        (a) =>
+            a.event == ProfileEvent.enabled || a.event == ProfileEvent.disabled,
+      ),
+      entries.indexWhere((a) => a.event == ProfileEvent.password),
+      entries.indexWhere((a) => a.event == ProfileEvent.login),
+    };
+    return ProfileRecord(
+      changes ?? info,
+      List.unmodifiable([
+        for (final (index, item) in entries.indexed)
+          if (index < 30 || keep.contains(index)) item,
+      ]),
+    );
   }
 }
 

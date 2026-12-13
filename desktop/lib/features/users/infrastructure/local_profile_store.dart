@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -14,6 +15,19 @@ class LocalProfileStore implements ProfileStore {
       throw ArgumentError('Invalid account identifier');
     }
     return File('${(await directory()).path}/roomsense-profile-$id.json');
+  }
+
+  Uint8List? _readPhoto(String? encoded) {
+    if (encoded == null) return null;
+    final bytes = base64Decode(encoded);
+    final header = ByteData.sublistView(bytes);
+    if (bytes.length < 24 ||
+        header.getUint32(0) != 0x89504e47 ||
+        header.getUint32(16) > 512 ||
+        header.getUint32(20) > 512) {
+      throw const FormatException('Invalid profile picture');
+    }
+    return bytes;
   }
 
   @override
@@ -34,15 +48,17 @@ class LocalProfileStore implements ProfileStore {
         username: json['username'] as String,
         email: json['email'] as String,
         bio: json['bio'] as String,
-        photo: json['photo'] == null
-            ? null
-            : base64Decode(json['photo'] as String),
+        photo: _readPhoto(json['photo'] as String?),
       );
       if (info.errors.isNotEmpty) {
         throw const FormatException('Invalid personal information');
       }
+      final history = json['activity'] as List;
+      if (history.length > 33 || history.any((item) => item is! Map)) {
+        throw const FormatException('Invalid account history');
+      }
       final events = <Activity>[
-        for (final item in json['activity'] as List)
+        for (final item in history)
           (
             event: ProfileEvent.values.byName(item['type'] as String),
             at: DateTime.parse(item['at'] as String).toUtc(),

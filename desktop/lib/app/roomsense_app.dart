@@ -2,14 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
-import 'package:roomsense/features/users/application/user_session.dart';
-import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
-import 'package:roomsense/features/users/presentation/session_scope.dart';
-
 import 'package:roomsense/features/users/application/profile_service.dart';
+import 'package:roomsense/features/users/application/user_session.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_account_source.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
 import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:roomsense/features/users/presentation/profile_page.dart';
+import 'package:roomsense/features/users/presentation/session_scope.dart';
 
 import 'navigation/desktop_shell.dart';
 import 'theme.dart';
@@ -43,7 +42,14 @@ class RoomSenseApp extends StatefulWidget {
 
 class _RoomSenseAppState extends State<RoomSenseApp> {
   final _local = SettingsController();
-  late ProfileController _profile = _startProfile();
+  late ProfileController _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = _startProfile();
+  }
+
   ProfileController _startProfile() => ProfileController(
     ProfileService(
       widget.session,

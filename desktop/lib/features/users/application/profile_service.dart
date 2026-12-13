@@ -47,7 +47,12 @@ class ProfileService {
       throw ArgumentError('Invalid personal details');
     }
     final next = data.record(event, _clock(), changes: info);
-    await store?.write(account.id, next);
+    try {
+      await store?.write(account.id, next);
+    } catch (_) {
+      // A failure to log activity must not lock users out of the simulation.
+      if (event != ProfileEvent.login && event != ProfileEvent.logout) rethrow;
+    }
     return next;
   }
 }
