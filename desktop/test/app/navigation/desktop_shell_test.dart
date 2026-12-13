@@ -33,6 +33,9 @@ void expectPage(WidgetTester tester, Section section) {
   } else if (section == Section.analytics) {
     expect(view, findsNothing);
     expect(find.text('Room comparison'), findsOneWidget);
+  } else if (section == Section.settings) {
+    expect(view, findsNothing);
+    expect(find.text('Accessibility'), findsOneWidget);
   } else {
     expect(
       find.descendant(of: view, matching: find.text(section.title)),
@@ -130,7 +133,7 @@ void main() {
   });
 
   testWidgets(
-    'the dashboard, live monitoring, analytics and six placeholders share the shell',
+    'the dashboard, live monitoring, analytics, settings and five placeholders share the shell',
     (tester) async {
       await launch(tester);
       expectPage(tester, Section.overview);

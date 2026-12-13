@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../domain/preferences.dart';
 
 enum SaveState { saved, saving, recovered, unavailable, failed }
@@ -30,9 +31,10 @@ class SettingsController extends ChangeNotifier {
     return controller;
   }
 
-  void set<T extends Object>(Setting<T> key,T value) {
-    if (_value.get(key) != value) _apply(_value.withValue(key,value));
+  void set<T extends Object>(Setting<T> key, T value) {
+    if (_value.get(key) != value) _apply(_value.withValue(key, value));
   }
+
   void reset([SettingsGroup? category]) => _apply(_value.reset(category));
   void retry() => _apply(_value);
 
@@ -57,7 +59,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   @override
-  void dispose(){
+  void dispose() {
     _disposed = true;
     super.dispose();
   }

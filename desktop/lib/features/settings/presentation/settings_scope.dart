@@ -8,7 +8,12 @@ export '../domain/display_format.dart';
 export '../domain/preferences.dart';
 
 class SettingsScope extends InheritedWidget {
-  const SettingsScope({super.key,required this.controller,required this.display,required super.child});
+  const SettingsScope({
+    super.key,
+    required this.controller,
+    required this.display,
+    required super.child,
+  });
   final SettingsController controller;
   final DisplayFormat display;
 
@@ -18,8 +23,10 @@ class SettingsScope extends InheritedWidget {
 }
 
 extension SettingsContext on BuildContext {
-  SettingsScope? get _scope => dependOnInheritedWidgetOfExactType<SettingsScope>();
+  SettingsScope? get _scope =>
+      dependOnInheritedWidgetOfExactType<SettingsScope>();
   SettingsController get settings => _scope!.controller;
-  DisplayFormat get display => _scope?.display ?? const DisplayFormat(Preferences());
+  DisplayFormat get display =>
+      _scope?.display ?? const DisplayFormat(Preferences());
   Preferences get prefs => display.preferences;
 }
