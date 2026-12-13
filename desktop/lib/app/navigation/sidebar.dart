@@ -13,11 +13,13 @@ class Sidebar extends StatelessWidget {
     required this.current,
     required this.onSelect,
     required this.onSearch,
+    required this.onProfile,
   });
 
   static const width = 242.0;
   final bool compact;
-  final Section current;
+  final Section? current;
+  final VoidCallback onProfile;
   final ValueChanged<Section> onSelect;
   final VoidCallback onSearch;
 
@@ -125,7 +127,12 @@ class Sidebar extends StatelessWidget {
                 horizontal: padding - 4,
                 vertical: short ? 6 : 13,
               ),
-              child: _ProfileMenu(compact: compact, onSelect: onSelect),
+              child: _ProfileMenu(
+                compact: compact,
+                onSelect: onSelect,
+                onProfile: onProfile,
+                selected: current == null,
+              ),
             ),
           ],
         ),
@@ -260,7 +267,14 @@ class _SearchButton extends StatelessWidget {
 }
 
 class _ProfileMenu extends StatelessWidget {
-  const _ProfileMenu({required this.compact, required this.onSelect});
+  const _ProfileMenu({
+    required this.compact,
+    required this.onSelect,
+    required this.onProfile,
+    required this.selected,
+  });
+  final VoidCallback onProfile;
+  final bool selected;
   final bool compact;
   final ValueChanged<Section> onSelect;
 
@@ -273,6 +287,17 @@ class _ProfileMenu extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       onSelected: onSelect,
       itemBuilder: (_) => [
+        PopupMenuItem<Section>(
+          onTap: onProfile,
+          child: Row(
+            children: [
+              const Icon(LucideIcons.circleUser, size: 17),
+              const SizedBox(width: 12),
+              Text(context.tr('My profile'), style: theme.textTheme.titleSmall),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
         for (final page in [Section.users, Section.settings])
           PopupMenuItem(
             value: page,
@@ -285,7 +310,11 @@ class _ProfileMenu extends StatelessWidget {
             ),
           ),
       ],
-      child: Padding(
+      child: Container(
+        decoration: BoxDecoration(
+          color: selected ? colors.primaryContainer : null,
+          borderRadius: BorderRadius.circular(10),
+        ),
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 9),
         child: Row(
           children: [

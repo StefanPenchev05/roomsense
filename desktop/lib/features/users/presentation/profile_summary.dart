@@ -1,80 +1,109 @@
-import 'package:roomsense/shared/presentation/strings.dart';
-import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/features/settings/presentation/settings_scope.dart';
+import 'package:roomsense/shared/presentation/strings.dart';
 
-import 'session_scope.dart';
+import 'profile_controller.dart';
+
+String displayName(BuildContext context, PersonalInfo info) {
+  final alias = context.prefs.get(Pref.name);
+  return alias.isEmpty ? info.fullName : alias;
+}
+
+class ProfileAvatar extends StatelessWidget {
+  const ProfileAvatar(
+    this.info, {
+    super.key,
+    this.radius = 18,
+    this.previewName,
+  });
+  final PersonalInfo? info;
+  final double radius;
+  final String? previewName;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name =
+        previewName ?? (info == null ? '…' : displayName(context, info!));
+    final initials = name
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+    final photo = info?.photo;
+    final fallback = Center(
+      child: Text(
+        initials,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.primary,
+          fontSize: radius * .73,
+        ),
+        textScaler: TextScaler.noScaling,
+      ),
+    );
+    return ExcludeSemantics(
+      child: ClipOval(
+        child: ColoredBox(
+          color: theme.colorScheme.primaryContainer,
+          child: SizedBox.square(
+            dimension: radius * 2,
+            child: photo == null
+                ? fallback
+                : Image.memory(
+                    photo,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => fallback,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class ProfileSummary extends StatelessWidget {
   const ProfileSummary({super.key, required this.compact});
-
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final session = SessionScope.of(context);
-    return FutureBuilder(
-      key: ObjectKey(session),
-      future: session.currentUser,
-      builder: (context, snapshot) {
-        final user = snapshot.data;
-        final alias = context.prefs.get(Pref.name);
-        final name = alias.isNotEmpty && user != null
-            ? alias
-            : user?.name ??
-                  (snapshot.hasError
-                      ? context.tr('Profile unavailable')
-                      : context.tr('Loading profile…'));
-        final role = context.tr(user?.role ?? '');
-        final initials = user == null ? '…' : _initials(name);
-        return Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: colors.primaryContainer,
-              child: Text(
-                initials,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colors.primary,
-                  fontSize: 13,
+    final profile = ProfileScope.of(context);
+    final info = profile.data?.info;
+    final name = info != null
+        ? displayName(context, info)
+        : context.tr(
+            profile.unavailable ? 'Profile unavailable' : 'Loading profile…',
+          );
+    return Row(
+      children: [
+        ProfileAvatar(info),
+        if (!compact) ...[
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  context.tr(profile.account?.owner.role ?? ''),
+                  style: theme.textTheme.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            if (!compact) ...[
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: theme.textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      role,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        );
-      },
+          ),
+        ],
+      ],
     );
   }
-
-  String _initials(String name) => name
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
-      .take(2)
-      .map((word) => word.characters.first)
-      .join()
-      .toUpperCase();
 }

@@ -10,11 +10,13 @@ class MacOSMenu extends StatelessWidget {
   const MacOSMenu({
     super.key,
     required this.onSearch,
+    required this.onProfile,
     required this.onSelect,
     required this.child,
   });
 
   final VoidCallback onSearch;
+  final VoidCallback onProfile;
   final ValueChanged<Section> onSelect;
   final Widget child;
 
@@ -30,6 +32,10 @@ class MacOSMenu extends StatelessWidget {
             const PlatformProvidedMenuItem(type: .about),
             PlatformMenuItemGroup(
               members: [
+                PlatformMenuItem(
+                  label: context.tr('My profile'),
+                  onSelected: onProfile,
+                ),
                 PlatformMenuItem(
                   label: context.tr('Settings…'),
                   shortcut: const SingleActivator(

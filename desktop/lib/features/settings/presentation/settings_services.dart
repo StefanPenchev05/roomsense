@@ -6,6 +6,7 @@ class SettingsServices extends InheritedWidget {
   const SettingsServices({
     super.key,
     required this.feed,
+    required this.openProfile,
     required this.clearCache,
     required this.cachedPlots,
     required this.resetSimulation,
@@ -13,6 +14,7 @@ class SettingsServices extends InheritedWidget {
     required super.child,
   });
   final TelemetryFeed feed;
+  final VoidCallback openProfile;
   final VoidCallback clearCache;
   final int Function() cachedPlots;
   final VoidCallback? resetSimulation;
