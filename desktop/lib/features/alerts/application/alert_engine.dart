@@ -94,8 +94,7 @@ class AlertEngine {
         return;
       final delivery = notificationDelivery(preferences, kind, level.index);
       final blocked =
-          delivery.index < Delivery.inApp.index ||
-          (kind == Notice.thresholds && !preferences.get(Pref.conditions));
+          delivery.index < Delivery.inApp.index;
       // Keep a delivery receipt even when muted or dismissed. Enabling
       // notifications later must not replay old events.
       book.notices.add(

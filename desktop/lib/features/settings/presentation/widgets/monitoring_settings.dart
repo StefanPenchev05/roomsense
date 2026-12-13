@@ -1,3 +1,4 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,9 +174,14 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                   onSelect: (v) => setState(() => level = v!),
                 ),
                 FilledButton(
-                  onPressed: () => feedback(
-                    context,
-                    switch (notificationDelivery(prefs, event, level)) {
+                  onPressed: () async {
+                    final delivery=notificationDelivery(prefs,event,level);
+                    if (delivery.index>=Delivery.inApp.index) {
+                      final saved=await AlertScope.of(context).model.test(event,level);
+                      if (!context.mounted) return;
+                      if (!saved) return feedback(context,'Couldn’t save changes. Try again.');
+                    }
+                    feedback(context,switch(delivery){
                       Delivery.disabled =>
                         'Test blocked. Notifications are off.',
                       Delivery.quiet => 'Test muted by Do Not Disturb.',
@@ -187,7 +193,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                       Delivery.desktopSound =>
                         'Simulated desktop notification with sound.',
                     },
-                  ),
+                  );},
                   child: Text(context.tr('Run test')),
                 ),
               ],
