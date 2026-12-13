@@ -84,7 +84,7 @@ class _WorkspaceState extends State<_Workspace> {
             LoadingRegion(loading:model.pending,label:'Loading alerts…',
               placeholder:Column(children:[
                 if(tab==AlertTab.active) ...[
-                  _SummaryGrid(List.filled(4,const Panel(child:SkeletonRows(count:1)))),space,
+                  SummaryGrid(List.filled(4,const Panel(child:SkeletonRows(count:1)))),space,
                 ],
                 const Panel(child:SkeletonRows(count:6,icons:true,rowHeight:72)),
               ]),
@@ -101,41 +101,3 @@ class _WorkspaceState extends State<_Workspace> {
   }
 }
 
-class AlertSummary extends StatelessWidget{
-  const AlertSummary(this.onLevel,{super.key});
-  final ValueChanged<Severity?> onLevel;
-  @override
-  Widget build(BuildContext context) {
-    final data=AlertScope.of(context).model.book.active;
-    final theme=Theme.of(context);
-    return _SummaryGrid([
-      for(final level in [null,Severity.critical,Severity.warning,Severity.info])
-        Panel(
-          padding:const EdgeInsets.symmetric(horizontal:16,vertical:15),
-          onTap:()=>onLevel(level),
-          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[
-              Icon(level?.icon??LucideIcons.activity,size:18,color:level?.ink(context)??theme.colorScheme.primary),
-              const SizedBox(width:9),
-              Expanded(child:Text(context.tr(level?.label??'Active alerts'),style:theme.textTheme.titleSmall)),
-            ]),
-            const SizedBox(height:8),
-            Text('${data.where((r)=>level==null || r.severity==level).length}',style:theme.textTheme.headlineMedium),
-          ]),
-        ),
-    ]);
-  }
-}
-
-class _SummaryGrid extends StatelessWidget {
-  const _SummaryGrid(this.items);
-  final List<Widget> items;
-  @override
-  Widget build(BuildContext context)=>LayoutBuilder(builder:(context,b){
-    final width=b.maxWidth/MediaQuery.textScalerOf(context).scale(1);
-    final cols=width>=735?4:width>=340?2:1;
-    return Wrap(spacing:12,runSpacing:12,children:[
-      for(final item in items)SizedBox(width:(b.maxWidth-(cols-1)*12)/cols,child:item),
-    ]);
-  });
-}
