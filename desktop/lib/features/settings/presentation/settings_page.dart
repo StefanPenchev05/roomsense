@@ -13,7 +13,8 @@ import 'widgets/settings_tabs.dart';
 import 'widgets/system_settings.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.initialGroup = SettingsGroup.appearance});
+  final SettingsGroup initialGroup;
   static const title = 'Application settings';
 
   Future<void> _reset(BuildContext context, [SettingsGroup? group]) async {
@@ -158,6 +159,7 @@ class SettingsPage extends StatelessWidget {
             : const Color(0xFFF6F8FC),
         child: DefaultTabController(
           length: SettingsGroup.values.length,
+          initialIndex: initialGroup.index,
           animationDuration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 180),

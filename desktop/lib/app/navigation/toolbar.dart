@@ -19,7 +19,7 @@ class WorkspaceToolbar extends StatelessWidget {
     this.onSearch,
   });
 
-  final Section current;
+  final Section? current;
   final Scenario? simulation;
   final ValueChanged<Scenario> onScenarioChanged;
   final bool collapsed;
@@ -56,7 +56,7 @@ class WorkspaceToolbar extends StatelessWidget {
           if (wide) ...[
             const VerticalDivider(width: 30, indent: 23, endIndent: 23),
             Text(
-              context.tr(current.group.label),
+              context.tr(current?.group.label ?? 'Account'),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.outline,
                 fontSize: 13.5,
@@ -74,7 +74,7 @@ class WorkspaceToolbar extends StatelessWidget {
             const SizedBox(width: 6),
           Expanded(
             child: Text(
-              context.tr(current.label),
+              context.tr(current?.label ?? 'My profile'),
               style: theme.textTheme.titleSmall,
               overflow: TextOverflow.ellipsis,
             ),

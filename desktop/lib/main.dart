@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/roomsense_app.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
+import 'features/users/infrastructure/local_profile_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,5 +16,10 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Inter'], license);
   });
   final settings = await SettingsController.restore(LocalPreferences());
-  runApp(RoomSenseApp.simulated(settings: settings));
+  runApp(
+    RoomSenseApp.simulated(
+      settings: settings,
+      profileStore: LocalProfileStore(),
+    ),
+  );
 }

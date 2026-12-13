@@ -15,6 +15,9 @@ import 'package:roomsense/features/overview/presentation/overview_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
 
+import 'package:roomsense/features/users/presentation/profile_page.dart';
+import 'package:roomsense/features/settings/presentation/settings_page.dart';
+
 import 'macos_menu.dart';
 import 'section.dart';
 import 'section_search.dart';
@@ -36,6 +39,8 @@ class _DesktopShellState extends State<DesktopShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   Section _current = Section.overview;
   bool _collapsed = false;
+  bool _profileOpen = false;
+  SettingsGroup _initialGroup = SettingsGroup.appearance;
 
   late TelemetryRepository _source;
   late OverviewController _overview;
@@ -190,10 +195,40 @@ class _DesktopShellState extends State<DesktopShell> {
     OverviewDestination.health => Section.health,
   });
 
-  void _select(Section section) {
+  void _openProfile({bool fromAccount = false}) {
+    _scaffold.currentState?.closeDrawer();
+    _monitoring.setActive(false);
+    setState(() {
+      _profileOpen = true;
+      if (fromAccount) _initialGroup = SettingsGroup.account;
+    });
+  }
+
+  Widget get _page {
+    if (_profileOpen) {
+      return ProfilePage(
+        onBack: () => _select(_current, group: _initialGroup),
+        onSettings: (group) => _select(Section.settings, group: group),
+      );
+    }
+    if (_current == Section.settings &&
+        _initialGroup != SettingsGroup.appearance) {
+      return SettingsPage(initialGroup: _initialGroup);
+    }
+    return _current.page;
+  }
+
+  void _select(
+    Section section, {
+    SettingsGroup group = SettingsGroup.appearance,
+  }) {
     _scaffold.currentState?.closeDrawer();
     _monitoring.setActive(section == Section.monitoring);
-    setState(() => _current = section);
+    setState(() {
+      _profileOpen = false;
+      _current = section;
+      _initialGroup = group;
+    });
   }
 
   Future<void> _search() async {
@@ -216,15 +251,23 @@ class _DesktopShellState extends State<DesktopShell> {
 
     Sidebar sidebar({required bool compact}) => Sidebar(
       compact: compact,
-      current: _current,
+      current: _profileOpen ? null : _current,
+      onProfile: _openProfile,
       onSelect: _select,
       onSearch: _search,
     );
 
     return MacOSMenu(
       onSearch: _search,
+      onProfile: () {
+        if (ModalRoute.isCurrentOf(context) == true) _openProfile();
+      },
       onSelect: (section) {
         if (ModalRoute.isCurrentOf(context) != true) {
+          if (_profileOpen) {
+            Navigator.of(context).maybePop();
+            return;
+          }
           Navigator.of(context).pop();
         }
         _select(section);
@@ -253,7 +296,7 @@ class _DesktopShellState extends State<DesktopShell> {
                   child: Column(
                     children: [
                       WorkspaceToolbar(
-                        current: _current,
+                        current: _profileOpen ? null : _current,
                         simulation: source is SimulatedTelemetryRepository
                             ? source.scenario
                             : null,
@@ -280,6 +323,8 @@ class _DesktopShellState extends State<DesktopShell> {
                             child: AnalyticsScope(
                               notifier: _analytics,
                               child: SettingsServices(
+                                openProfile: () =>
+                                    _openProfile(fromAccount: true),
                                 feed: _overview.feed,
                                 cachedPlots: () => _analytics.cachedPlots,
                                 clearCache: _analytics.clearPlots,
@@ -311,7 +356,7 @@ class _DesktopShellState extends State<DesktopShell> {
                                       MediaQuery.disableAnimationsOf(context)
                                       ? Duration.zero
                                       : const Duration(milliseconds: 180),
-                                  child: _current.page,
+                                  child: _page,
                                 ),
                               ),
                             ),

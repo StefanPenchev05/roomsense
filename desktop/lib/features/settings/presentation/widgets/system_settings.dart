@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kReleaseMode, kProfileMode;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:roomsense/features/users/presentation/session_scope.dart';
+import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
@@ -295,37 +295,39 @@ class _StorageSettingsState extends State<StorageSettings> {
 class AccountSettings extends StatelessWidget {
   const AccountSettings({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: SessionScope.of(context).currentUser,
-    builder: (context, state) {
-      final user = state.data;
-      return GroupCard(
-        'Account',
-        [
-          SettingRow(
-            'Signed in as',
-            Text(user?.name ?? context.tr('Profile unavailable')),
-          ),
-          SettingRow('Role', Text(context.tr(user?.role ?? 'Unknown'))),
+  Widget build(BuildContext context) {
+    final profile = ProfileScope.of(context);
+    final user = profile.data?.info;
+    return GroupCard(
+      'Account',
+      [
+        SettingRow(
+          'Signed in as',
+          Text(user?.fullName ?? context.tr('Profile unavailable')),
+        ),
+        SettingRow(
+          'Role',
+          Text(context.tr(profile.account?.owner.role ?? 'Unknown')),
+        ),
+        if (user != null)
           TextPreference(
             'Display name',
             Pref.name,
             'Use up to 48 characters.',
-            hint: user?.name,
+            hint: user.fullName,
           ),
-          for (final label in ['Change password', 'Account security'])
-            SettingRow(
-              label,
-              Text(
-                context.tr('Coming soon'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-        ],
-        description: 'Simulated account. A display name changes the local sidebar only. Clear it to restore your original name.',
-      );
-    },
-  );
+        SettingRow(
+          'Personal information and security',
+          OutlinedButton.icon(
+            onPressed: SettingsServices.of(context).openProfile,
+            icon: const Icon(LucideIcons.circleUser, size: 16),
+            label: Text(context.tr('My profile')),
+          ),
+        ),
+      ],
+      description: 'This display name is shared with your profile. Leave it empty to use your full name.',
+    );
+  }
 }
 
 class AboutSettings extends StatefulWidget {

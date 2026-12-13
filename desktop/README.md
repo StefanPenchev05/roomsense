@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. Settings configures these views and the shared simulation. The other five sections have navigable placeholders. A simulated user is available throughout the app. No sensor, server, database or credentials are required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. The shell opens on Overview. Live monitoring and Analytics share its simulated data. Settings configures these views and the shared simulation. The other five sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or credentials are required.
 
 ## Run locally
 
@@ -24,6 +24,17 @@ Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. 
 
 On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settings.
 
+## My profile
+
+Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS. **Users & access** remains reserved for future administration.
+
+- **Edit profile** changes your name, username, email address, optional description and picture. Choose a PNG or JPEG up to 8 MB and 40 megapixels. **Save changes** updates the sidebar and account details. Cancel or press Escape to review unsaved changes before discarding them.
+- **Preferences** opens the corresponding Settings tab. The display name is the same preference in both places. Clearing it or resetting Account settings restores the full name and preserves the rest of the profile.
+- **Account security** simulates password changes, two-factor status and a single desktop session. **Sign out** ends the current simulation. Select **Continue as …** to return. A new launch starts a simulated session. RoomSense never asks for credentials or contacts an authentication service.
+- **Recent activity** shows timestamped changes and session events. Choose **View all** for up to 30 entries. The role and permissions come from the simulated workspace and are read-only.
+
+RoomSense stores the editable profile, a resized PNG copy of the picture and simulated activity in `roomsense-profile-<account ID>.json` in the local application support directory. The file is unencrypted. Use sample information. The original picture can be moved or deleted after saving. If the file is malformed, the profile shows a warning and simulated defaults. If storage is unavailable, you can retry.
+
 ## Application settings
 
 Select a tab below the Settings heading to open a category. The tabs stay visible while you scroll through its controls. In smaller windows, scroll horizontally or use the arrows at either end of the bar to reach more tabs.
@@ -35,7 +46,7 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 - **Monitoring** sets initial rooms, measurements, periods and refresh intervals. Temporary filters stay in their views. With automatic refresh off, the app requests one initial snapshot and provides manual refresh controls. Hiding outdated readings leaves alerts and historical data available.
 - **Notifications** previews event, severity, delivery and Do Not Disturb rules locally. No operating system alerts or sounds are emitted. **Connection** simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
 - **Data & storage** controls the filename, separator, headings, gaps, display units and regional timestamps for CSV files. Clearing cached chart series preserves measurements. Resetting the simulation replaces its in-memory samples. Neither action deletes existing exports or preferences.
-- **Account** lets you change the local display name. Sign-in, password changes and account security are simulated or reserved for future work. **About** includes build, platform, project and licence information.
+- **Account** shows the signed-in user and role, edits the shared display name and links to **My profile**. **About** includes build, platform, project and licence information.
 
 **Reset category** and **Reset all settings** ask for confirmation. They preserve measurements and exported files.
 
@@ -78,7 +89,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Raspberry Pi and service health |
-| [users](lib/features/users) | Current session, authentication and user access |
+| [users](lib/features/users) | Personal profile, session, simulated security and activity |
 | [settings](lib/features/settings) | Application preferences |
 
 ### Inside a feature
@@ -92,7 +103,7 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 | Infrastructure | Simulated sources, future API adapters and data conversion | Domain contracts |
 | Presentation | Flutter widgets, view state and formatting | Application and domain |
 
-[RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one profile read, including while it is pending. A failed read can be retried. A new session starts with its own profile. [SessionScope](lib/features/users/presentation/session_scope.dart) makes the same session available above the navigator, including in dialogs.
+[RoomSenseApp.simulated](lib/app/roomsense_app.dart) passes a [simulated repository](lib/features/users/infrastructure/simulated_session_repository.dart) into [UserSession](lib/features/users/application/user_session.dart). The session shares one identity read across callers. [ProfileService](lib/features/users/application/profile_service.dart) combines the assigned [account](lib/features/users/infrastructure/simulated_account_source.dart) with editable data from the injected [profile store](lib/features/users/infrastructure/local_profile_store.dart). [ProfileScope](lib/features/users/presentation/profile_controller.dart) shares the restored profile with the sidebar, Settings and dialogs above the navigator.
 
 [SettingsController](lib/features/settings/presentation/settings_controller.dart) saves validated [preferences](lib/features/settings/domain/preferences.dart) through an injected [local store](lib/features/settings/infrastructure/local_preferences.dart). [SettingsScope](lib/features/settings/presentation/settings_scope.dart) shares one display formatter above the navigator. The shell applies monitoring defaults on launch and when the corresponding preference changes. [Notification policy](lib/features/settings/application/notification_policy.dart) is independent of the alert records.
 

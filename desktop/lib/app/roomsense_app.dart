@@ -2,8 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
+import 'package:roomsense/features/users/application/profile_service.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_account_source.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_session_repository.dart';
+import 'package:roomsense/features/users/presentation/profile_controller.dart';
+import 'package:roomsense/features/users/presentation/profile_page.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
 
 import 'navigation/desktop_shell.dart';
@@ -15,14 +19,19 @@ class RoomSenseApp extends StatefulWidget {
     required this.session,
     this.overviewRepository,
     this.settings,
+    this.profileStore,
   });
 
-  factory RoomSenseApp.simulated({SettingsController? settings}) =>
-      RoomSenseApp(
-        session: UserSession(const SimulatedSessionRepository()),
-        settings: settings,
-      );
+  factory RoomSenseApp.simulated({
+    SettingsController? settings,
+    ProfileStore? profileStore,
+  }) => RoomSenseApp(
+    session: UserSession(const SimulatedSessionRepository()),
+    settings: settings,
+    profileStore: profileStore,
+  );
 
+  final ProfileStore? profileStore;
   final UserSession session;
   final TelemetryRepository? overviewRepository;
   final SettingsController? settings;
@@ -33,9 +42,35 @@ class RoomSenseApp extends StatefulWidget {
 
 class _RoomSenseAppState extends State<RoomSenseApp> {
   final _local = SettingsController();
+  late ProfileController _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = _startProfile();
+  }
+
+  ProfileController _startProfile() => ProfileController(
+    ProfileService(
+      widget.session,
+      const SimulatedAccountSource(),
+      widget.profileStore,
+    ),
+  )..load();
+
+  @override
+  void didUpdateWidget(RoomSenseApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.session != oldWidget.session ||
+        widget.profileStore != oldWidget.profileStore) {
+      _profile.dispose();
+      _profile = _startProfile();
+    }
+  }
 
   @override
   void dispose() {
+    _profile.dispose();
     _local.dispose();
     super.dispose();
   }
@@ -84,20 +119,25 @@ class _RoomSenseAppState extends State<RoomSenseApp> {
               child: SettingsScope(
                 controller: controller,
                 display: display,
-                child: SessionScope(session: widget.session, child: navigator!),
+                child: SessionScope(
+                  session: widget.session,
+                  child: ProfileScope(notifier: _profile, child: navigator!),
+                ),
               ),
             );
           },
           home: Builder(
-            builder: (context) => DesktopShell(
-              repository: widget.overviewRepository,
-              onToggleTheme: () => controller.set(
-                Pref.theme,
-                Theme.of(context).brightness == Brightness.dark
-                    ? 'light'
-                    : 'dark',
-              ),
-            ),
+            builder: (context) => ProfileScope.of(context).signedOut
+                ? const SignedOutPage()
+                : DesktopShell(
+                    repository: widget.overviewRepository,
+                    onToggleTheme: () => controller.set(
+                      Pref.theme,
+                      Theme.of(context).brightness == Brightness.dark
+                          ? 'light'
+                          : 'dark',
+                    ),
+                  ),
           ),
         );
       },
