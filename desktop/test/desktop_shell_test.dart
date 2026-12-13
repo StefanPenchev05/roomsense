@@ -1,0 +1,140 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:roomsense/app/roomsense_app.dart';
+import 'package:roomsense/navigation/section.dart';
+import 'package:roomsense/navigation/section_search.dart';
+import 'package:roomsense/navigation/sidebar.dart';
+import 'package:roomsense/shared/section_placeholder.dart';
+
+Future<void> launch(
+  WidgetTester tester, {
+  Size size = const Size(1200, 780),
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const RoomSenseApp());
+  await tester.pumpAndSettle();
+}
+
+void expectPage(WidgetTester tester, Section page) {
+  final view = find.byType(SectionPlaceholder);
+  expect(tester.widget<SectionPlaceholder>(view).section, page);
+  expect(
+    find.descendant(of: view, matching: find.text(page.title)),
+    findsOneWidget,
+  );
+  expect(find.text('Coming soon'), findsOneWidget);
+  expect(tester.widget<Sidebar>(find.byType(Sidebar).first).current, page);
+  expect(tester.takeException(), isNull);
+}
+
+void main() {
+  testWidgets(
+    'all nine destinations share the shell and open the correct placeholder',
+    (tester) async {
+      await launch(tester);
+      expectPage(tester, Section.overview);
+      expect(Section.values, hasLength(9));
+      for (final page in Section.values) {
+        final item = find.descendant(
+          of: find.byType(Sidebar),
+          matching: find.text(page.label),
+        );
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+        expectPage(tester, page);
+      }
+    },
+  );
+
+  for (final modifier in [
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.metaLeft,
+  ]) {
+    testWidgets(
+      'search with ${modifier.keyLabel}+K supports filtering and arrow navigation',
+      (tester) async {
+        await launch(tester);
+        await tester.sendKeyDownEvent(modifier);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+        await tester.sendKeyUpEvent(modifier);
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        await tester.enterText(field, 'unknown');
+        await tester.pumpAndSettle();
+        expect(find.text('No matching sections'), findsOneWidget);
+        await tester.enterText(field, 'management');
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(SectionSearch), findsNothing);
+        expectPage(tester, Section.devices);
+      },
+    );
+  }
+
+  testWidgets('closing search and changing theme preserve the selected page', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.tap(find.byTooltip('Open alerts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SectionSearch), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(SectionSearch), findsNothing);
+    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Switch to light mode'), findsOneWidget);
+    expectPage(tester, Section.alerts);
+  });
+
+  testWidgets(
+    'navigation stays usable when collapsed and resized to a drawer',
+    (tester) async {
+      await launch(tester);
+      await tester.tap(find.byTooltip('Collapse sidebar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Analytics'));
+      await tester.pumpAndSettle();
+      expectPage(tester, Section.analytics);
+
+      for (final size in [
+        const Size(820, 600),
+        const Size(640, 450),
+        const Size(360, 360),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await tester.tap(find.byTooltip('Open sidebar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Live monitoring'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsNothing);
+      tester.view.physicalSize = const Size(1200, 780);
+      await tester.pumpAndSettle();
+      expectPage(tester, Section.monitoring);
+    },
+  );
+
+  testWidgets('profile menu links to user management', (tester) async {
+    await launch(tester);
+    await tester.tap(find.byTooltip('Account menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(PopupMenuItem<Section>, 'Users & access'),
+    );
+    await tester.pumpAndSettle();
+    expectPage(tester, Section.users);
+  });
+}

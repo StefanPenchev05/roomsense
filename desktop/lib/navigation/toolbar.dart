@@ -1,0 +1,119 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'section.dart';
+
+class WorkspaceToolbar extends StatelessWidget {
+  const WorkspaceToolbar({
+    super.key,
+    required this.current,
+    required this.collapsed,
+    required this.onMenu,
+    required this.onToggleTheme,
+    required this.onAlerts,
+    this.onSearch,
+  });
+
+  final Section current;
+  final bool collapsed;
+  final VoidCallback onMenu;
+  final VoidCallback onAlerts;
+  final VoidCallback onToggleTheme;
+  final VoidCallback? onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final narrow = onSearch != null;
+    final wide = MediaQuery.sizeOf(context).width >= 810;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 6 : 22),
+      height: 66,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: collapsed ? 'Open sidebar' : 'Collapse sidebar',
+            onPressed: onMenu,
+            icon: Icon(narrow ? LucideIcons.menu : LucideIcons.panelLeft),
+          ),
+          if (wide) ...[
+            const VerticalDivider(width: 30, indent: 23, endIndent: 23),
+            Text(
+              current.group.label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.outline,
+                fontSize: 13.5,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Icon(
+                LucideIcons.chevronRight,
+                color: colors.outline,
+                size: 14,
+              ),
+            ),
+          ] else
+            const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              current.label,
+              style: theme.textTheme.titleSmall,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (onSearch != null)
+            IconButton(
+              tooltip: 'Search sections',
+              onPressed: onSearch,
+              icon: const Icon(LucideIcons.search),
+            ),
+          if (!narrow) ...[
+            Tooltip(
+              message: 'RoomSense is using simulated data. No hardware is connected.',
+              child: Row(
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF18B584),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF18B584).withValues(alpha: .13),
+                          spreadRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Text(
+                    'Simulation mode',
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+            const VerticalDivider(width: 36, indent: 23, endIndent: 23),
+          ],
+          IconButton(
+            tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+            onPressed: onToggleTheme,
+            icon: Icon(dark ? LucideIcons.sun : LucideIcons.moon),
+          ),
+          IconButton(
+            tooltip: 'Open alerts',
+            onPressed: onAlerts,
+            icon: const Icon(LucideIcons.bell),
+          ),
+        ],
+      ),
+    );
+  }
+}

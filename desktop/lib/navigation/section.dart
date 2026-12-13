@@ -77,7 +77,14 @@ enum Section {
     'Choose display preferences, measurement units, and connection settings for RoomSense.',
   );
 
-  const Section(this.group, this.icon, this.label, this.title, this.description, {this.keywords = ''});
+  const Section(
+    this.group,
+    this.icon,
+    this.label,
+    this.title,
+    this.description, {
+    this.keywords = '',
+  });
 
   final SectionGroup group;
   final IconData icon;
@@ -88,6 +95,10 @@ enum Section {
 
   bool matches(String query) {
     final text = '$label $title $keywords'.toLowerCase();
-    return query.toLowerCase().trim().split(RegExp(r'[\s-]+')).every(text.contains);
+    return query
+        .toLowerCase()
+        .trim()
+        .split(RegExp(r'[\s-]+'))
+        .every(text.contains);
   }
 }

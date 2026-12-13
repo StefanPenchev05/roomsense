@@ -59,7 +59,11 @@ class _DesktopShellState extends State<DesktopShell> {
         child: Scaffold(
           key: _scaffold,
           drawer: useDrawer
-              ? Drawer(width: Sidebar.width, shape: const RoundedRectangleBorder(), child: sidebar(compact: false))
+              ? Drawer(
+                  width: Sidebar.width,
+                  shape: const RoundedRectangleBorder(),
+                  child: sidebar(compact: false),
+                )
               : null,
           body: Row(
             children: [
@@ -84,7 +88,8 @@ class _DesktopShellState extends State<DesktopShell> {
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero : const Duration(milliseconds: 180),
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
                         child: _pageFor(_current),
                       ),
                     ),
@@ -99,8 +104,6 @@ class _DesktopShellState extends State<DesktopShell> {
   }
 
   // Replace individual cases with feature widgets as they become available.
-  Widget _pageFor(Section section) => SectionPlaceholder(
-    key: ValueKey(section),
-    section: section,
-  );
+  Widget _pageFor(Section section) =>
+      SectionPlaceholder(key: ValueKey(section), section: section);
 }

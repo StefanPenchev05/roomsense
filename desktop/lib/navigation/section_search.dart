@@ -1,0 +1,131 @@
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'section.dart';
+
+class SectionSearch extends StatefulWidget {
+  const SectionSearch({super.key});
+
+  @override
+  State<SectionSearch> createState() => _SectionSearchState();
+}
+
+class _SectionSearchState extends State<SectionSearch> {
+  final _items = {for (final section in Section.values) section: GlobalKey()};
+  final _scroll = ScrollController();
+  List<Section> _results = Section.values;
+  int _highlight = 0;
+
+  void _filter(String query) {
+    setState(() {
+      _results = Section.values
+          .where((section) => section.matches(query))
+          .toList();
+      _highlight = 0;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _move(int delta) {
+    if (_results.isEmpty) return;
+    setState(() => _highlight = (_highlight + delta) % _results.length);
+    final item = _items[_results[_highlight]]!.currentContext!;
+    Scrollable.ensureVisible(item, alignment: .5);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Dialog(
+      insetPadding: const EdgeInsets.all(24),
+      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 480),
+      clipBehavior: Clip.antiAlias,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(
+                children: [
+                  const SizedBox(width: 6),
+                  Icon(LucideIcons.search, size: 19, color: colors.outline),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: TextField(
+                      autofocus: true,
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15),
+                      decoration: const InputDecoration(
+                        hintText: 'Search sections',
+                        border: InputBorder.none,
+                      ),
+                      onChanged: _filter,
+                      onSubmitted: (_) {
+                        if (_results.isNotEmpty) {
+                          Navigator.pop(context, _results[_highlight]);
+                        }
+                      },
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close search',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(LucideIcons.x),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            Flexible(
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  children: [
+                    if (_results.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'No matching sections',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    for (final (index, section) in _results.indexed)
+                      ListTile(
+                        key: _items[section],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        minTileHeight: 44,
+                        leading: Icon(section.icon, size: 18),
+                        selected: _highlight == index,
+                        selectedTileColor: colors.primaryContainer,
+                        title: Text(section.label),
+                        titleTextStyle: theme.textTheme.bodyMedium,
+                        trailing: _highlight == index
+                            ? const Icon(LucideIcons.cornerDownLeft, size: 16)
+                            : null,
+                        onTap: () => Navigator.pop(context, section),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
