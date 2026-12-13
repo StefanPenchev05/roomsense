@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:roomsense/features/rooms/application/room_service.dart';
+import 'package:roomsense/features/rooms/application/room_projection.dart';
+import 'package:roomsense/features/rooms/domain/room_directory.dart';
+
 import '../domain/environment.dart';
 
 enum Scenario {
@@ -18,13 +22,21 @@ enum Scenario {
 }
 
 class SimulatedTelemetryRepository implements TelemetryRepository {
-  SimulatedTelemetryRepository({DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      _start = (clock ?? DateTime.now)();
+  SimulatedTelemetryRepository({
+    DateTime Function()? clock,
+    RoomStore? roomStore,
+  }) : _clock = clock ?? DateTime.now,
+       _start = (clock ?? DateTime.now)() {
+    management = RoomService(_seed, roomStore, origin: _start, clock: _clock);
+  }
+  late final RoomService management;
   final DateTime Function() _clock;
   DateTime _start;
   void reset() {
-    _start = _clock();
+    if (management.log.changes.isEmpty) {
+      _start = _clock();
+      management.log = (origin: _start, changes: const []);
+    }
     _scenarioStart = _start;
     _scenario = Scenario.live;
     _last = null;
@@ -71,14 +83,23 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
 
   Snapshot? _last;
 
-  static const _names = [
-    'Conference A',
-    'Open Office',
-    'Lab 204',
-    'Studio',
-    'Library',
-    'Lounge',
+  static const _seedRooms = [
+    RoomInfo('Conference A', RoomKind.meeting, code: 'A-101'),
+    RoomInfo('Open Office', RoomKind.office, code: 'A-102'),
+    RoomInfo('Lab 204', RoomKind.lab, code: 'B-204'),
+    RoomInfo('Studio', RoomKind.studio, code: 'B-205'),
+    RoomInfo('Library', RoomKind.library, code: 'C-301'),
+    RoomInfo('Lounge', RoomKind.lounge, code: 'C-302'),
   ];
+  static String _deviceId(int index) =>
+      'RS-${(index + 1).toString().padLeft(2, '0')}';
+  static RoomDirectory _seed() => RoomDirectory(
+    {for (final (i, room) in _seedRooms.indexed) 'room-${i + 1}': room},
+    {
+      for (var i = 0; i < _seedRooms.length * 2; i++)
+        _deviceId(i): 'room-${i ~/ 2 + 1}',
+    },
+  );
   static const _base = [
     [23.1, 47, 815, 49],
     [22.0, 42, 600, 46],
@@ -98,13 +119,25 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     if (mode == Scenario.slow) {
       await Future<void>.delayed(const Duration(seconds: 2));
     }
-    final now = _clock();
+    await management.restore();
+    if (_start != management.log.origin) {
+      _start = management.log.origin;
+      _received.clear();
+    }
+    final lastChange = management.log.changes.lastOrNull?.at;
+    final instant = _clock();
+    final now = lastChange != null && instant.isBefore(lastChange)
+        ? lastChange
+        : instant;
     if (mode == Scenario.offline || mode == Scenario.backend) {
       final last =
           _last ??
           _build(now.subtract(const Duration(minutes: 8)), Scenario.live);
       return Snapshot(
         rooms: last.rooms,
+        archivedRooms: last.archivedRooms,
+        unassigned: last.unassigned,
+        revision: last.revision,
         timestamps: last.timestamps,
         liveTimestamps: last.liveTimestamps,
         acknowledged: last.acknowledged,
@@ -130,6 +163,18 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       for (var i = step - steps; i < step; i++) _start.add(interval * i),
       now,
     ];
+    // Retain the observation on each side of an edit between regular samples.
+    if (management.log.changes.isNotEmpty) {
+      final first = times.first;
+      final distinct = times.toSet();
+      for (final edit in management.log.changes) {
+        for (final tick in [edit.observed, edit.at]) {
+          if (tick.isAfter(first) && tick.isBefore(now) && distinct.add(tick))
+            times.add(tick);
+        }
+      }
+      times.sort();
+    }
     final recent = _recentTimes(now);
     final samples = [...times, ...recent];
     final live = mode == Scenario.live || mode == Scenario.slow;
@@ -146,24 +191,15 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     final event = [
       for (final t in minutes) math.exp(-math.pow((t + 160) / 18, 2)),
     ];
-    final rooms = <Room>[];
+    final inventory = <Device>[];
+    final channels = <Metric, List<SensorSeries>>{};
     for (
       var index = 0;
-      index < _names.length && mode != Scenario.empty;
+      index < _seedRooms.length &&
+          mode != Scenario.empty &&
+          mode != Scenario.noDevices;
       index++
     ) {
-      final id = 'room-${index + 1}';
-      if (mode == Scenario.noDevices) {
-        rooms.add(
-          Room(
-            id: id,
-            name: _names[index],
-            devices: const [],
-            sensors: const {},
-          ),
-        );
-        continue;
-      }
       final devices = List.generate(2, (i) {
         final offline =
             i == 1 &&
@@ -177,7 +213,17 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             ? 3 + phase
             : phase - 9;
         return Device(
-          'RS-${(index * 2 + i + 1).toString().padLeft(2, '0')}',
+          _deviceId(index * 2 + i),
+          name: i == 0
+              ? 'Climate monitor'
+              : index == 5
+              ? 'Room gateway'
+              : 'Sound monitor',
+          metrics: i == 0
+              ? const {Metric.temperature, Metric.humidity, Metric.co2}
+              : index == 5
+              ? const {}
+              : const {Metric.noise},
           connected: !offline,
           lastSeen: now.subtract(Duration(seconds: (age * 60).round())),
         );
@@ -189,7 +235,7 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             math.sin(minutes[i] / 18 + index * .35) * .22 +
             math.sin(minutes[i] / 8 + index) * .13,
       );
-      final sensors = <Metric, SensorSeries>{};
+      inventory.addAll(devices);
       for (final metric in Metric.values) {
         if (metric == Metric.noise && index == 5) continue;
         final device = devices[metric == Metric.noise ? 1 : 0];
@@ -246,27 +292,29 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
               ? value.roundToDouble()
               : (value * 10).round() / 10;
         });
-        sensors[metric] = SensorSeries(
-          device: device,
-          sensorId:
-              '${const ['T', 'RH', 'CO2', 'MIC'][metric.index]}-${device.id.substring(3)}',
-          failed: failed,
-          values: values.sublist(0, times.length),
-          liveValues: values.sublist(times.length),
-          lastReading: last,
-        );
+        channels
+            .putIfAbsent(metric, () => [])
+            .add(
+              SensorSeries(
+                device: device,
+                sensorId:
+                    '${const ['T', 'RH', 'CO2', 'MIC'][metric.index]}-${device.id.substring(3)}',
+                failed: failed,
+                values: values.sublist(0, times.length),
+                liveValues: values.sublist(times.length),
+                lastReading: last,
+              ),
+            );
       }
-      rooms.add(
-        Room(id: id, name: _names[index], devices: devices, sensors: sensors),
-      );
     }
-    return Snapshot(
-      rooms: rooms,
-      timestamps: times,
-      liveTimestamps: recent,
-      piOnline: true,
-      backendOnline: true,
-      acknowledged: const {'RS-05/humidity'},
+    return projectRooms(
+      directory: management.directory,
+      revision: management.log.changes.length,
+      times: times,
+      recent: recent,
+      inventory: inventory,
+      channels: channels,
+      empty: mode == Scenario.empty,
     );
   }
 }

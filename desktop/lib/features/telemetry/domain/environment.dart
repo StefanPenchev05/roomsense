@@ -4,6 +4,10 @@ const staleAfter = Duration(minutes: 5);
 
 enum Availability { current, unavailable, outdated, failed, unsupported }
 
+typedef Bands = (double, double, double, double);
+typedef LimitRevision = ({DateTime since, Map<Metric, Bands> overrides});
+typedef Occupancy = ({DateTime? start, DateTime? end});
+
 /// Illustrative demo bands, configurable independently of the widgets.
 enum Metric {
   temperature('Temperature', '°C', 1, (15, 18, 26, 30), 1.5),
@@ -21,11 +25,30 @@ enum Metric {
   final String label;
   final String unit;
   final int decimals;
-  final (double, double, double, double) bands;
+  final Bands bands;
   final double changeLimit;
 
-  Condition evaluate(double value) {
-    final (lowCritical, lowWarning, highWarning, highCritical) = bands;
+  bool get twoSided => this == temperature || this == humidity;
+
+  bool validBands(Bands limits) {
+    final (lc, lw, hw, hc) = limits;
+    final max = switch (this) {
+      Metric.temperature => 150,
+      Metric.humidity => 100,
+      Metric.noise => 200,
+      Metric.co2 => 1000000,
+    };
+    return (twoSided
+            ? lc >= (this == temperature ? -100 : 0) && lc < lw
+            : lc == 0 && lw == 0) &&
+        lw < hw &&
+        hw < hc &&
+        hc <= max;
+  }
+
+  Condition evaluate(double value, [Bands? limits]) {
+    final (lowCritical, lowWarning, highWarning, highCritical) =
+        limits ?? bands;
     if (value < lowCritical || value >= highCritical) return Condition.critical;
     if (value < lowWarning || value >= highWarning) return Condition.warning;
     return Condition.healthy;
@@ -44,7 +67,15 @@ enum Period {
 }
 
 class Device {
-  const Device(this.id, {required this.connected, required this.lastSeen});
+  const Device(
+    this.id, {
+    required this.connected,
+    required this.lastSeen,
+    this.metrics = const {},
+    this.name = '',
+  });
+  final Set<Metric> metrics;
+  final String name;
   final String id;
   final bool connected;
   final DateTime lastSeen;
@@ -56,6 +87,7 @@ class SensorSeries {
     required this.device,
     this.sensorId,
     this.failed = false,
+    this.intervals = const [],
     this.liveValues = const [],
     required this.values,
     required this.lastReading,
@@ -63,6 +95,15 @@ class SensorSeries {
   final Device device;
   final String? sensorId;
   final bool failed;
+  // Empty for sources without assignment history.
+  final List<Occupancy> intervals;
+  bool assignedAt(DateTime time) =>
+      intervals.isEmpty ||
+      intervals.any(
+        (span) =>
+            (span.start == null || !time.isBefore(span.start!)) &&
+            (span.end == null || time.isBefore(span.end!)),
+      );
 
   /// Fine-grained samples aligned with Snapshot.liveTimestamps, when supplied.
   final List<double?> liveValues;
@@ -86,14 +127,71 @@ class Room {
     required this.name,
     required this.devices,
     required this.sensors,
+    this.history = const {},
+    this.limits = const [],
+    this.archived = false,
   });
   final String id;
   final String name;
   final List<Device> devices;
   final Map<Metric, SensorSeries> sensors;
 
-  Availability availability(Metric metric, DateTime now) =>
-      sensors[metric]?.availability(now) ?? Availability.unsupported;
+  final bool archived;
+  final List<LimitRevision> limits;
+
+  Bands bands(Metric metric, [DateTime? time]) {
+    for (final change in limits.reversed) {
+      if (time == null || !time.isBefore(change.since)) {
+        return change.overrides[metric] ?? metric.bands;
+      }
+    }
+    return metric.bands;
+  }
+
+  Condition evaluate(Metric metric, double value, [DateTime? time]) =>
+      metric.evaluate(value, bands(metric, time));
+
+  // Channels stay addressable for historical queries after a device moves.
+  final Map<Metric, List<SensorSeries>> history;
+  List<SensorSeries> channels(Metric metric) =>
+      history[metric] ?? [?sensors[metric]];
+
+  Iterable<SensorSeries> current(Metric metric) =>
+      channels(metric).where((s) => devices.any((d) => d.id == s.device.id));
+
+  Availability availability(Metric metric, DateTime now) {
+    final states = current(metric).map((s) => s.availability(now)).toSet();
+    for (final state in [
+      Availability.current,
+      Availability.failed,
+      Availability.outdated,
+      Availability.unavailable,
+    ]) {
+      if (states.contains(state)) return state;
+    }
+    return Availability.unsupported;
+  }
+
+  double? value(Metric metric, DateTime now) {
+    final values = current(metric)
+        .where((s) => s.availability(now) == Availability.current)
+        .map((s) => s.values.last!)
+        .toList();
+    return values.isEmpty
+        ? null
+        : values.reduce((a, b) => a + b) / values.length;
+  }
+
+  DateTime? get lastMeasurement {
+    DateTime? last;
+    for (final m in Metric.values) {
+      for (final channel in channels(m)) {
+        final time = channel.lastReading;
+        if (time != null && (last == null || time.isAfter(last))) last = time;
+      }
+    }
+    return last;
+  }
 
   int get connected => devices.where((d) => d.connected).length;
 }
@@ -101,6 +199,9 @@ class Room {
 class Snapshot {
   const Snapshot({
     required this.rooms,
+    this.archivedRooms = const [],
+    this.unassigned = const [],
+    this.revision = 0,
     required this.timestamps,
     this.liveTimestamps = const [],
     required this.piOnline,
@@ -109,6 +210,12 @@ class Snapshot {
   });
 
   final List<Room> rooms;
+  final List<Room> archivedRooms;
+  final List<Device> unassigned;
+  final int revision;
+  List<Room> get historyRooms => [...rooms, ...archivedRooms];
+  Iterable<Device> get inventory =>
+      rooms.expand((r) => r.devices).followedBy(unassigned);
   final List<DateTime> timestamps;
   final List<DateTime> liveTimestamps;
   final bool piOnline;
