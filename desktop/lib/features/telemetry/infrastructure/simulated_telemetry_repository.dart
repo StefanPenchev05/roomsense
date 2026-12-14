@@ -99,8 +99,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       _gaps.add((start: _scenarioStart, end: now));
     }
     if (value == Scenario.restart ||
-        _scenario == Scenario.offline && value != Scenario.offline)
+        _scenario == Scenario.offline && value != Scenario.offline) {
       _restart = now;
+    }
     _scenario = value;
     _scenarioStart = now;
   }
@@ -293,8 +294,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             ? _scenarioStart.subtract(const Duration(minutes: 2))
             : device.lastSeen;
         final values = List<double?>.generate(samples.length, (i) {
-          if (samples[i].isAfter(last) || gaps.contains(samples[i]))
+          if (samples[i].isAfter(last) || gaps.contains(samples[i])) {
             return null;
+          }
           final t = minutes[i];
           // Keep the Studio gap in history after its device reconnects.
           if (live &&

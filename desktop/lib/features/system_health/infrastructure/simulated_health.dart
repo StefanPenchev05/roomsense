@@ -8,7 +8,7 @@ import '../application/assessment.dart';
 /// Synthetic aggregate counters for a trailing minute. Each simulated
 /// submission carries one measurement. No endpoint or credentials are used.
 class SimulatedHealth implements HealthSource {
-  DateTime? _boot, _started, _last;
+  DateTime? _boot, _started, _last, _brokerStart;
   final _success = <Component, DateTime>{};
   Set<SystemFault> _previous = {};
   int _interruptions = 0, _reconnections = 0, _pending = 0;
@@ -87,11 +87,19 @@ class SimulatedHealth implements HealthSource {
     _started ??= _boot!.add(const Duration(seconds: 14)).isAfter(time)
         ? _boot
         : _boot!.add(const Duration(seconds: 14));
-    if (has(SystemFault.tunnel) && !_previous.contains(SystemFault.tunnel))
+    if (has(SystemFault.tunnel) && !_previous.contains(SystemFault.tunnel)) {
       _interruptions++;
-    if (mqtt && _previous.contains(SystemFault.broker)) _reconnections++;
-    if (db && (_backup == null || time.difference(_backup!).inDays > 0))
+    }
+    if (mqtt && _previous.contains(SystemFault.broker)) {
+      _reconnections++;
+      _brokerStart = time;
+    }
+    if (_brokerStart == null || _brokerStart!.isBefore(_boot!)) {
+      _brokerStart = _boot;
+    }
+    if (db && (_backup == null || time.difference(_backup!).inDays > 0)) {
       _backup = time.subtract(const Duration(hours: 4));
+    }
     final fleet = inspectFleet(snapshot, time, unknown: !snapshot.online);
     final states = serviceStates(faults, fleet);
     final channels = snapshot.inventory
@@ -190,6 +198,7 @@ class SimulatedHealth implements HealthSource {
       point: HealthPoint(time, states, values),
       fleet: fleet,
       boot: _boot!,
+      brokerStart: _brokerStart!,
       applicationStart: _started!,
       faults: faults,
       rates: rates,

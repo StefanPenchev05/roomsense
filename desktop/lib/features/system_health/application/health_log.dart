@@ -32,12 +32,13 @@ class HealthLog {
         (data.online &&
             data.timestamps.isNotEmpty &&
             now.difference(data.syncedAt) >= staleAfter)) {
-      if (!lost)
+      if (!lost) {
         event(
           Component.api,
           EventLevel.warning,
           origin == null ? 'Health data unavailable' : 'Data sync failed',
         );
+      }
       current = HealthPoint(now, {}, {});
     } else {
       final next = origin.observe(now, data, slow: slow);
@@ -70,12 +71,13 @@ class HealthLog {
           f.interruptsSync ? EventLevel.critical : EventLevel.warning,
           f.label,
         );
-        if (f.interruptsSync)
+        if (f.interruptsSync) {
           event(
             Component.api,
             EventLevel.warning,
             'Measurement sync interrupted',
           );
+        }
       }
       if (previous != null) {
         for (final f in previous.faults.difference(next.faults)) {
@@ -107,13 +109,14 @@ class HealthLog {
         }
 
         final message = issue(d);
-        if (message != issue(before))
+        if (message != issue(before)) {
           event(
             Component.fleet,
             message == null ? EventLevel.info : EventLevel.warning,
             message ?? 'Device communication restored',
             device: d.device.id,
           );
+        }
       }
       report = next;
       current = point;

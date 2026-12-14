@@ -168,6 +168,7 @@ class HealthReport {
     required this.point,
     required this.fleet,
     required this.boot,
+    required this.brokerStart,
     required this.applicationStart,
     required this.faults,
     required this.rates,
@@ -179,7 +180,7 @@ class HealthReport {
     required this.stored,
   });
   final HealthPoint point;
-  final DateTime boot, applicationStart;
+  final DateTime boot, applicationStart, brokerStart;
   final DateTime? backup;
   final Fleet fleet;
   final Set<SystemFault> faults;
