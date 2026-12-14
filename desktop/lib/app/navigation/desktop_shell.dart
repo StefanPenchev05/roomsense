@@ -1,5 +1,6 @@
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_controller.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart' show demoAdministrator;
 import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:flutter/services.dart';
@@ -151,6 +152,7 @@ class DesktopShellState extends State<DesktopShell> {
       _overview.feed,
       widget.account,
       widget.alertStore,
+      simulatedOwner:_source is SimulatedTelemetryRepository ? demoAdministrator : null,
       onRecordsChanged: () =>
           _overview.applyAlerts(_alerts.book, widget.account.id),
     );

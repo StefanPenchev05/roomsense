@@ -16,6 +16,7 @@ class AlertEngine {
     Snapshot? snapshot,
     DateTime now, {
     required String user,
+    ({String id,String name})? simulatedOwner,
     required Preferences preferences,
     bool failed = false,
     bool slow = false,
@@ -112,6 +113,7 @@ class AlertEngine {
     }
 
     final seen = <String>{};
+    final excluded = <String>{};
     final unavailableDevices = <String>{};
     final unavailableSensors = <String>{};
     for (final f in findings) {
@@ -126,6 +128,7 @@ class AlertEngine {
       if (!rule.enabled ||
           (f.type == AlertType.threshold &&
               f.severity.index < rule.severity.index)) {
+        excluded.add(f.key);
         continue;
       }
       if (!seen.add(f.key)) continue;
@@ -141,7 +144,7 @@ class AlertEngine {
           if (now.isAfter(old.last) && !rulesChanged) old.observations++;
           old.latest = f.at(old.origin.since, level);
           old.last = now;
-          if (escalated) notify(old, NoticeEvent.escalated);
+          if (escalated && book.notices.any((n)=>n.user==user && n.recordId==old.id && n.event==NoticeEvent.opened)) notify(old, NoticeEvent.escalated);
         }
         continue;
       }
@@ -164,13 +167,13 @@ class AlertEngine {
       );
       // The simulator supplies one acknowledgement for the initial demo
       // administrator. Subsequent occurrences need a fresh acknowledgement.
-      if (old == null &&
-          f.deviceId != null &&
+      if (old == null && simulatedOwner!=null &&
+          f.type==AlertType.threshold && f.deviceId != null &&
           snapshot?.acknowledged.contains(
                 '${f.deviceId}/${f.metric?.name ?? 'offline'}',
               ) ==
               true) {
-        record.acknowledgements['RS-1042'] = (name: 'Alex Morgan', time: now);
+        record.acknowledgements[simulatedOwner.id] = (name: simulatedOwner.name, time: now);
       }
       book.records.add(record);
     }
@@ -185,7 +188,7 @@ class AlertEngine {
       final infra = f.type.category == AlertCategory.infrastructure;
       final blocked =
           !available ||
-          unavailableDevices.contains(f.deviceId) ||
+          (f.metric!=null && unavailableDevices.contains(f.deviceId)) ||
           (f.type == AlertType.threshold &&
               unavailableSensors.contains(
                 '${f.deviceId}/${f.sensor}/${f.metric}',
@@ -203,15 +206,15 @@ class AlertEngine {
         continue;
       }
       record.resolvingSince ??= now;
-      if (rule.enabled &&
-          !rulesChanged &&
+      final changed = !rule.enabled || (rulesChanged && excluded.contains(f.key));
+      if (!changed &&
           !retired &&
           !reset &&
           now.difference(record.resolvingSince!).inSeconds < rule.recovery) {
         continue;
       }
       record.resolved = now.isBefore(record.last) ? record.last : now;
-      record.reason = !rule.enabled || rulesChanged
+      record.reason = changed
           ? ResolutionReason.rule
           : retired
           ? ResolutionReason.moved

@@ -24,6 +24,8 @@ final _demos = [
     const SimulatedAccountSource().accountFor(owner),
 ];
 
+Account get demoAdministrator => _demos.first;
+
 String _randomId() {
   final random = Random.secure();
   return base64Url.encode(List.generate(18, (_) => random.nextInt(256)));

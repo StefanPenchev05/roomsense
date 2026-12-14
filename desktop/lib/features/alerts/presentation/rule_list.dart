@@ -184,7 +184,7 @@ class _RuleListState extends State<RuleList> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  PanelTitle(context.tr('Alert rules')),
+                  Text(context.tr('Alert rules'),style: theme.titleMedium),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -233,7 +233,7 @@ class _RuleListState extends State<RuleList> {
                 runSpacing: 8,
                 spacing: 8,
                 children: [
-                  PanelTitle(context.tr('Room thresholds')),
+                  Text(context.tr('Room thresholds'),style: theme.titleMedium),
                   if (room != null)
                     Wrap(
                       spacing: 8,

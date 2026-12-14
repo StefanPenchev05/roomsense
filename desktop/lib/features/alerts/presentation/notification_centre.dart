@@ -164,7 +164,7 @@ class _NotificationCentreState extends State<NotificationCentre> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              PanelTitle(context.tr('Notification centre')),
+              Text(context.tr('Notification centre'),style:theme.textTheme.titleMedium),
               TextButton.icon(
                 onPressed: model.canSave && model.unread > 0
                     ? () => saveAlertChange(
