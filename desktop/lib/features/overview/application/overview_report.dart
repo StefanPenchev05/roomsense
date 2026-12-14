@@ -85,7 +85,8 @@ class OverviewReport {
       now.difference(snapshot.syncedAt) >= staleAfter;
   List<Room> get rooms => snapshot.rooms;
   Iterable<Device> get devices => rooms.expand((room) => room.devices);
-  int get connected => devices.where((device) => device.connected).length;
+  int get connected =>
+      devices.where((device) => device.linkAt(now) == LinkState.online).length;
   Condition status(Room room) => _conditions[room.id]!;
   int count(Condition status) =>
       _conditions.values.where((c) => c == status).length;

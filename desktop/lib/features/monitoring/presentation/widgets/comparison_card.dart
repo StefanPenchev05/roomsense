@@ -1,3 +1,5 @@
+import '../monitoring_scope.dart';
+
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -97,6 +99,19 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       context.display.unit(metric),
                       style: theme.textTheme.bodySmall,
                     ),
+                    if (MonitoringScope.links(context) case final links?)
+                      IconButton(
+                        tooltip: context.tr('Explore {0} history', {
+                          '0': context.tr(metric.label),
+                        }),
+                        icon: const Icon(LucideIcons.history, size: 16),
+                        onPressed: () => links.history(metric, {
+                          if (links.controller.roomIds.isNotEmpty ||
+                              links.controller.deviceId != null ||
+                              links.controller.sensorId != null)
+                            for (final trace in traces) trace.room.id,
+                        }),
+                      ),
                   ],
                 ),
                 InkWell(

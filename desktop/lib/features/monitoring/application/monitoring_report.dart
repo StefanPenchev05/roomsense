@@ -19,7 +19,7 @@ enum Window {
 class MonitoringReport {
   MonitoringReport({
     required this.snapshot,
-    required DateTime now,
+    required this.now,
     required Window window,
     required Set<String> roomIds,
     required String? deviceId,
@@ -83,6 +83,7 @@ class MonitoringReport {
 
   final Snapshot snapshot;
   final bool cached;
+  final DateTime now;
   final devices = <Device>[];
   final sensors = <({Room room, Metric metric, SensorSeries sensor})>[];
   final groups = <Metric, List<Trace>>{};

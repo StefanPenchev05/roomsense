@@ -415,7 +415,7 @@ void main() {
     await repo.resolve();
     await tester.pumpAndSettle();
     expect(find.byType(Skeleton), findsNothing);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('Search devices'), findsOneWidget);
     expect(find.text('No registered devices'), findsNothing);
   });
 

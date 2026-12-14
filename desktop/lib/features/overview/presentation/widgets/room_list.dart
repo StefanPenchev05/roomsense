@@ -163,7 +163,7 @@ class RoomList extends StatelessWidget {
                         cell(
                           room == null
                               ? context.tr('Devices')
-                              : '${room.connected}/${room.devices.length}',
+                              : '${room.onlineAt(report.now)}/${room.devices.length}',
                           8,
                           hint: context.tr('Online / assigned'),
                         ),

@@ -258,6 +258,7 @@ void main() {
       one.changePassword(demoPassword, 'NewPass99'),
       throwsA(AuthFailure.invalidSession),
     );
+    expect(one.personalSessions, isEmpty);
     expect(two.personalSessions.single.number, two.number);
     expect((await open().restore())!.access!.number, two.number);
     await admin.revoke(sam);

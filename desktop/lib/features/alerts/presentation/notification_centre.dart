@@ -1,3 +1,4 @@
+import 'package:roomsense/features/devices/presentation/device_details.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';

@@ -1,3 +1,5 @@
+export 'package:roomsense/features/telemetry/domain/environment.dart'
+    show LinkState;
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 enum ServiceState {
@@ -88,17 +90,6 @@ class HealthPoint {
     if (count(ServiceState.unknown) > 0) return ServiceState.unknown;
     return ServiceState.operational;
   }
-}
-
-enum LinkState {
-  online('Online'),
-  offline('Offline'),
-  unknown('Unknown'),
-  inactive('Deactivated'),
-  silent('No response');
-
-  const LinkState(this.label);
-  final String label;
 }
 
 typedef DeviceCheck = ({

@@ -1,3 +1,5 @@
+import 'package:roomsense/features/devices/presentation/device_info.dart';
+import 'package:roomsense/features/devices/presentation/device_details.dart';
 import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
@@ -155,7 +157,7 @@ class RoomDetail extends StatelessWidget {
                 children: [
                   Text(room.id, style: theme.textTheme.bodySmall),
                   Text(
-                    deviceStatus(context, room),
+                    deviceStatus(context, room, report.now),
                     style: theme.textTheme.bodySmall,
                   ),
                   Text(
@@ -202,7 +204,7 @@ class RoomDetail extends StatelessWidget {
                   for (final device in assigned)
                     InkWell(
                       onTap: () => showDevice(context, centre, device.id),
-                      child: DeviceInfo(device),
+                      child: DeviceInfo(device, report.now),
                     ),
                 ], action: link('Manage assignments', 1)),
                 roomGap,

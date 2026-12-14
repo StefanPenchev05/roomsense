@@ -307,10 +307,13 @@ class _Devices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = room?.devices.length ?? report.snapshot.inventory.length;
+    final total =
+        room?.devices.length ?? report.snapshot.activeInventory.length;
     final connected =
-        room?.connected ??
-        report.snapshot.inventory.where((d) => d.connected).length;
+        room?.onlineAt(report.now) ??
+        report.snapshot.activeInventory
+            .where((d) => d.linkAt(report.now) == LinkState.online)
+            .length;
     final list =
         [
           for (final r in room == null ? report.rooms : [room!])
@@ -318,13 +321,12 @@ class _Devices extends StatelessWidget {
           if (room == null)
             for (final device in report.snapshot.unassigned)
               (context.tr('Unassigned'), device),
-        ]..sort(
-          (a, b) => a.$2.connected == b.$2.connected
-              ? a.$2.id.compareTo(b.$2.id)
-              : a.$2.connected
-              ? 1
-              : -1,
-        );
+        ]..sort((a, b) {
+          final firstOnline = a.$2.linkAt(report.now) == LinkState.online;
+          final secondOnline = b.$2.linkAt(report.now) == LinkState.online;
+          if (firstOnline == secondOnline) return a.$2.id.compareTo(b.$2.id);
+          return firstOnline ? 1 : -1;
+        });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -343,9 +345,11 @@ class _Devices extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  device.connected ? LucideIcons.wifi : LucideIcons.wifiOff,
+                  device.linkAt(report.now) == LinkState.online
+                      ? LucideIcons.wifi
+                      : LucideIcons.wifiOff,
                   size: 17,
-                  color: device.connected
+                  color: device.linkAt(report.now) == LinkState.online
                       ? Condition.healthy.ink(context)
                       : Condition.warning.ink(context),
                 ),
@@ -358,7 +362,9 @@ class _Devices extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    device.connected
+                    device.linkAt(report.now) == LinkState.silent
+                        ? context.tr('No response')
+                        : device.connected
                         ? context.tr('Connected')
                         : context.tr('Offline · {0}', {
                             '0': age(context, device.lastSeen, report.now),

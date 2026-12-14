@@ -41,7 +41,7 @@ class _RuleEditorState extends State<RuleEditor> {
   Map<String, String> get devices {
     final data = widget.model.feed.snapshot;
     final options = room == null
-        ? data?.inventory
+        ? data?.activeInventory
         : data?.rooms.where((r) => r.id == room).firstOrNull?.devices;
     return {
       for (final d in options ?? <Device>[])

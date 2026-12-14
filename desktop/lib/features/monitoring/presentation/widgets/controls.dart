@@ -187,6 +187,14 @@ class MonitoringFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final report = model.report!;
     final rooms = {for (final r in report.snapshot.rooms) r.id: r.name};
+    String deviceLabel(Device device, Room room) {
+      final status = device.linkAt(report.now, unknown: report.cached);
+      final label = '${device.id} · ${room.name}';
+      return status == LinkState.online
+          ? label
+          : '$label · ${context.tr(status.label)}';
+    }
+
     final channels = report.sensors;
     final supported = {
       for (final c in channels)
@@ -228,9 +236,7 @@ class MonitoringFilters extends StatelessWidget {
               choices: {
                 for (final room in report.snapshot.rooms)
                   for (final d in room.devices)
-                    if (report.devices.contains(d))
-                      d.id:
-                          '${d.id} · ${room.name}${d.connected ? "" : context.tr(' · Offline')}',
+                    if (report.devices.contains(d)) d.id: deviceLabel(d, room),
               },
               onSelect: model.selectDevice,
             ),

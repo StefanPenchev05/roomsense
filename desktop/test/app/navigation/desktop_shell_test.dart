@@ -6,7 +6,6 @@ import 'package:roomsense/app/navigation/section_search.dart';
 import 'package:roomsense/app/navigation/sidebar.dart';
 import 'package:roomsense/features/users/application/user_session.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
-import 'package:roomsense/shared/presentation/section_placeholder.dart';
 
 import '../../signed_in_app.dart';
 
@@ -22,41 +21,30 @@ Future<void> launch(
 }
 
 void expectPage(WidgetTester tester, Section section) {
-  final view = find.byType(SectionPlaceholder);
+  expect(find.text('Coming soon'), findsNothing);
   expect(find.byWidget(section.page), findsOneWidget);
   if (section == Section.overview) {
-    expect(view, findsNothing);
     expect(find.text('Room health'), findsOneWidget);
   } else if (section == Section.monitoring) {
-    expect(view, findsNothing);
     expect(find.text('Recent readings'), findsOneWidget);
   } else if (section == Section.analytics) {
-    expect(view, findsNothing);
     expect(find.text('Room comparison'), findsOneWidget);
   } else if (section == Section.rooms) {
-    expect(view, findsNothing);
     expect(find.text('Add room'), findsOneWidget);
   } else if (section == Section.alerts) {
-    expect(view, findsNothing);
     expect(find.text(section.title), findsOneWidget);
     expect(find.text('Notification settings'), findsOneWidget);
   } else if (section == Section.health) {
-    expect(view, findsNothing);
     expect(find.text('Run diagnostics'), findsOneWidget);
     expect(find.text('Service alerts'), findsOneWidget);
   } else if (section == Section.users) {
-    expect(view, findsNothing);
     expect(find.text('Add user'), findsOneWidget);
     expect(find.text('Audit history'), findsOneWidget);
   } else if (section == Section.settings) {
-    expect(view, findsNothing);
     expect(find.text('Accessibility'), findsOneWidget);
   } else {
-    expect(
-      find.descendant(of: view, matching: find.text(section.title)),
-      findsOneWidget,
-    );
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text(section.title), findsOneWidget);
+    expect(find.text('Register device'), findsOneWidget);
   }
   expect(tester.widget<Sidebar>(find.byType(Sidebar).first).current, section);
   expect(tester.takeException(), isNull);

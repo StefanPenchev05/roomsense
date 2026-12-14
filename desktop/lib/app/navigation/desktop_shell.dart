@@ -154,6 +154,14 @@ class DesktopShellState extends State<DesktopShell> {
 
   bool _can(Permission p) => mounted && widget.authorize(p);
 
+  void _releaseDirectory() {
+    final repo = _source;
+    if (repo is SimulatedTelemetryRepository &&
+        repo.management.authorize == _can) {
+      repo.management.authorize = (_) => false;
+    }
+  }
+
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
     final repo = _source;
@@ -193,6 +201,7 @@ class DesktopShellState extends State<DesktopShell> {
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.repository != oldWidget.repository) {
+      _releaseDirectory();
       _health.dispose();
       _alerts.dispose();
       _analytics.dispose();
@@ -235,6 +244,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _releaseDirectory();
     _health.dispose();
     _alerts.dispose();
     _analytics.dispose();
@@ -243,14 +253,26 @@ class DesktopShellState extends State<DesktopShell> {
     super.dispose();
   }
 
-  void _open(OverviewDestination target) => _select(switch (target) {
-    OverviewDestination.monitoring => Section.monitoring,
-    OverviewDestination.analytics => Section.analytics,
-    OverviewDestination.rooms => Section.rooms,
-    OverviewDestination.devices => Section.devices,
-    OverviewDestination.alerts => Section.alerts,
-    OverviewDestination.health => Section.health,
-  });
+  void _open(OverviewDestination target) {
+    final rooms = <String>{?_overview.room?.id};
+    if (target == OverviewDestination.analytics) {
+      _analytics.select(
+        metric: _overview.metric,
+        rooms: rooms,
+        range: HistoryRange.rolling(_overview.period),
+      );
+    } else if (target == OverviewDestination.monitoring) {
+      _monitoring.inspect(rooms);
+    }
+    _select(switch (target) {
+      OverviewDestination.monitoring => Section.monitoring,
+      OverviewDestination.analytics => Section.analytics,
+      OverviewDestination.rooms => Section.rooms,
+      OverviewDestination.devices => Section.devices,
+      OverviewDestination.alerts => Section.alerts,
+      OverviewDestination.health => Section.health,
+    });
+  }
 
   void _openProfile({bool fromAccount = false}) {
     _scaffold.currentState?.closeDrawer();
@@ -321,6 +343,11 @@ class DesktopShellState extends State<DesktopShell> {
   @override
   Widget build(BuildContext context) {
     final source = _source;
+    final hiddenDirectory =
+        source is SimulatedTelemetryRepository &&
+        (source.scenario == Scenario.empty ||
+            source.scenario == Scenario.noDevices);
+    final canResume = hiddenDirectory && _can(Permission.system);
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 600;
     final useDrawer = width < 880;
@@ -346,17 +373,17 @@ class DesktopShellState extends State<DesktopShell> {
       preferences: () =>
           _select(Section.settings, group: SettingsGroup.notifications),
       refresh: _manualRefresh,
+      deviceReadings: (room, device) {
+        _monitoring.inspect({room}, device: device);
+        _select(Section.monitoring);
+      },
       live: (finding) {
-        if (_monitoring.paused) _monitoring.togglePause();
-        _monitoring.resetFilters();
-        if (finding.roomId != null) _monitoring.selectRooms({finding.roomId!});
-        if (finding.deviceId != null) {
-          _monitoring.selectDevice(finding.deviceId);
-        }
-        if (finding.sensor != null) _monitoring.selectSensor(finding.sensor);
-        if (finding.metric != null) {
-          _monitoring.selectMetrics({finding.metric!});
-        }
+        _monitoring.inspect(
+          {?finding.roomId},
+          device: finding.deviceId,
+          sensor: finding.sensor,
+          metric: finding.metric,
+        );
         _select(Section.monitoring);
       },
       history: (record) {
@@ -425,6 +452,29 @@ class DesktopShellState extends State<DesktopShell> {
                           refresh: _manualRefresh,
                           child: MonitoringScope(
                             controller: _monitoring,
+                            history: (metric, rooms) {
+                              _analytics.select(
+                                metric: metric,
+                                rooms: rooms,
+                                range: const HistoryRange.rolling(Period.hour),
+                              );
+                              _select(Section.analytics);
+                            },
+                            live: () {
+                              final active =
+                                  _overview.report?.rooms
+                                      .map((r) => r.id)
+                                      .toSet() ??
+                                  <String>{};
+                              final rooms = _analytics.roomIds.intersection(
+                                active,
+                              );
+                              _monitoring.inspect(
+                                rooms,
+                                metric: _analytics.metric,
+                              );
+                              _select(Section.monitoring);
+                            },
                             child: AnalyticsScope(
                               notifier: _analytics,
                               child: SettingsServices(
@@ -464,16 +514,11 @@ class DesktopShellState extends State<DesktopShell> {
                                       ),
                                 child: RoomScope(
                                   service:
-                                      source is SimulatedTelemetryRepository
+                                      source is SimulatedTelemetryRepository &&
+                                          (!hiddenDirectory || canResume)
                                       ? source.management
                                       : null,
-                                  resumeSimulation:
-                                      _can(Permission.system) &&
-                                          source
-                                              is SimulatedTelemetryRepository &&
-                                          (source.scenario == Scenario.empty ||
-                                              source.scenario ==
-                                                  Scenario.noDevices)
+                                  resumeSimulation: canResume
                                       ? () async {
                                           if (!_can(Permission.system)) return;
                                           setState(
@@ -487,7 +532,7 @@ class DesktopShellState extends State<DesktopShell> {
                                   open: (id) =>
                                       _select(Section.rooms, roomId: id),
                                   live: (id) {
-                                    _monitoring.selectRooms({id});
+                                    _monitoring.inspect({id});
                                     _select(Section.monitoring);
                                   },
                                   history: (ids) {

@@ -69,6 +69,15 @@ class TelemetryFeed extends ChangeNotifier {
   // cached data must leave the current workspace intact.
   bool get initialLoading => loading && snapshot == null;
   bool failed = false;
+  bool get cached {
+    final data = snapshot;
+    return failed ||
+        data != null &&
+            (!data.online ||
+                data.timestamps.isNotEmpty &&
+                    observedAt.difference(data.syncedAt) >= staleAfter);
+  }
+
   Snapshot? snapshot;
   late DateTime observedAt = _clock();
   Duration get timeSinceUpdate => _clock().difference(observedAt);

@@ -69,6 +69,17 @@ enum Period {
   final Duration duration;
 }
 
+enum LinkState {
+  online('Online'),
+  offline('Offline'),
+  unknown('Unknown'),
+  inactive('Inactive'),
+  silent('No response');
+
+  const LinkState(this.label);
+  final String label;
+}
+
 class Device {
   const Device(
     this.id, {
@@ -83,6 +94,16 @@ class Device {
   final String id;
   final bool connected, active;
   final DateTime lastSeen;
+
+  /// A connected transport with no recent contact is a silent device.
+  LinkState linkAt(DateTime now, {bool unknown = false}) {
+    if (!active) return LinkState.inactive;
+    if (unknown) return LinkState.unknown;
+    if (!connected) return LinkState.offline;
+    return now.difference(lastSeen) >= staleAfter
+        ? LinkState.silent
+        : LinkState.online;
+  }
 }
 
 /// Values are aligned with the snapshot's timestamps. Gaps remain null.
@@ -198,6 +219,8 @@ class Room {
   }
 
   int get connected => devices.where((d) => d.connected).length;
+  int onlineAt(DateTime now) =>
+      devices.where((d) => d.linkAt(now) == LinkState.online).length;
 }
 
 class Snapshot {
@@ -205,6 +228,7 @@ class Snapshot {
     required this.rooms,
     this.archivedRooms = const [],
     this.unassigned = const [],
+    this.inactive = const [],
     this.revision = 0,
     required this.timestamps,
     this.liveTimestamps = const [],
@@ -217,10 +241,11 @@ class Snapshot {
 
   final List<Room> rooms;
   final List<Room> archivedRooms;
-  final List<Device> unassigned;
+  final List<Device> unassigned, inactive;
   final int revision;
   List<Room> get historyRooms => [...rooms, ...archivedRooms];
-  Iterable<Device> get inventory =>
+  Iterable<Device> get inventory => activeInventory.followedBy(inactive);
+  Iterable<Device> get activeInventory =>
       rooms.expand((r) => r.devices).followedBy(unassigned);
   final List<DateTime> timestamps;
   final List<DateTime> liveTimestamps;
@@ -254,6 +279,7 @@ class Snapshot {
         rooms: rooms,
         archivedRooms: archivedRooms,
         unassigned: unassigned,
+        inactive: inactive,
         revision: revision,
         timestamps: timestamps,
         liveTimestamps: liveTimestamps,

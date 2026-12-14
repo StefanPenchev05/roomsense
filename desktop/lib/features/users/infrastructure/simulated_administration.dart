@@ -39,11 +39,13 @@ class _Access implements SessionAccess {
   }
 
   @override
-  List<LoginRecord> get personalSessions => List.unmodifiable(
-    _ledger.sessions.reversed.where(
-      (s) => s.user == user && s.state(_now) == LoginState.active,
-    ),
-  );
+  List<LoginRecord> get personalSessions => !allows(Permission.profile)
+      ? const []
+      : List.unmodifiable(
+          _ledger.sessions.reversed.where(
+            (s) => s.user == user && s.state(_now) == LoginState.active,
+          ),
+        );
   @override
   Future<void> signOut({ProfileStore? activityStore}) =>
       _auth._signOut(this, activityStore: activityStore);

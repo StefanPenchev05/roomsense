@@ -120,7 +120,7 @@ Future<void> compareRooms(
                               children: [
                                 cell(context.tr('Devices')),
                                 for (final r in rooms)
-                                  cell(deviceStatus(context, r)),
+                                  cell(deviceStatus(context, r, report.now)),
                               ],
                             ),
                             TableRow(

@@ -242,8 +242,9 @@ Future<bool> confirmAction(
   BuildContext context,
   String title,
   String message,
-  String action,
-) async =>
+  String action, {
+  bool destructive = true,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -259,7 +260,9 @@ Future<bool> confirmAction(
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: destructive
+                  ? Theme.of(context).colorScheme.error
+                  : null,
             ),
             child: Text(context.tr(action)),
           ),

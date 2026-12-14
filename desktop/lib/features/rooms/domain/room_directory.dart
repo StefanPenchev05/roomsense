@@ -1,3 +1,4 @@
+import 'package:roomsense/features/devices/domain/device_spec.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 enum RoomKind {
@@ -51,15 +52,45 @@ class RoomInfo {
   }
 }
 
-/// One atomic change. A null replacement retires the room and frees its devices.
-typedef RoomChange = ({
-  String id,
-  RoomInfo? replacement,
-  Set<String> devices,
-  DateTime at,
-  DateTime observed,
-});
-typedef RoomLog = ({DateTime origin, List<RoomChange> changes});
+/// Room and device changes share a clock and a single atomic write so that
+/// telemetry can reconstruct membership at either side of every change.
+sealed class DirectoryChange {
+  const DirectoryChange({
+    required this.id,
+    required this.at,
+    required this.observed,
+  });
+  final String id;
+  final DateTime at, observed;
+}
+
+final class RoomChange extends DirectoryChange {
+  const RoomChange({
+    required super.id,
+    required super.at,
+    required super.observed,
+    required this.replacement,
+    required this.devices,
+  });
+  final RoomInfo? replacement;
+  final Set<String> devices;
+}
+
+final class DeviceChange extends DirectoryChange {
+  const DeviceChange({
+    required super.id,
+    required super.at,
+    required super.observed,
+    required this.room,
+    required this.active,
+    this.registration,
+  });
+  final DeviceSpec? registration;
+  final String? room;
+  final bool active;
+}
+
+typedef RoomLog = ({DateTime origin, List<DirectoryChange> changes});
 
 abstract interface class RoomStore {
   Future<RoomLog?> read();
@@ -73,6 +104,10 @@ class RoomDirectory {
   final Map<String, RoomInfo> entries;
   final Map<String, String?> assignments;
   final archived = <String>{};
+  final registrations = <String, DeviceSpec>{};
+  final inactive = <String, DateTime>{};
+  String get nextDeviceId =>
+      'RS-${(assignments.length + 1).toString().padLeft(2, '0')}';
   final limits = <String, List<LimitRevision>>{};
   final moves = <String, List<({String? room, DateTime? at})>>{};
   Iterable<String> get active =>
@@ -89,7 +124,10 @@ class RoomDirectory {
         (info == null && (!entries.containsKey(id) || selected.isNotEmpty))) {
       return 'Room unavailable';
     }
-    if (selected.any((device) => !assignments.containsKey(device))) {
+    if (selected.any(
+      (device) =>
+          !assignments.containsKey(device) || inactive.containsKey(device),
+    )) {
       return 'Device unavailable';
     }
     return info?.validate(
@@ -97,8 +135,35 @@ class RoomDirectory {
     );
   }
 
-  void apply(RoomChange change) {
-    final (:id, :replacement, :devices, :at, observed: _) = change;
+  void apply(DirectoryChange change) {
+    if (change is DeviceChange) {
+      final id = change.id;
+      final spec = change.registration;
+      if (spec != null) {
+        if (id != nextDeviceId ||
+            !change.active ||
+            assignments.containsKey(id) ||
+            spec.error != null) {
+          throw const FormatException('Invalid device registration');
+        }
+        registrations[id] = spec;
+        assignments[id] = null;
+      } else if (!assignments.containsKey(id)) {
+        throw const FormatException('Unknown device');
+      }
+      if (change.room != null &&
+          (!change.active || !active.contains(change.room))) {
+        throw const FormatException('Invalid device assignment');
+      }
+      if (change.active) {
+        inactive.remove(id);
+      } else {
+        inactive[id] = change.observed;
+      }
+      _move(id, change.room, change.at);
+      return;
+    }
+    final RoomChange(:id, :replacement, :devices, :at) = change as RoomChange;
     final error = validate(id, replacement, devices);
     if (error != null) throw FormatException(error);
     if (replacement == null) {
@@ -114,15 +179,18 @@ class RoomDirectory {
       entries[id] = replacement;
     }
     for (final device in {...devicesFor(id), ...devices}) {
-      final old = assignments[device];
-      final next = devices.contains(device) ? id : null;
-      if (old == next) continue;
-      moves.putIfAbsent(device, () => [(room: old, at: null)]).add((
-        room: next,
-        at: at,
-      ));
-      assignments[device] = next;
+      _move(device, devices.contains(device) ? id : null, at);
     }
+  }
+
+  void _move(String device, String? next, DateTime at) {
+    final old = assignments[device];
+    if (old == next) return;
+    moves.putIfAbsent(device, () => [(room: old, at: null)]).add((
+      room: next,
+      at: at,
+    ));
+    assignments[device] = next;
   }
 
   List<Occupancy> intervals(String device, String room) {

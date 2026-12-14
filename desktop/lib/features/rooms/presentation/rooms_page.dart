@@ -11,6 +11,7 @@ import 'package:roomsense/features/settings/presentation/widgets/setting_control
     show confirmAction, feedback;
 
 import 'room_scope.dart';
+import 'widgets/simulation_notice.dart';
 import 'widgets/room_browser.dart';
 import 'widgets/room_common.dart';
 import 'widgets/room_detail.dart';
@@ -102,10 +103,7 @@ class _RoomsPageState extends State<RoomsPage> {
           listenable: model,
           builder: (context, _) {
             final report = model.report;
-            final cached =
-                model.failed ||
-                report?.snapshot.online == false ||
-                report?.outdated == true;
+            final cached = model.feed.cached;
             final hide = cached && !context.prefs.get(Pref.showCached);
             final directory = scope.service?.directory;
             final selected = report?.rooms
@@ -160,27 +158,7 @@ class _RoomsPageState extends State<RoomsPage> {
                         roomGap,
                       ],
                       if (scope.resumeSimulation != null) ...[
-                        Panel(
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            spacing: 10,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                context.tr(
-                                  'This scenario hides saved rooms or devices. Editing resumes live simulation.',
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: scope.resumeSimulation,
-                                child: Text(
-                                  context.tr('Return to live simulation'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        const SimulationNotice(),
                         roomGap,
                       ],
                       if (scope.service?.recovered == true) ...[

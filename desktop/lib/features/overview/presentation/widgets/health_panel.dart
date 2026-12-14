@@ -32,10 +32,13 @@ class HealthPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = room?.devices.length ?? report.snapshot.inventory.length;
+    final total =
+        room?.devices.length ?? report.snapshot.activeInventory.length;
     final connected =
-        room?.connected ??
-        report.snapshot.inventory.where((d) => d.connected).length;
+        room?.onlineAt(report.now) ??
+        report.snapshot.activeInventory
+            .where((d) => d.linkAt(report.now) == LinkState.online)
+            .length;
     final unknown = failed || !report.snapshot.piOnline;
     final counts = {
       for (final state in Condition.values)
