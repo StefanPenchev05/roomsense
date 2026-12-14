@@ -1,3 +1,5 @@
+import 'package:roomsense/features/system_health/presentation/health_controller.dart';
+import 'package:roomsense/features/system_health/infrastructure/simulated_health.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_controller.dart';
 import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart'
@@ -61,6 +63,7 @@ class DesktopShellState extends State<DesktopShell> {
   late bool _profileOpen = widget.openProfile;
   SettingsGroup _initialGroup = SettingsGroup.appearance;
 
+  late HealthController _health;
   late AlertController _alerts;
   AlertRequest _alertRequest = const AlertRequest();
   late TelemetryRepository _source;
@@ -149,6 +152,10 @@ class DesktopShellState extends State<DesktopShell> {
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
     _overview = OverviewController(_source);
+    _health = HealthController(
+      _overview.feed,
+      _source is SimulatedTelemetryRepository ? SimulatedHealth() : null,
+    );
     _alerts = AlertController(
       _overview.feed,
       widget.account,
@@ -174,6 +181,7 @@ class DesktopShellState extends State<DesktopShell> {
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.repository != oldWidget.repository) {
+      _health.dispose();
       _alerts.dispose();
       _analytics.dispose();
       _monitoring.dispose();
@@ -212,6 +220,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _health.dispose();
     _alerts.dispose();
     _analytics.dispose();
     _monitoring.dispose();
@@ -314,7 +323,10 @@ class DesktopShellState extends State<DesktopShell> {
       request: _alertRequest,
       open: (request) => _select(Section.alerts, alerts: request),
       room: (id) => _select(Section.rooms, roomId: id),
-      health: () => _select(Section.health),
+      health: () {
+        _health.select(HealthTab.overview);
+        _select(Section.health);
+      },
       preferences: () =>
           _select(Section.settings, group: SettingsGroup.notifications),
       refresh: _manualRefresh,
@@ -460,7 +472,10 @@ class DesktopShellState extends State<DesktopShell> {
                                         MediaQuery.disableAnimationsOf(context)
                                         ? Duration.zero
                                         : const Duration(milliseconds: 180),
-                                    child: _page,
+                                    child: HealthScope(
+                                      notifier: _health,
+                                      child: _page,
+                                    ),
                                   ),
                                 ),
                               ),

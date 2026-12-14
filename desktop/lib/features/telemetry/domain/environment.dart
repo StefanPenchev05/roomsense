@@ -73,6 +73,7 @@ class Device {
   const Device(
     this.id, {
     required this.connected,
+    this.active = true,
     required this.lastSeen,
     this.metrics = const {},
     this.name = '',
@@ -80,7 +81,7 @@ class Device {
   final Set<Metric> metrics;
   final String name;
   final String id;
-  final bool connected;
+  final bool connected, active;
   final DateTime lastSeen;
 }
 

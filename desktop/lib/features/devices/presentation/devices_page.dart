@@ -5,6 +5,7 @@ import 'package:roomsense/shared/presentation/choice_button.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+import 'package:roomsense/features/system_health/presentation/health_controller.dart';
 import 'package:roomsense/shared/presentation/section_placeholder.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -54,6 +55,13 @@ class DevicesPage extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 8,
                   children: [
+                    TextButton(
+                      onPressed: () {
+                        HealthScope.of(context).inspect(Component.fleet);
+                        source.open(OverviewDestination.health);
+                      },
+                      child: Text(context.tr('Device health')),
+                    ),
                     ChoiceButton<String>(
                       label: context.tr('Device details'),
                       hint: context.tr('Device details'),
