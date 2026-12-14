@@ -15,8 +15,9 @@ class ProfilePage extends StatelessWidget {
     super.key,
     required this.onBack,
     required this.onSettings,
+    required this.onTeaching,
   });
-  final VoidCallback onBack;
+  final VoidCallback onBack, onTeaching;
   final ValueChanged<SettingsGroup> onSettings;
 
   @override
@@ -138,7 +139,10 @@ class ProfilePage extends StatelessWidget {
                           gap,
                           _Cards(
                             details: AccountDetails(account, data),
-                            preferences: PreferenceLinks(onSettings),
+                            preferences: PreferenceLinks(
+                              onSettings,
+                              onTeaching,
+                            ),
                             security: SecurityCard(data),
                             activity: ActivityCard(data.activity),
                           ),

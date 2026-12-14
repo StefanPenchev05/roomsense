@@ -8,6 +8,10 @@ import 'package:roomsense/features/alerts/infrastructure/alert_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
+import 'package:roomsense/features/teaching/application/teaching_session.dart';
+import 'package:roomsense/features/teaching/domain/teaching_profile.dart';
+import 'package:roomsense/features/teaching/infrastructure/teaching_store.dart';
+import 'package:roomsense/features/teaching/presentation/teaching_scope.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_repository.dart';
 import 'package:roomsense/features/rooms/domain/room_directory.dart';
@@ -35,6 +39,8 @@ class RoomSenseApp extends StatefulWidget {
     required this.profileStore,
     this.overviewRepository,
     this.alertStore,
+    this.teachingStore,
+    this.slowStart = false,
     this.settings,
     this.clock = DateTime.now,
   });
@@ -44,6 +50,7 @@ class RoomSenseApp extends StatefulWidget {
     ProfileStore? profileStore,
     LocalAuthStore? authStore,
     RoomStore? roomStore,
+    TeachingStore? teachingStore,
     AlertStore? alertStore,
     bool slowStart = false,
   }) {
@@ -55,6 +62,8 @@ class RoomSenseApp extends StatefulWidget {
     return RoomSenseApp(
       authentication: auth,
       alertStore: alertStore,
+      teachingStore: teachingStore,
+      slowStart: slowStart,
       settings: settings,
       profileStore: slowStart ? SlowProfileStore(auth.profiles) : auth.profiles,
       overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore)
@@ -62,6 +71,8 @@ class RoomSenseApp extends StatefulWidget {
     );
   }
 
+  final TeachingStore? teachingStore;
+  final bool slowStart;
   final ProfileStore profileStore;
   final AlertStore? alertStore;
   final AuthenticationRepository authentication;
@@ -77,6 +88,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     with WidgetsBindingObserver {
   final _local = SettingsController();
   final _alerts = MemoryAlertStore();
+  final _teachingStore = MemoryTeachingStore();
+  TeachingSession? _teaching;
   SettingsController get _settings => widget.settings ?? _local;
   ProfileController? _profile;
   UserSession? _session;
@@ -176,6 +189,12 @@ class _RoomSenseAppState extends State<RoomSenseApp>
       _grant = grant;
       _restoring = false;
       _session = session;
+      _teaching = TeachingSession(
+        grant,
+        widget.teachingStore ?? _teachingStore,
+        clock: widget.clock,
+        slowStart: widget.slowStart,
+      );
       _profile =
           ProfileController(
               ProfileService(
@@ -211,6 +230,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     _settings.authorize = (_) => false;
     _profile?.dispose();
     _profile = null;
+    _teaching?.close();
+    _teaching = null;
     _session = null;
     _navigator = GlobalKey();
     _messenger = GlobalKey();
@@ -231,7 +252,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
   void didUpdateWidget(RoomSenseApp oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.authentication != oldWidget.authentication ||
-        widget.profileStore != oldWidget.profileStore) {
+        widget.profileStore != oldWidget.profileStore ||
+        widget.teachingStore != oldWidget.teachingStore) {
       _clear();
       _restoring = true;
       _restore();
@@ -392,7 +414,10 @@ class _RoomSenseAppState extends State<RoomSenseApp>
                                     session: _session!,
                                     child: ProfileScope(
                                       notifier: _profile,
-                                      child: navigator!,
+                                      child: TeachingScope(
+                                        session: _teaching!,
+                                        child: navigator!,
+                                      ),
                                     ),
                                   ),
                           ),
