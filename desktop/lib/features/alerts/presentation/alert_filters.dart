@@ -50,8 +50,8 @@ class AlertFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = AlertScope.of(context).model.book.records
-        .map((r) => r.origin);
+    final model = AlertScope.of(context).model;
+    final entries = model.book.records.map((r) => r.origin);
     Widget pick<T extends Object>(
       String title,
       IconData icon,
@@ -131,6 +131,8 @@ class AlertFilters extends StatelessWidget {
           {
             for (final f in entries)
               if (f.roomId != null) f.roomId!: f.roomName!,
+            for (final r in model.feed.snapshot?.rooms ?? <Room>[])
+              r.id: r.name,
           },
           query.room,
           (v) => query.room = v,
@@ -141,6 +143,8 @@ class AlertFilters extends StatelessWidget {
           {
             for (final f in entries)
               if (f.deviceId != null) f.deviceId!: f.deviceId!,
+            for (final d in model.feed.snapshot?.inventory ?? <Device>[])
+              d.id: d.id,
           },
           query.device,
           (v) => query.device = v,
@@ -151,6 +155,7 @@ class AlertFilters extends StatelessWidget {
           {
             for (final f in entries)
               if (f.sensor != null) f.sensor!: f.sensor!,
+            if (query.sensor != null) query.sensor!: query.sensor!,
           },
           query.sensor,
           (v) => query.sensor = v,

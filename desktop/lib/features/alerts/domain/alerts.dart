@@ -183,8 +183,15 @@ class Finding {
 }
 
 class AlertRecord {
-  AlertRecord(this.id, this.origin, this.last, {this.occurrence = 1})
-    : latest = origin;
+  AlertRecord(
+    this.id,
+    this.origin,
+    this.last, {
+    this.occurrence = 1,
+    DateTime? created,
+  }) : created = created ?? origin.since,
+       latest = origin;
+  final DateTime created;
   final int id, occurrence;
   final Finding origin;
   Finding latest;
@@ -195,7 +202,15 @@ class AlertRecord {
   final acknowledgements = <String, Acknowledgement>{};
   final changes = <({DateTime time, Severity severity})>[];
   bool get active => resolved == null;
-  Severity get severity => latest.severity;
+  // Retain the highest severity for historical searches after recovery.
+  Severity get severity {
+    if (active) return latest.severity;
+    return changes.fold(
+      origin.severity,
+      (level, e) => e.severity.index > level.index ? e.severity : level,
+    );
+  }
+
   Duration duration(DateTime now) => (resolved ?? now).difference(origin.since);
 }
 

@@ -249,7 +249,9 @@ class _RuleListState extends State<RuleList> {
                         ),
                         OutlinedButton(
                           onPressed:
-                              directory.service != null && !model.feed.failed
+                              directory.service != null &&
+                                  !model.feed.failed &&
+                                  model.feed.snapshot?.online == true
                               ? thresholds
                               : null,
                           child: Text(context.tr('Edit thresholds')),

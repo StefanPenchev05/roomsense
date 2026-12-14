@@ -91,6 +91,7 @@ String encodeAlerts(AlertBook book) => jsonEncode({
         'origin': _finding(r.origin),
         if (r.latest != r.origin) 'latest': _finding(r.latest),
         'last': _stamp(r.last),
+        'created': _stamp(r.created),
         'occurrence': r.occurrence,
         'count': r.observations,
         'resolved': _stamp(r.resolved),
@@ -191,6 +192,7 @@ AlertBook decodeAlerts(String raw) {
         _readFinding(j['origin']),
         _time(j['last']),
         occurrence: j['occurrence'],
+        created: j['created'] == null ? null : _time(j['created']),
       )..observations = j['count'];
       if (j['latest'] != null) r.latest = _readFinding(j['latest']);
       if (j['recovering'] != null) r.resolvingSince = _time(j['recovering']);
@@ -202,7 +204,8 @@ AlertBook decodeAlerts(String raw) {
           r.observations < 1 ||
           r.occurrence < 1 ||
           r.origin.key != r.latest.key ||
-          r.last.isBefore(r.origin.since) ||
+          r.last.isBefore(r.created) ||
+          r.created.isBefore(r.origin.since) ||
           r.resolved?.isBefore(r.last) == true ||
           (r.active && !active.add(r.origin.key))) {
         throw const FormatException();

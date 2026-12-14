@@ -67,7 +67,7 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
         );
       }
     }
-    if (room == null || times.isEmpty) continue;
+    if (room == null) continue;
     for (final metric in Metric.values) {
       for (final s in room.current(metric)) {
         final device = s.device;
@@ -75,7 +75,9 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
             now.difference(device.lastSeen) >= staleAfter) {
           continue;
         }
-        final v = s.values.lastOrNull;
+        final v = times.isEmpty || s.values.length != times.length
+            ? null
+            : s.values.lastOrNull;
         final type = s.failed
             ? AlertType.failed
             : s.lastReading != null &&
@@ -97,7 +99,9 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
             sensor: s.sensorId,
             metric: metric,
             value: v?.isFinite == true ? v : null,
-            evidence: _evidence(times, s.values, times.length - 1),
+            evidence: times.isEmpty
+                ? const []
+                : _evidence(times, s.values, times.length - 1),
           );
           continue;
         }
@@ -133,14 +137,24 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
 
 /// One initial import of completed runs. Only observations after that point
 /// drive lifecycle transitions. A gap does not prove a recovery.
-Iterable<({Finding finding, DateTime last, DateTime end, int count})>
+Iterable<
+  ({
+    Finding finding,
+    Finding latest,
+    DateTime last,
+    DateTime end,
+    int count,
+    List<({DateTime time, Severity severity})> changes,
+  })
+>
 priorViolations(Snapshot data) sync* {
   final times = data.timestamps;
   for (final room in data.historyRooms) {
     for (final metric in Metric.values) {
       for (final s in room.channels(metric)) {
         int? start;
-        var peak = 0;
+        final changes = <({DateTime time, Severity severity})>[];
+        Severity? previous;
         var low = false;
         for (var i = 0; i < s.values.length && i < times.length; i++) {
           final v = s.values[i];
@@ -153,7 +167,9 @@ priorViolations(Snapshot data) sync* {
           final below = metric.twoSided && v < room.bands(metric, times[i]).$2;
           if (start != null && (healthy || below != low)) {
             yield (
-              finding: _violation(room, metric, s, times[start], times, peak),
+              finding: _violation(room, metric, s, times[start], times, start),
+              latest: _violation(room, metric, s, times[start], times, i - 1),
+              changes: List.of(changes),
               last: times[i - 1],
               end: times[i],
               count: i - start,
@@ -162,10 +178,17 @@ priorViolations(Snapshot data) sync* {
           }
           if (healthy) continue;
           if (start == null) {
-            start = peak = i;
+            start = i;
+            changes.clear();
+            previous = null;
             low = below;
           }
-          if (low ? v < s.values[peak]! : v > s.values[peak]!) peak = i;
+          final level = room.evaluate(metric, v, times[i]) == Condition.critical
+              ? Severity.critical
+              : Severity.warning;
+          if (previous != null && level != previous)
+            changes.add((time: times[i], severity: level));
+          previous = level;
         }
       }
     }

@@ -137,7 +137,7 @@ class _NotificationCentreState extends State<NotificationCentre> {
                           go(() => showAlert(context, scope, record!.id)),
                       child: Text(context.tr('View alert')),
                     ),
-                    if (data?.historyRooms.any((r) => r.id == f.roomId) == true)
+                    if (data?.rooms.any((r) => r.id == f.roomId) == true)
                       TextButton(
                         onPressed: () => go(() => scope.room(f.roomId!)),
                         child: Text(context.tr('View room')),

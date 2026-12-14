@@ -66,6 +66,8 @@ class AlertEngine {
                 run.last,
                 occurrence: (previous[f.key]?.occurrence ?? 0) + 1,
               )
+              ..latest = run.latest
+              ..changes.addAll(run.changes)
               ..observations = run.count
               ..resolved = run.end
               ..reason = ResolutionReason.recovered;
@@ -171,6 +173,7 @@ class AlertEngine {
         book.records.length + 1,
         f.at(start, level),
         now,
+        created: now,
         occurrence: (old?.occurrence ?? 0) + 1,
       );
       // The simulator supplies one acknowledgement for the initial demo
@@ -179,9 +182,7 @@ class AlertEngine {
           simulatedOwner != null &&
           f.type == AlertType.threshold &&
           f.deviceId != null &&
-          snapshot?.acknowledged.contains(
-                '${f.deviceId}/${f.metric?.name ?? 'offline'}',
-              ) ==
+          snapshot?.acknowledged.contains('${f.deviceId}/${f.metric!.name}') ==
               true) {
         record.acknowledgements[simulatedOwner.id] = (
           name: simulatedOwner.name,
@@ -214,7 +215,14 @@ class AlertEngine {
           ) &&
           !(f.roomId == null &&
               snapshot.unassigned.any((d) => d.id == f.deviceId));
-      if (!infra && blocked && !retired && rule.enabled && !reset) {
+      // An unreachable server cannot demonstrate that its backend recovered.
+      final unknown = infra
+          ? (f.type == AlertType.backend &&
+                    (failed || snapshot?.piOnline != true)) ||
+                (f.type == AlertType.server && (failed || snapshot == null)) ||
+                (f.type == AlertType.degraded && !available)
+          : blocked;
+      if (unknown && !retired && rule.enabled) {
         record.resolvingSince = null;
         continue;
       }

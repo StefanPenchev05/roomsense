@@ -40,6 +40,7 @@ class AlertFilter {
     DateTime now,
     String Function(String) tr,
   ) {
+    if (from != null && until != null && from!.isAfter(until!)) return [];
     final query = search.trim().toLowerCase();
     final rows = source.where((r) {
       final f = r.origin;
@@ -71,9 +72,9 @@ class AlertFilter {
     }).toList();
     rows.sort((a, b) {
       final diff = switch (order) {
-        AlertOrder.newest => b.origin.since.compareTo(a.origin.since),
+        AlertOrder.newest => b.created.compareTo(a.created),
         AlertOrder.recent => b.last.compareTo(a.last),
-        AlertOrder.oldest => a.origin.since.compareTo(b.origin.since),
+        AlertOrder.oldest => a.created.compareTo(b.created),
         AlertOrder.duration => b.duration(now).compareTo(a.duration(now)),
         AlertOrder.severity => b.severity.index.compareTo(a.severity.index),
         AlertOrder.frequent => b.occurrence.compareTo(a.occurrence),

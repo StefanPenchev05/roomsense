@@ -21,6 +21,7 @@ const _fr = <String, String>{
   'Alert changes haven’t been saved.':
       'Les modifications des alertes n’ont pas été enregistrées.',
   'Alert history ({0})': 'Historique des alertes ({0})',
+  'Condition started': 'Début du problème',
   'Alert rules': 'Règles d’alerte',
   'All': 'Tous',
   'Assignment ended': 'Fin de l’affectation',

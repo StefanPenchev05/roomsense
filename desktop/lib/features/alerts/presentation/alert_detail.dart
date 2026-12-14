@@ -264,7 +264,7 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                           if (f.roomId != null || f.deviceId != null) ...[
                             heading('Source'),
                             if (f.roomName != null) pair('Room', f.roomName!),
-                            if (room != null)
+                            if (room != null && !room.archived && r.active)
                               Text(
                                 context.tr(
                                   '{0} devices · {1} online · {2} offline',
@@ -293,7 +293,7 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                if (room != null)
+                                if (room != null && !room.archived)
                                   link(
                                     'Manage rooms',
                                     () => scope.room(room.id),
@@ -317,7 +317,12 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                             ),
                           ],
                           heading('Lifecycle'),
-                          pair('Created', display.timestamp(f.since)),
+                          if (r.created != f.since)
+                            pair(
+                              'Condition started',
+                              display.timestamp(f.since),
+                            ),
+                          pair('Created', display.timestamp(r.created)),
                           pair(
                             'Initial severity',
                             context.tr(f.severity.label),

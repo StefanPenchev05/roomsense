@@ -370,7 +370,7 @@ class _AlertRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  context.display.timestamp(r.resolved ?? r.origin.since),
+                  context.display.timestamp(r.resolved ?? r.created),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
