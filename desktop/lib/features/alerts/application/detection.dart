@@ -71,8 +71,10 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
     for (final metric in Metric.values) {
       for (final s in room.current(metric)) {
         final device = s.device;
-        if (!device.connected || now.difference(device.lastSeen) >= staleAfter)
+        if (!device.connected ||
+            now.difference(device.lastSeen) >= staleAfter) {
           continue;
+        }
         final v = s.values.lastOrNull;
         final type = s.failed
             ? AlertType.failed

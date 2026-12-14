@@ -181,8 +181,9 @@ AlertBook decodeAlerts(String raw) {
         ),
     ];
     if (b.rules.any((r) => !r.valid || !keys.add(r.key)) ||
-        AlertRule.defaults().any((r) => !keys.contains(r.key)))
+        AlertRule.defaults().any((r) => !keys.contains(r.key))) {
       throw const FormatException();
+    }
     final active = <String>{};
     for (final j in data['records'] as List) {
       final r = AlertRecord(
@@ -210,8 +211,9 @@ AlertBook decodeAlerts(String raw) {
         final time = _time(a.value[1]);
         if ((a.key as String).isEmpty ||
             (a.value[0] as String).isEmpty ||
-            time.isBefore(r.origin.since))
+            time.isBefore(r.origin.since)) {
           throw const FormatException();
+        }
         r.acknowledgements[a.key] = (name: a.value[0] as String, time: time);
       }
       for (final e in j['changes'] as List) {
@@ -239,8 +241,9 @@ AlertBook decodeAlerts(String raw) {
               ? !Notice.values.any((e) => e.label == n.testLabel)
               : n.recordId == null ||
                     n.recordId! < 1 ||
-                    n.recordId! > b.records.length))
+                    n.recordId! > b.records.length)) {
         throw const FormatException();
+      }
       b.notices.add(n);
     }
     return b;

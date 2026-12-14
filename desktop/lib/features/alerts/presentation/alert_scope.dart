@@ -16,6 +16,7 @@ enum AlertTab {
 class AlertRequest {
   const AlertRequest({
     this.tab = AlertTab.active,
+    this.category,
     this.room,
     this.device,
     this.sensor,
@@ -24,6 +25,7 @@ class AlertRequest {
     this.until,
   });
   final AlertTab tab;
+  final AlertCategory? category;
   final String? room, device, sensor;
   final Metric? metric;
   final DateTime? from, until;

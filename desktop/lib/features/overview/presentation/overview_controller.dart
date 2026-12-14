@@ -15,6 +15,8 @@ class OverviewController extends ChangeNotifier {
   }
   final TelemetryFeed feed;
   OverviewReport? report;
+  AlertBook? _book;
+  String? _user;
   Metric metric = Metric.temperature;
   Period period = Period.sixHours;
   String? _roomId;
@@ -30,7 +32,12 @@ class OverviewController extends ChangeNotifier {
     if (data == null) {
       report = null;
     } else if (!loading) {
-      report = OverviewReport(data, feed.observedAt);
+      report = OverviewReport(
+        data,
+        feed.observedAt,
+        active: _book?.active,
+        user: _user,
+      );
       if (room == null || data.rooms.every((r) => r.devices.isEmpty)) {
         _roomId = null;
       }
@@ -39,6 +46,8 @@ class OverviewController extends ChangeNotifier {
   }
 
   void applyAlerts(AlertBook book, String user) {
+    _book = book;
+    _user = user;
     final snapshot = feed.snapshot;
     if (snapshot == null) return;
     report = OverviewReport(

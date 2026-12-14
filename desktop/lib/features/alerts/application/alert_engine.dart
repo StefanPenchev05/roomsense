@@ -55,8 +55,9 @@ class AlertEngine {
         final rule = book.ruleFor(f);
         if (!rule.enabled ||
             rule.severity.index > f.severity.index ||
-            run.end.difference(f.since).inSeconds < rule.delay)
+            run.end.difference(f.since).inSeconds < rule.delay) {
           continue;
+        }
         final record =
             AlertRecord(
                 book.records.length + 1,
@@ -90,11 +91,11 @@ class AlertEngine {
       };
       if (book.notices.any(
         (n) => n.user == user && n.recordId == record.id && n.event == event,
-      ))
+      )) {
         return;
+      }
       final delivery = notificationDelivery(preferences, kind, level.index);
-      final blocked =
-          delivery.index < Delivery.inApp.index;
+      final blocked = delivery.index < Delivery.inApp.index;
       // Keep a delivery receipt even when muted or dismissed. Enabling
       // notifications later must not replay old events.
       book.notices.add(
@@ -124,8 +125,9 @@ class AlertEngine {
       final rule = book.ruleFor(f);
       if (!rule.enabled ||
           (f.type == AlertType.threshold &&
-              f.severity.index < rule.severity.index))
+              f.severity.index < rule.severity.index)) {
         continue;
+      }
       if (!seen.add(f.key)) continue;
       final level = f.type == AlertType.threshold ? f.severity : rule.severity;
       final old = previous[f.key];
@@ -133,8 +135,9 @@ class AlertEngine {
         old.resolvingSince = null;
         if (!now.isBefore(old.last)) {
           final escalated = level.index > old.severity.index;
-          if (level != old.severity)
+          if (level != old.severity) {
             old.changes.add((time: now, severity: level));
+          }
           if (now.isAfter(old.last) && !rulesChanged) old.observations++;
           old.latest = f.at(old.origin.since, level);
           old.last = now;
@@ -146,8 +149,9 @@ class AlertEngine {
         if (old != null ||
             rulesChanged ||
             f.since.isAfter(now) ||
-            rule.delay > 0)
+            rule.delay > 0) {
           return now;
+        }
         return f.since;
       });
       if (now.difference(start).inSeconds < rule.delay) continue;
@@ -203,16 +207,18 @@ class AlertEngine {
           !rulesChanged &&
           !retired &&
           !reset &&
-          now.difference(record.resolvingSince!).inSeconds < rule.recovery)
+          now.difference(record.resolvingSince!).inSeconds < rule.recovery) {
         continue;
+      }
       record.resolved = now.isBefore(record.last) ? record.last : now;
       record.reason = !rule.enabled || rulesChanged
           ? ResolutionReason.rule
           : retired
           ? ResolutionReason.moved
           : ResolutionReason.recovered;
-      if (record.reason == ResolutionReason.recovered)
+      if (record.reason == ResolutionReason.recovered) {
         notify(record, NoticeEvent.recovered);
+      }
     }
   }
 }

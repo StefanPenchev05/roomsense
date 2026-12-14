@@ -97,9 +97,15 @@ class _OverviewPageState extends State<OverviewPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (report == null)
-                              _EmptyState(controller)
-                            else ...[
+                            if (report == null) ...[
+                              _EmptyState(controller),
+                              if (controller.failed)
+                                TextButton(
+                                  onPressed: () =>
+                                      scope.open(OverviewDestination.alerts),
+                                  child: Text(context.tr('View alerts')),
+                                ),
+                            ] else ...[
                               if (controller.failed ||
                                   !report.snapshot.online ||
                                   report.outdated) ...[
@@ -122,6 +128,7 @@ class _OverviewPageState extends State<OverviewPage> {
                                 ],
                                 if (hide)
                                   AlertsPanel(
+                                    includeSystem: controller.room == null,
                                     alerts: report.alertsFor(controller.room),
                                     now: report.now,
                                     onOpen: () =>
@@ -251,6 +258,7 @@ class _OverviewPanels extends StatelessWidget {
                 child: SkeletonRows(count: 3, icons: true, rowHeight: 64),
               )
             : AlertsPanel(
+                includeSystem: room == null,
                 alerts: report.alertsFor(room),
                 now: report.now,
                 onOpen: () => scope.open(OverviewDestination.alerts),

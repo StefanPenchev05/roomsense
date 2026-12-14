@@ -1,3 +1,4 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -76,6 +77,27 @@ class AnalyticsPage extends StatelessWidget {
                                   ? null
                                   : model.refresh,
                               icon: const Icon(LucideIcons.refreshCw, size: 18),
+                            ),
+                          if (snapshot != null &&
+                              snapshot.timestamps.isNotEmpty)
+                            IconButton(
+                              tooltip: context.tr('Alert history'),
+                              icon: const Icon(LucideIcons.bell, size: 18),
+                              onPressed: () {
+                                final window = model.range.resolve(
+                                  snapshot.syncedAt,
+                                  context.display,
+                                );
+                                AlertScope.of(context).open(
+                                  AlertRequest(
+                                    tab: AlertTab.history,
+                                    room: model.roomIds.singleOrNull,
+                                    metric: model.metric,
+                                    from: window.start,
+                                    until: window.end,
+                                  ),
+                                );
+                              },
                             ),
                           ExportButton(model),
                         ],

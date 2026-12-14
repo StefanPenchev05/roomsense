@@ -1,3 +1,4 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -258,6 +259,18 @@ class MonitoringFilters extends StatelessWidget {
               choices: supported,
               multiple: measurements,
               onChange: model.selectMetrics,
+            ),
+            IconButton.outlined(
+              tooltip: context.tr('Related alerts'),
+              icon: const Icon(LucideIcons.bell, size: 16),
+              onPressed: () => AlertScope.of(context).open(
+                AlertRequest(
+                  room: selected.singleOrNull,
+                  device: model.deviceId,
+                  sensor: model.sensorId,
+                  metric: measurements.singleOrNull,
+                ),
+              ),
             ),
             if (model.filtered)
               IconButton(

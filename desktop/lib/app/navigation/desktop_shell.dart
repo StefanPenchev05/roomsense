@@ -259,8 +259,7 @@ class DesktopShellState extends State<DesktopShell> {
     setState(() {
       _profileOpen = false;
       _current = section;
-      if (section == Section.alerts)
-        _alertRequest = alerts ?? const AlertRequest();
+      if (section == Section.alerts) _alertRequest = alerts ?? AlertRequest();
       _roomId = roomId;
       _initialGroup = group;
     });
@@ -319,11 +318,13 @@ class DesktopShellState extends State<DesktopShell> {
         if (_monitoring.paused) _monitoring.togglePause();
         _monitoring.resetFilters();
         if (finding.roomId != null) _monitoring.selectRooms({finding.roomId!});
-        if (finding.deviceId != null)
+        if (finding.deviceId != null) {
           _monitoring.selectDevice(finding.deviceId);
+        }
         if (finding.sensor != null) _monitoring.selectSensor(finding.sensor);
-        if (finding.metric != null)
+        if (finding.metric != null) {
           _monitoring.selectMetrics({finding.metric!});
+        }
         _select(Section.monitoring);
       },
       history: (record) {

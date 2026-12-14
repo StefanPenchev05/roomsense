@@ -218,8 +218,9 @@ class AlertController extends ChangeNotifier {
   Future<bool> setRules(List<AlertRule> rules) {
     final keys = <String>{};
     if (rules.any((r) => !r.valid || !keys.add(r.key)) ||
-        AlertRule.defaults().any((r) => !keys.contains(r.key)))
+        AlertRule.defaults().any((r) => !keys.contains(r.key))) {
       return Future.value(false);
+    }
     final before = book.rules;
     return _change(
       () => book.rules = rules,

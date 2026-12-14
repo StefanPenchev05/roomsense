@@ -125,7 +125,7 @@ typedef Acknowledgement = ({String name, DateTime time});
 /// Capture the original association and native-unit evidence so edits to the
 /// directory, sensor assignments or limits never rewrite an earlier incident.
 class Finding {
-  const Finding(
+  Finding(
     this.type,
     this.since, {
     this.roomId,
@@ -139,15 +139,14 @@ class Finding {
     this.low = false,
     this.evidence = const [],
     Severity? severity,
-  }) : _severity = severity;
+  }) : severity = severity ?? type.level;
   final AlertType type;
   final DateTime since;
   final String? roomId, roomName, deviceId, deviceName, sensor;
   final Metric? metric;
   final double? value, limit;
   final bool low;
-  final Severity? _severity;
-  Severity get severity => _severity ?? type.level;
+  final Severity severity;
   final List<Evidence> evidence;
   String get key =>
       [roomId, deviceId, sensor, metric?.name, type.name, low].join('/');
