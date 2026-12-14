@@ -35,8 +35,9 @@ class SettingsController extends ChangeNotifier {
       (k) => k.group == SettingsGroup.notifications,
     )) {
       final saved = _notifications[id]?[key.id];
-      if (saved != null && key.accepts(saved))
+      if (saved != null && key.accepts(saved)) {
         _value = _value.withValue(key, saved);
+      }
     }
     _value = _value.withValue(Pref.name, _names[id] ?? '');
   }
@@ -138,8 +139,9 @@ class SettingsController extends ChangeNotifier {
       }
       json.remove(Pref.name.id);
     }
-    if (_notifications.isNotEmpty)
+    if (_notifications.isNotEmpty) {
       json['notificationsByAccount'] = Map.of(_notifications);
+    }
     if (_names.isNotEmpty) json['displayNames'] = Map.of(_names);
     final store = _store;
     state = store == null ? SaveState.saved : SaveState.saving;

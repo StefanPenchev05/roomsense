@@ -20,7 +20,7 @@ class ProfileController extends ChangeNotifier {
   bool _disposed = false;
 
   Future<void> load() async {
-    if (busy) return;
+    if (_disposed || busy) return;
     busy = true;
     unavailable = false;
     notifyListeners();
@@ -43,7 +43,7 @@ class ProfileController extends ChangeNotifier {
     String? current,
     String? password,
   }) async {
-    if (busy) return false;
+    if (_disposed || busy) return false;
     if (event != ProfileEvent.logout && (data == null || account == null)) {
       return false;
     }
@@ -53,10 +53,12 @@ class ProfileController extends ChangeNotifier {
     try {
       final auth = _service.authentication;
       if (event == ProfileEvent.logout) {
-        await auth?.signOut();
+        await (_service.grant?.access?.signOut(activityStore: _service.store) ??
+            auth?.signOut());
       } else if (event == ProfileEvent.password) {
         if (auth == null || current == null || password == null) return false;
-        await auth.changePassword(current, password);
+        await (_service.grant?.access?.changePassword(current, password) ??
+            auth.changePassword(current, password));
       }
       if (account != null && data != null) {
         data = await _service.change(account!, data!, event, info: info);
@@ -65,7 +67,10 @@ class ProfileController extends ChangeNotifier {
       if (!_disposed && event == ProfileEvent.logout) onSignedOut?.call();
       return true;
     } on AuthFailure catch (error) {
-      failure = error;
+      failure =
+          error == AuthFailure.unavailable && event == ProfileEvent.updated
+          ? null
+          : error;
       return false;
     } catch (_) {
       return false;

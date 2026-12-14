@@ -114,15 +114,17 @@ class SimulatedAuthentication implements AuthenticationRepository {
         if (!_loaded) {
           final data = await store?.read();
           if (data != null) {
-            if (data['version'] != 1 && data['version'] != 2)
+            if (data['version'] != 1 && data['version'] != 2) {
               throw const FormatException();
+            }
             _credentials = (data['accounts'] as Map<String, dynamic>).map(
               (id, value) => MapEntry(id, _Credential.decode(value)),
             );
             if (_credentials.keys.any(
               (id) => !RegExp(r'^RS-[a-zA-Z0-9_-]+$').hasMatch(id),
-            ))
+            )) {
               throw const FormatException();
+            }
             _ledger = data['version'] == 2
                 ? _Ledger.read(data['access'], _ids)
                 : _Ledger();
@@ -172,8 +174,9 @@ class SimulatedAuthentication implements AuthenticationRepository {
     final ledger = draft ?? _ledger;
     if (session is Map &&
         session['number'] is int &&
-        ledger.lookup(session['number'])?.end != null)
+        ledger.lookup(session['number'])?.end != null) {
       session = null;
+    }
     await store?.write({
       'version': 2,
       'access': ledger.toJson(),
@@ -386,18 +389,47 @@ class SimulatedAuthentication implements AuthenticationRepository {
   });
 
   @override
-  Future<void> signOut() => _run(() async {
-    final session = _active?.access;
+  Future<void> signOut() => _signOut(_active?.access);
+  Future<void> _signOut(
+    SessionAccess? session, {
+    ProfileStore? activityStore,
+  }) => _run(() async {
     final draft = _ledger.copy();
-    if (session != null)
-      draft.close(
-        session.user,
-        _now,
-        number: session.number,
-        state: LoginState.signedOut,
-      );
-    await _save(_credentials, null, draft: draft);
-    _active = null;
+    final now = _now;
+    final closed =
+        session != null &&
+        draft.close(
+          session.user,
+          now,
+          number: session.number,
+          state: LoginState.signedOut,
+        );
+    final marker = _remembered;
+    final keep =
+        marker is Map && session != null && marker['number'] != session.number;
+    await _save(_credentials, keep ? marker : null, draft: draft);
+    if (_active?.access?.number == session?.number) _active = null;
+    if (!closed) return;
+    _changes.add(null);
+    // Append to the latest shared profile inside the mutation queue. A stale
+    // desktop must never restore old sign-in details during logout.
+    try {
+      final login = draft.lookup(session.number)!;
+      final target = activityStore is SlowProfileStore
+          ? activityStore.store
+          : activityStore ?? profiles;
+      var data =
+          await target.read(session.user) ??
+          (await _identity(session.user))?.profile;
+      if (data == null) return;
+      final last = data.latest(ProfileEvent.login);
+      if (last == null || last.isBefore(login.created)) {
+        data = data.record(ProfileEvent.login, login.created);
+      }
+      await target.write(session.user, data.record(ProfileEvent.logout, now));
+    } catch (_) {
+      // The session has ended even when activity storage is unavailable.
+    }
   }, local: true);
 
   @override
@@ -466,13 +498,13 @@ class SimulatedAuthentication implements AuthenticationRepository {
     Account account,
     _Credential next, {
     required bool revoke,
+    int? keep,
   }) async {
     final id = account.id;
     if (slowRestore) await Future<void>.delayed(const Duration(seconds: 2));
     final marker = _remembered;
     final belongs = marker is Map && marker['id'] == id;
-    final draft = _ledger.copy()
-      ..close(id, _now, except: revoke ? null : _active?.access?.number);
+    final draft = _ledger.copy()..close(id, _now, except: revoke ? null : keep);
     await _save(
       {..._credentials, id: next},
       belongs ? null : marker,
@@ -487,19 +519,25 @@ class SimulatedAuthentication implements AuthenticationRepository {
 
   @override
   Future<void> changePassword(String current, String password) =>
-      _run(() async {
-        final session = _active;
-        if (session == null || session.access?.invalid != null)
-          throw AuthFailure.invalidSession;
-        if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
-        if (!await _matches(session.account.id, current)) {
-          throw AuthFailure.currentPassword;
-        }
-        if (current == password) throw AuthFailure.samePassword;
-        final next = await _credential(password, session.account.created);
-        if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
-        await _replace(session.account, next, revoke: false);
-      });
+      _change(_active?.access, current, password);
+  Future<void> _change(
+    SessionAccess? session,
+    String current,
+    String password,
+  ) => _run(() async {
+    if (session == null || session.invalid != null) {
+      throw AuthFailure.invalidSession;
+    }
+    if (!session.allows(Permission.profile)) throw AuthFailure.expired;
+    if (!await _matches(session.user, current)) {
+      throw AuthFailure.currentPassword;
+    }
+    if (current == password) throw AuthFailure.samePassword;
+    final account = (await _identity(session.user))!.account;
+    final next = await _credential(password, account.created);
+    if (!session.allows(Permission.profile)) throw AuthFailure.expired;
+    await _replace(account, next, revoke: false, keep: session.number);
+  });
 }
 
 /// Delay only the editable profile read. Authentication checks and writes

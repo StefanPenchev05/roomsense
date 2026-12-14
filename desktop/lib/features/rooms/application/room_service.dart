@@ -76,11 +76,14 @@ class RoomService {
       if (info != null) {
         final before = directory.entries[id]?.overrides ?? const {};
         if (before.length != info.overrides.length ||
-            before.keys.any((m) => before[m] != info.overrides[m]))
+            before.keys.any((m) => before[m] != info.overrides[m])) {
           require(Permission.thresholds);
+        }
         final assigned = id == null ? <String>{} : directory.devicesFor(id);
-        if (assigned.length != devices.length || !assigned.containsAll(devices))
+        if (assigned.length != devices.length ||
+            !assigned.containsAll(devices)) {
           require(Permission.assign);
+        }
       }
       final key = id ?? 'room-${directory.entries.length + 1}';
       if (id != null && !directory.entries.containsKey(id)) {

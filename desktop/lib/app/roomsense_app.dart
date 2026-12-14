@@ -95,8 +95,9 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     final rights = access.rights;
     if (edited != access.user &&
         rights.length == _rights.length &&
-        rights.containsAll(_rights))
+        rights.containsAll(_rights)) {
       return;
+    }
     try {
       final account = await access.current();
       if (!mounted || _grant != grant) return;
@@ -112,8 +113,9 @@ class _RoomSenseAppState extends State<RoomSenseApp>
         ),
       );
     } catch (_) {
-      if (mounted && _grant == grant)
+      if (mounted && _grant == grant) {
         _leave(AuthFailure.invalidSession.message);
+      }
     }
   }
 
@@ -206,7 +208,7 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     _changes?.cancel();
     _changes = null;
     _workspace = GlobalKey<DesktopShellState>();
-    _settings.authorize = null;
+    _settings.authorize = (_) => false;
     _profile?.dispose();
     _profile = null;
     _session = null;

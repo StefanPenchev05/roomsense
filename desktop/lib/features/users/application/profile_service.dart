@@ -43,7 +43,11 @@ class ProfileService {
     if (changed != null && (previous == null || changed.isAfter(previous))) {
       profile = profile.record(ProfileEvent.password, changed);
     }
-    final data = profile.record(ProfileEvent.login, grant?.started ?? now);
+    final started = grant?.started ?? now;
+    final data =
+        grant?.started != null && profile.latest(ProfileEvent.login) == started
+        ? profile
+        : profile.record(ProfileEvent.login, started);
     return (account: account, data: data, recovered: recovered);
   }
 
@@ -53,19 +57,30 @@ class ProfileService {
     ProfileEvent event, {
     PersonalInfo? info,
   }) async {
+    // Session-bound logout records activity against the current profile
+    // in the authentication queue, never against this cached copy.
+    if (event == ProfileEvent.logout && grant?.access != null) return data;
     if (event != ProfileEvent.logout &&
-        grant?.allows(Permission.profile) == false)
+        grant?.allows(Permission.profile) == false) {
       throw AuthFailure.invalidSession;
+    }
     if (info != null && info.errors.isNotEmpty) {
       throw ArgumentError('Invalid personal details');
     }
-    if (info != null && info.email != data.info.email) {
+    if (grant?.access == null &&
+        info != null &&
+        info.email != data.info.email) {
       await authentication?.checkEmail(info.email, accountId: account.id);
     }
 
     final next = data.record(event, _clock(), changes: info);
     try {
-      await store?.write(account.id, next);
+      final access = grant?.access;
+      if (access != null && store != null) {
+        await access.saveProfile(store!, next);
+      } else {
+        await store?.write(account.id, next);
+      }
     } catch (_) {
       // A failure to log activity must not lock users out of the simulation.
       if (event != ProfileEvent.login &&

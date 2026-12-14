@@ -100,8 +100,7 @@ class AnalyticsPage extends StatelessWidget {
                                 );
                               },
                             ),
-                          if (context.can(Permission.export))
-                            ExportButton(model),
+                          if (model.canExport) ExportButton(model),
                         ],
                       ),
                     ],

@@ -157,8 +157,7 @@ class DesktopShellState extends State<DesktopShell> {
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
     final repo = _source;
-    if (repo is SimulatedTelemetryRepository)
-      repo.management.authorize = widget.authorize;
+    if (repo is SimulatedTelemetryRepository) repo.management.authorize = _can;
     _overview = OverviewController(_source);
     _health = HealthController(
       _overview.feed,
@@ -180,6 +179,7 @@ class DesktopShellState extends State<DesktopShell> {
     );
     _analytics = AnalyticsController(
       _overview.feed,
+      authorize: _can,
       refresh: _manualRefresh,
       save: (report) => saveHistoryCsv(report, _display, authorize: _can),
     );
@@ -446,8 +446,9 @@ class DesktopShellState extends State<DesktopShell> {
                                     _can(Permission.system) &&
                                         source is SimulatedTelemetryRepository
                                     ? (address, timeout) async {
-                                        if (!_can(Permission.system))
+                                        if (!_can(Permission.system)) {
                                           return AccessFailure.denied.message;
+                                        }
                                         final feed = _overview.feed;
                                         final error = await source
                                             .testConnection(address, timeout);

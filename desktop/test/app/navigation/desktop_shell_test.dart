@@ -44,6 +44,10 @@ void expectPage(WidgetTester tester, Section section) {
     expect(view, findsNothing);
     expect(find.text('Run diagnostics'), findsOneWidget);
     expect(find.text('Service alerts'), findsOneWidget);
+  } else if (section == Section.users) {
+    expect(view, findsNothing);
+    expect(find.text('Add user'), findsOneWidget);
+    expect(find.text('Audit history'), findsOneWidget);
   } else if (section == Section.settings) {
     expect(view, findsNothing);
     expect(find.text('Accessibility'), findsOneWidget);
@@ -136,7 +140,7 @@ void main() {
   });
 
   testWidgets(
-    'the dashboard, live monitoring, analytics, rooms, alerts, health, settings and two placeholders share the shell',
+    'the dashboard, live monitoring, analytics, rooms, alerts, health, users, settings and device inventory share the shell',
     (tester) async {
       await launch(tester);
       expectPage(tester, Section.overview);

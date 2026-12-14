@@ -25,6 +25,9 @@ class SimulatedAccountSource implements AccountSource {
 
   @override
   ProfileRecord initialProfile(Account account, DateTime now) {
+    // The sample history stays fixed when the directory is refreshed.
+    final example = account.created.add(const Duration(days: 30));
+    final seed = example.isBefore(now) ? example : now;
     final words = account.owner.name.trim().split(RegExp(r'\s+'));
     final username = words
         .join('.')
@@ -42,15 +45,15 @@ class SimulatedAccountSource implements AccountSource {
       [
         (
           event: ProfileEvent.logout,
-          at: now.subtract(const Duration(hours: 15)).toUtc(),
+          at: seed.subtract(const Duration(hours: 15)).toUtc(),
         ),
         (
           event: ProfileEvent.login,
-          at: now.subtract(const Duration(hours: 23)).toUtc(),
+          at: seed.subtract(const Duration(hours: 23)).toUtc(),
         ),
         (
           event: ProfileEvent.password,
-          at: now.subtract(const Duration(days: 18)).toUtc(),
+          at: seed.subtract(const Duration(days: 18)).toUtc(),
         ),
       ],
     );

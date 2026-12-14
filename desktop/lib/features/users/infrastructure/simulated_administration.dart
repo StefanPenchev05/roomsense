@@ -18,8 +18,10 @@ class _Access implements SessionAccess {
   AccessFailure? get invalid {
     if (!_auth._enabled(user)) return AccessFailure.inactive;
     final session = _login;
-    if (session == null || session.user != user || session.end != null)
+    if (session?.end == LoginState.signedOut) return AccessFailure.signedOut;
+    if (session == null || session.user != user || session.end != null) {
       return AccessFailure.revoked;
+    }
     return null;
   }
 
@@ -37,6 +39,27 @@ class _Access implements SessionAccess {
   }
 
   @override
+  List<LoginRecord> get personalSessions => List.unmodifiable(
+    _ledger.sessions.reversed.where(
+      (s) => s.user == user && s.state(_now) == LoginState.active,
+    ),
+  );
+  @override
+  Future<void> signOut({ProfileStore? activityStore}) =>
+      _auth._signOut(this, activityStore: activityStore);
+  @override
+  Future<void> changePassword(String current, String password) =>
+      _auth._change(this, current, password);
+  @override
+  Future<void> saveProfile(ProfileStore store, ProfileRecord data) =>
+      _auth._run(() async {
+        _require(Permission.profile);
+        await _validate(data.info, user);
+        _require(Permission.profile);
+        await store.write(user, data);
+        _auth._changes.add(null);
+      });
+  @override
   Future<Account> current() => _auth._run(() async {
     _require(Permission.profile);
     return (await _auth._identity(user))?.account ??
@@ -46,8 +69,9 @@ class _Access implements SessionAccess {
   @override
   Future<DirectoryReport> directory() => _auth._run(() async {
     _require(Permission.users);
-    if (_auth.slowRestore)
+    if (_auth.slowRestore) {
       await Future<void>.delayed(const Duration(seconds: 2));
+    }
     final entries = <String, Member>{};
     for (final id in _auth._ids) {
       final identity = await _auth._identity(id);
@@ -88,7 +112,9 @@ class _Access implements SessionAccess {
       draft: draft,
     );
     _auth._changes.add(
-      event.action == AuditAction.edited ? event.target : null,
+      event.action == AuditAction.edited || event.action == AuditAction.assigned
+          ? event.target
+          : null,
     );
   }
 
@@ -242,6 +268,7 @@ class _Access implements SessionAccess {
         session == null ? AuditAction.revokedAll : AuditAction.revoked,
         user,
         target: id,
+        sessionNumber: session,
       ),
     );
   });

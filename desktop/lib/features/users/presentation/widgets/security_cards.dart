@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -103,6 +104,7 @@ class SecurityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final changed = data.latest(ProfileEvent.password);
     final second = data.twoFactor;
+    final count = AccessScope.of(context)?.access?.personalSessions.length ?? 1;
     final busy = ProfileScope.of(context).busy;
     return ProfileCard(
       'Account security',
@@ -131,7 +133,9 @@ class SecurityCard extends StatelessWidget {
         ProfileRow(
           LucideIcons.monitor,
           'Sessions',
-          context.tr('1 active session'),
+          count == 1
+              ? context.tr('1 active session')
+              : context.tr('Active sessions · {0}', {'0': count}),
           action: () => _showHistory(context, data.activity, sessions: true),
         ),
       ],
@@ -188,12 +192,13 @@ void _showHistory(
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
-              Text(
-                context.tr(
-                  'One active simulated session. Earlier sessions are listed below.',
+              for (final s
+                  in AccessScope.of(context)?.access?.personalSessions ??
+                      <LoginRecord>[])
+                Text(
+                  '#${s.number} · ${context.tr('Expires')} · ${context.display.timestamp(s.expires)}',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
               const SizedBox(height: 12),
             ],
             for (final item in (sessions ? loginEvents : items).take(30)) ...[

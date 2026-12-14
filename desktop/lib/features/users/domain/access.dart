@@ -93,6 +93,7 @@ enum AppRole {
 enum AccessFailure implements Exception {
   denied('You don’t have permission to do this.'),
   inactive('This account is deactivated. Contact an administrator.'),
+  signedOut('You signed out.'),
   revoked('Your session was revoked. Sign in again.'),
   lastAdmin('Keep at least one active administrator.'),
   invalid('Check the account details and try again.'),
@@ -131,6 +132,7 @@ class AccessEvent {
     this.target,
     this.role,
     this.before,
+    this.sessionNumber,
     this.permissions = const {},
   });
   final DateTime at;
@@ -138,14 +140,15 @@ class AccessEvent {
   final String actor;
   final String? target;
   final AppRole? role, before;
+  final int? sessionNumber;
   final Set<Permission> permissions;
 }
 
 enum LoginState {
-  active('Active'),
+  active('Active session'),
   expired('Expired'),
   revoked('Revoked'),
-  signedOut('Signed out');
+  signedOut('Signed-out session');
 
   const LoginState(this.label);
   final String label;
@@ -212,6 +215,10 @@ abstract interface class SessionAccess {
   Set<Permission> get rights;
   Stream<String?> get changes;
   AccessFailure? get invalid;
+  List<LoginRecord> get personalSessions;
+  Future<void> signOut({ProfileStore? activityStore});
+  Future<void> changePassword(String current, String password);
+  Future<void> saveProfile(ProfileStore store, ProfileRecord data);
   Future<Account> current();
   Future<DirectoryReport> directory();
   Future<void> createUser(PersonalInfo info, AppRole role);

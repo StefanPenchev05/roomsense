@@ -86,6 +86,7 @@ class _Ledger {
           'target': ?e.target,
           'role': ?e.role?.name,
           'before': ?e.before?.name,
+          'sessionNumber': ?e.sessionNumber,
           'rights': [for (final p in e.permissions) p.name],
         },
     ],
@@ -150,12 +151,19 @@ class _Ledger {
           : target == null) {
         throw const FormatException();
       }
+      final int? number = e['sessionNumber'];
+      if (number != null &&
+          (action != AuditAction.revoked ||
+              next.lookup(number)?.user != target)) {
+        throw const FormatException();
+      }
       next.events.add(
         AccessEvent(
           date(e['at']),
           action,
           known(e['actor']),
           target: target,
+          sessionNumber: number,
           role: role,
           before: e['before'] == null
               ? null
