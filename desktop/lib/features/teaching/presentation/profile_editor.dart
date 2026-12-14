@@ -81,7 +81,6 @@ class _ProfileEditorState extends State<ProfileEditor> {
     failure = null;
   });
   void _switch(int next) {
-    FocusScope.of(context).unfocus();
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() => tab = next);
   }

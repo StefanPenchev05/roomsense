@@ -13,6 +13,7 @@ extension LocalText on BuildContext {
 }
 
 const _fr = <String, String>{
+  'Use up to 200 characters.': 'Utilisez 200 caractères maximum.',
   'Require confirmed availability': 'Exiger une disponibilité confirmée',
   'Exclude rooms with unknown availability for the full session.': 'Exclure les salles dont la disponibilité n’est pas confirmée pour toute la séance.',
   'Availability': 'Disponibilité',

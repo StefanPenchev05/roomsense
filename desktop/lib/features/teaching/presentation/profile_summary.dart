@@ -102,6 +102,15 @@ class ProfileSummary extends StatelessWidget {
       ),
     ]);
     final start = profile.startsAt;
+    String teachingTime(DateTime start) {
+      final end = profile.endsAt!;
+      final nextDay = display.date(start) != display.date(end);
+      final finish = nextDay
+          ? '${display.date(end)} · ${display.clock(end)}'
+          : display.clock(end);
+      return '${display.date(start)} · ${display.clock(start)} – $finish';
+    }
+
     String list(Iterable<String> values) => values.isEmpty
         ? context.tr('None')
         : values.map((v) => context.tr(v)).join(', ');
@@ -120,9 +129,7 @@ class ProfileSummary extends StatelessWidget {
         line(
           LucideIcons.calendar,
           'Teaching time',
-          start == null
-              ? context.tr('Flexible')
-              : '${display.date(start)} · ${display.clock(start)} – ${display.clock(profile.endsAt!)}',
+          start == null ? context.tr('Flexible') : teachingTime(start),
         ),
         if (start != null && !start.isAfter(now))
           Text(

@@ -481,6 +481,7 @@ class DesktopShellState extends State<DesktopShell> {
                             child: AnalyticsScope(
                               notifier: _analytics,
                               child: SettingsServices(
+                                openTeaching: () => _select(Section.teaching),
                                 openProfile: () =>
                                     _openProfile(fromAccount: true),
                                 feed: _overview.feed,

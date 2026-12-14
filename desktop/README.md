@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices manages simulated sensor channels, assignments and device status. Administrators manage accounts in Users & access. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices manages simulated sensor channels, assignments and device status. Teacher preferences stores personal classroom and comfort profiles. Administrators manage accounts in Users & access. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
 
 See the [integration review](INTEGRATION.md) for workflow coverage, release checks, limitations and backend integration priorities.
 
@@ -57,6 +57,20 @@ Sign in as Alex and open **Users & access** in the sidebar.
 - **Audit history** records registrations and administrative changes by account ID. Search by person or event, filter by action or reverse the date order. Names reflect the current profile.
 
 The [permission model](lib/features/users/domain/access.dart) controls navigation, named destinations and protected actions. Changing a signed-in account’s permissions rebuilds the workspace and closes open dialogs. Deactivation or revocation returns the affected session to sign-in. These checks operate inside one running simulation. Separate processes do not synchronise. A production backend must enforce authentication and authorisation on each request.
+
+## Teacher preferences
+
+Open **Teacher preferences** under Workspace, **My profile → Teaching profiles** or **Settings → Account → Teaching profiles**. Viewers, Operators and Administrators manage only their own profiles. The section uses the existing permission for personal preferences.
+
+- **Customise template** starts from a standard lecture. **New profile** starts with a blank name. Save a separate configuration for each activity. The first saved profile is the default. The profile menu switches the active choice. Both the active profile and default survive relaunch. Removing an active profile selects the default, or the first remaining profile if you removed the default.
+- **Comfort** sets temperature and humidity ranges, maximum CO₂ and noise, and the flexibility of these targets. Temperatures use the current display unit and are stored in Celsius. **Reset comfort** preserves other choices. Personal targets have no effect on alert thresholds, room settings or mandatory safety constraints.
+- **Classroom** sets attendance, minimum seating, duration, availability, equipment and accessibility. A facility can be required or preferred. Moving an item between those groups updates both lists. Enter preferred places or choose locations already recorded in Rooms. Leave the start time open for a reusable profile, or pick a future date and time in the selected time zone. Optional setup time extends the required room interval before teaching begins. This prototype does not book rooms or check calendars.
+- **Importance** compares all six pairs of environmental criteria. Choose which matters more and by how much. The simulated AHP preview updates the weights and flags conflicting choices. Review the highlighted comparisons or **Reset to equal importance**. A warning allows you to keep the draft as a saved profile.
+- **Restore defaults** resets all three groups while keeping the name and description. **Save profile** or **⌘ S** / **Ctrl S** applies the draft. Escape asks before discarding changes. A failed save keeps the editor open for retry.
+
+Each account has an unencrypted local file named `roomsense-teaching-<account ID>.json` in application support. Use sample information. Profiles work during simulated outages. Invalid files are left untouched and retried on request. The [teaching session](lib/features/teaching/application/teaching_session.dart) checks the authenticated grant on read and before publishing a write. Application-wide reset leaves these files intact.
+
+The saved [profile](lib/features/teaching/domain/teaching_profile.dart) contains the original comparisons and requirements. The [preview](lib/features/teaching/domain/priorities.dart) uses reciprocal strengths of 1, 3, 5, 7 and 9 with a consistency warning above 10%. Future recommendation work should recompute the weights on the server, enforce mandatory constraints independently, and check facilities and availability against authoritative room data. No ranking or backend communication is included.
 
 ## Manage rooms
 
@@ -146,7 +160,7 @@ To preview session restoration and profile loading too, start a separate run fro
 flutter run -d macos --dart-define=ROOMSENSE_SLOW_START=true
 ```
 
-This opt-in run delays the session check, editable profile read and user directory request by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
+This opt-in run delays the session check, editable profile read, first teaching profile read and user directory request by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
 
 ## Explore the dashboard
 
@@ -188,6 +202,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [devices](lib/features/devices) | Registration, activation, inventory, connectivity and assignment controls |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Infrastructure status, resource trends, service events and read-only diagnostics |
+| [teaching](lib/features/teaching) | Personal comfort, classroom requirements, comparison previews and account-specific profiles |
 | [users](lib/features/users) | Authentication, recovery, profiles, user administration, roles, sessions and audit history |
 | [settings](lib/features/settings) | Application preferences |
 

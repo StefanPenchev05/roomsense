@@ -47,7 +47,9 @@ class TeachingSession {
     try {
       if (slowStart) await Future<void>.delayed(const Duration(seconds: 2));
       _requireAccess();
-      final data = await _store.read(_owner) ?? TeachingBook(_owner);
+      final data =
+          await _store.read(_owner).timeout(const Duration(seconds: 15)) ??
+          TeachingBook(_owner);
       _requireAccess();
       if (data.owner != _owner || !data.valid) throw const FormatException();
       return _book = data;

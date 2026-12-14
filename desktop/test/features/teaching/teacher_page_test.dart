@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/desktop_shell.dart';
 import 'package:roomsense/app/navigation/section.dart';
 import 'package:roomsense/app/roomsense_app.dart';
+import 'package:roomsense/features/rooms/domain/room_directory.dart';
 import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/teaching/domain/teaching_profile.dart';
@@ -260,6 +261,62 @@ void main() {
   );
 
   testWidgets(
+    'Settings uses the same profile and suggests locations from the shared directory',
+    (t) async {
+      await start(t, viewer: false);
+      await sim.management.save(
+        info: const RoomInfo(
+          'Workshop Hall',
+          RoomKind.classroom,
+          location: 'South campus',
+        ),
+        devices: {},
+        observed: DateTime.now(),
+      );
+      shell.selectSection(Section.settings);
+      await t.pumpAndSettle();
+      await tap(t, find.byKey(const ValueKey(SettingsGroup.account)));
+      await tap(t, find.text('Teaching profiles'));
+      await tap(t, find.text('Customise template'));
+      await tap(t, find.text('Classroom'));
+      await tap(t, find.text('South campus'));
+      await tap(t, key('save-teaching'));
+      expect(book(t).active!.locations, 'South campus');
+      await tap(t, find.text('Edit profile'));
+      await field(t, 'target-cool', '16');
+      await tap(t, find.text('Reset comfort'));
+      await tap(t, key('save-teaching'));
+      expect(book(t).active!.targets[Target.cool], 20);
+      expect(book(t).active!.locations, 'South campus');
+      await tap(t, find.text('Edit profile'));
+      await tap(t, find.text('Restore defaults'));
+      await tap(t, find.widgetWithText(FilledButton, 'Restore defaults'));
+      expect(book(t).active!.locations, 'South campus');
+      await tap(t, key('save-teaching'));
+      expect(book(t).active!.locations, isEmpty);
+      expect(book(t).active!.name, 'Standard lecture');
+    },
+  );
+
+  testWidgets(
+    'a timed-out initial read can retry without a late result replacing the book',
+    (t) async {
+      await start(t, delayed: true);
+      final old = store.waiting!;
+      await t.pump(const Duration(seconds: 16));
+      await t.pumpAndSettle();
+      expect(find.text('Couldn’t load teaching profiles.'), findsOneWidget);
+      store.waiting = null;
+      await tap(t, find.text('Retry'));
+      await tap(t, find.text('Customise template'));
+      await tap(t, key('save-teaching'));
+      old.complete();
+      await t.pumpAndSettle();
+      expect(book(t).active!.name, 'Standard lecture');
+    },
+  );
+
+  testWidgets(
     'compact French, Fahrenheit and Escape protect unsaved changes at large text sizes',
     (t) async {
       await start(t, french: true);
@@ -274,7 +331,6 @@ void main() {
       t.view.physicalSize = const Size(480, 520);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      debugDumpFocusTree();
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);

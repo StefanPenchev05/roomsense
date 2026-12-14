@@ -102,6 +102,12 @@ class _TeacherPageState extends State<TeacherPage> {
   }) async {
     if (saving) return;
     final directory = RoomScope.of(context).service?.directory;
+    final locations = {
+      if (directory != null)
+        for (final id in directory.active)
+          if (directory.entries[id]!.location.trim().isNotEmpty)
+            directory.entries[id]!.location.trim(),
+    };
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -111,12 +117,7 @@ class _TeacherPageState extends State<TeacherPage> {
         source: source,
         duplicate: duplicate,
         initialTab: tab,
-        locations: {
-          if (directory != null)
-            for (final id in directory.active)
-              if (directory.entries[id]!.location.trim().isNotEmpty)
-                directory.entries[id]!.location.trim(),
-        },
+        locations: locations,
       ),
     );
     if (mounted && result == true) {

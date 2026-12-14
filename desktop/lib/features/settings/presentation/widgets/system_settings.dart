@@ -378,6 +378,14 @@ class AccountSettings extends StatelessWidget {
             label: Text(context.tr('My profile')),
           ),
         ),
+        SettingRow(
+          'Teacher preferences',
+          OutlinedButton.icon(
+            onPressed: SettingsServices.of(context).openTeaching,
+            icon: const Icon(LucideIcons.graduationCap, size: 16),
+            label: Text(context.tr('Teaching profiles')),
+          ),
+        ),
       ],
       description: 'This display name is shared with your profile. Leave it empty to use your full name.',
     );

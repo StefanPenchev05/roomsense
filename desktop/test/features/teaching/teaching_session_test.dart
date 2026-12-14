@@ -158,8 +158,9 @@ void main() {
         final service = session(grant);
         final book = await service.load();
         expect(book.profiles, isEmpty);
-        if (prior != null)
+        if (prior != null) {
           await expectLater(service.save(prior), throwsA(AccessFailure.denied));
+        }
         final next = book.put(TeachingProfile(id: 1, name: grant.account.id));
         await service.save(next);
         prior = next;

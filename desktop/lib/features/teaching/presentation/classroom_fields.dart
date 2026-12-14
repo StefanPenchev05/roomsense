@@ -29,6 +29,7 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
   ProfileDraft get draft => widget.draft;
   late final location = TextEditingController(text: draft.locations);
   String? error;
+  bool locationFull = false;
   @override
   void dispose() {
     location.dispose();
@@ -277,6 +278,9 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
           maxLength: 200,
           decoration: InputDecoration(
             labelText: context.tr('Preferred locations'),
+            errorText: locationFull
+                ? context.tr('Use up to 200 characters.')
+                : null,
             helperText: context.tr(
               'Optional. Separate buildings or locations with commas.',
             ),
@@ -284,6 +288,7 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
             border: const OutlineInputBorder(),
           ),
           onChanged: (v) {
+            locationFull = false;
             draft.locations = v;
             widget.changed();
           },
@@ -305,7 +310,11 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
                         .toSet();
                     if (!parts.add(v)) parts.remove(v);
                     final text = parts.join(', ');
-                    if (text.length > 200) return;
+                    if (text.length > 200) {
+                      setState(() => locationFull = true);
+                      return;
+                    }
+                    locationFull = false;
                     location.text = draft.locations = text;
                     widget.changed();
                   },
