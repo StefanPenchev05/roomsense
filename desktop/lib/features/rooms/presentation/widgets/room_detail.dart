@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -60,7 +61,13 @@ class RoomDetail extends StatelessWidget {
       ),
     );
     Widget link(String title, int index) => TextButton(
-      onPressed: edit == null ? null : () => edit!(index),
+      onPressed:
+          edit == null ||
+              !context.can(
+                index == 1 ? Permission.assign : Permission.thresholds,
+              )
+          ? null
+          : () => edit!(index),
       child: Text(context.tr(title)),
     );
     Widget item(String title, String subtitle, Condition state) => Row(

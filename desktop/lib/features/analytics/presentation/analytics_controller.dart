@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/domain/access.dart';
 import 'package:roomsense/features/settings/domain/display_format.dart';
 import 'package:roomsense/features/settings/domain/preferences.dart';
 import 'package:flutter/widgets.dart';
@@ -19,12 +20,24 @@ class AnalyticsScope extends InheritedNotifier<AnalyticsController> {
 
 /// Keep filters across navigation, but only derive history when it is visible.
 class AnalyticsController extends ChangeNotifier {
-  AnalyticsController(this.feed, {required this.refresh, required this.save}) {
+  AnalyticsController(
+    this.feed, {
+    required this.refresh,
+    required this._save,
+    this.authorize,
+  }) {
     feed.addListener(_sync);
   }
   final TelemetryFeed feed;
   final VoidCallback refresh;
-  final Future<String?> Function(HistoryReport) save;
+  final Future<String?> Function(HistoryReport) _save;
+  final PermissionCheck? authorize;
+  bool get canExport => authorize?.call(Permission.export) ?? true;
+  Future<String?> save(HistoryReport report) async {
+    if (!canExport) throw AccessFailure.denied;
+    return _save(report);
+  }
+
   Metric _metric = Metric.temperature;
   Metric get metric => _metric;
   Set<String> _roomIds = const {};

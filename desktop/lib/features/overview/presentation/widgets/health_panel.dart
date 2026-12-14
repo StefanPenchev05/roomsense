@@ -1,3 +1,5 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
+
 import 'dart:math' as math;
 
 import 'package:roomsense/shared/presentation/skeleton.dart';
@@ -173,51 +175,53 @@ class HealthPanel extends StatelessWidget {
                 : Condition.warning,
             onTap: onDevices,
           ),
-          _StatusRow(
-            icon: LucideIcons.server,
-            title: 'Raspberry Pi',
-            value: failed
-                ? context.tr('Unknown')
-                : !report.snapshot.piOnline
-                ? context.tr('Offline')
-                : context.tr('Online'),
-            state: failed
-                ? Condition.unknown
-                : !report.snapshot.piOnline
-                ? Condition.critical
-                : Condition.healthy,
-            onTap: onHealth,
-          ),
-          _StatusRow(
-            icon: LucideIcons.cloud,
-            title: context.tr('Backend'),
-            value: context.tr(
-              failed ? 'Unknown' : report.snapshot.backendStatus,
-            ),
-            state: unknown
-                ? Condition.unknown
-                : !report.snapshot.backendOnline
-                ? Condition.critical
-                : report.snapshot.apiReady
-                ? Condition.healthy
-                : Condition.warning,
-            onTap: onHealth,
-          ),
-          if (!failed &&
-              report.snapshot.faults.any(
-                (f) => f != SystemFault.server && f != SystemFault.backend,
-              ))
+          if (context.can(Permission.health)) ...[
             _StatusRow(
-              icon: LucideIcons.activity,
-              title: context.tr('System health'),
-              value: context.tr(
-                report.snapshot.online ? 'Degraded' : 'Unavailable',
-              ),
-              state: report.snapshot.online
-                  ? Condition.warning
-                  : Condition.critical,
+              icon: LucideIcons.server,
+              title: 'Raspberry Pi',
+              value: failed
+                  ? context.tr('Unknown')
+                  : !report.snapshot.piOnline
+                  ? context.tr('Offline')
+                  : context.tr('Online'),
+              state: failed
+                  ? Condition.unknown
+                  : !report.snapshot.piOnline
+                  ? Condition.critical
+                  : Condition.healthy,
               onTap: onHealth,
             ),
+            _StatusRow(
+              icon: LucideIcons.cloud,
+              title: context.tr('Backend'),
+              value: context.tr(
+                failed ? 'Unknown' : report.snapshot.backendStatus,
+              ),
+              state: unknown
+                  ? Condition.unknown
+                  : !report.snapshot.backendOnline
+                  ? Condition.critical
+                  : report.snapshot.apiReady
+                  ? Condition.healthy
+                  : Condition.warning,
+              onTap: onHealth,
+            ),
+            if (!failed &&
+                report.snapshot.faults.any(
+                  (f) => f != SystemFault.server && f != SystemFault.backend,
+                ))
+              _StatusRow(
+                icon: LucideIcons.activity,
+                title: context.tr('System health'),
+                value: context.tr(
+                  report.snapshot.online ? 'Degraded' : 'Unavailable',
+                ),
+                state: report.snapshot.online
+                    ? Condition.warning
+                    : Condition.critical,
+                onTap: onHealth,
+              ),
+          ],
         ],
       ),
     );

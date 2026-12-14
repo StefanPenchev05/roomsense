@@ -108,11 +108,12 @@ class MacOSMenu extends StatelessWidget {
               PlatformMenuItemGroup(
                 members: [
                   for (final section in Section.values)
-                    PlatformMenuItem(
-                      label: context.tr(section.label),
-                      onSelected: () =>
-                          workspace?.currentState?.selectSection(section),
-                    ),
+                    if (section.visible(context))
+                      PlatformMenuItem(
+                        label: context.tr(section.label),
+                        onSelected: () =>
+                            workspace?.currentState?.selectSection(section),
+                      ),
                 ],
               ),
             ],

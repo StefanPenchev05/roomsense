@@ -1,8 +1,10 @@
 import 'account.dart';
+import 'access.dart';
 import 'session_repository.dart';
 import 'user_profile.dart';
 
 enum AuthFailure implements Exception {
+  deactivated('This account is deactivated. Contact an administrator.'),
   credentials('Incorrect email or password.'),
   duplicate('This email address is already in use.'),
   email('Enter a valid email address.'),
@@ -36,7 +38,19 @@ abstract final class PasswordPolicy {
 
 /// One desktop session. No bearer credentials are exposed to widgets.
 class AuthSession implements SessionRepository {
-  const AuthSession(this.account, this.expires, this.passwordChanged);
+  const AuthSession(
+    this.account,
+    this.expires,
+    this.passwordChanged, {
+    this.access,
+    this.started,
+  });
+  final SessionAccess? access;
+  final DateTime? started;
+  bool allows(Permission p) =>
+      account.active &&
+      (access?.allows(p) ??
+          AppRole.fromLabel(account.owner.role).defaults.contains(p));
   final Account account;
   final DateTime expires;
   final DateTime? passwordChanged;

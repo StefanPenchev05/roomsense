@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/domain/access.dart';
 import 'package:flutter/widgets.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_feed.dart';
@@ -20,12 +21,14 @@ enum HealthTab {
 }
 
 class HealthController extends ChangeNotifier {
-  HealthController(this.feed, HealthSource? source) : log = HealthLog(source) {
+  HealthController(this.feed, HealthSource? source, {this.authorize})
+    : log = HealthLog(source) {
     feed.addListener(_received);
     _received();
   }
   final TelemetryFeed feed;
   final HealthLog log;
+  final PermissionCheck? authorize;
   final scroll = ScrollController();
   DateTime? _observed;
   HealthTab tab = HealthTab.overview;
@@ -70,6 +73,7 @@ class HealthController extends ChangeNotifier {
 
   void inspect(Component c) => select(HealthTab.services, service: c);
   void diagnose() {
+    if (authorize?.call(Permission.health) == false) throw AccessFailure.denied;
     run = log.check(DateTime.now());
     select(HealthTab.diagnostics);
   }

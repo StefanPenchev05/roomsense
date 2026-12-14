@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
@@ -127,7 +128,7 @@ Future<bool?> showOverviewDetails(
                               context.tr('Manage devices'),
                               () => open(OverviewDestination.devices),
                             ),
-                          ] else ...[
+                          ] else if (context.can(Permission.health)) ...[
                             _Line(
                               'Raspberry Pi',
                               controller.failed

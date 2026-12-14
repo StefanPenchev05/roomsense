@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts and device health. Full device management and Users & access remain planned. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts and device health. Administrators manage accounts in Users & access. Full device registration and lifecycle management remain planned. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
 
 ## Run locally
 
@@ -22,26 +22,39 @@ Choose the command for your host operating system.
 
 Open section search with **⌘ K** on macOS or **Ctrl K** on Windows and Linux. Use the arrow keys to highlight a result, Enter to open it and Escape to dismiss search. The sidebar can collapse to icons and opens as a drawer on smaller windows. The moon or sun switches theme. Your theme persists across launches.
 
-On macOS, the **View** menu also lists all nine sections. **⌘ ,** opens Settings.
+On macOS, the **View** menu lists the sections available to your role. **⌘ ,** opens Settings.
 
 ## Sign in and recover access
 
 Use **sample information and a disposable password**. This local simulation does not verify ownership of an email address. Anyone who can access the app can open its demo recovery links. There is no backend, real email delivery, production token or two-factor challenge.
 
-- **Demo account** fills the form. Select **Sign in** to continue. The flask menu offers a second account and a simulated service outage. Choose **Restore authentication** in the same menu to resume.
+- **Demo account** fills the form. Select **Sign in** to continue. The flask menu offers role-labelled demo accounts and a simulated service outage. Choose **Restore authentication** in the same menu to resume.
 - **Create account** registers a Viewer with a separate profile. Email addresses are case-insensitive. Use at least eight characters with a letter and a number.
-- **Remember me** restores the session for up to 30 days from sign-in. Otherwise the session ends on exit or after eight hours. Select **Sign out** in the top-right toolbar or on **My profile** and confirm to clear the remembered session and close the workspace. In smaller windows, use the exit icon beside the bell. Room data, devices, measurements and app settings stay in place.
+- **Remember me** restores the session for up to 30 days from sign-in. Otherwise the session lasts up to eight hours and cannot be restored after exit. Select **Sign out** in the top-right toolbar or on **My profile** and confirm to clear the remembered session and close the workspace. In smaller windows, use the exit icon beside the bell. Room data, devices, measurements and app settings stay in place.
 - **Forgot password? → Request reset link → Open demo link** opens a simulated email link. A link works once for 15 minutes within the current app run. Resending after 30 seconds replaces the previous link. The flask menu lets you reopen the last link or try an invalid link. Unknown addresses see the same flow and no account is created.
 - Use the language and appearance menus before signing in or change the same preferences in Settings. Text size and reduced motion also apply before sign-in.
 
 | Sample account | Initial email | Initial password |
 | --- | --- | --- |
 | Alex Morgan, Administrator | `alex.morgan@roomsense.example` | `RoomSense42` |
+| Mira Chen, Operator | `mira.chen@roomsense.example` | `RoomSense42` |
 | Sam Lee, Viewer | `sam.lee@roomsense.example` | `RoomSense42` |
 
-A sample account leaves the preset list when its email or password changes. If you edited Alex’s email in an earlier build, use that saved address with the initial password. Existing profiles keep their original IDs. The old shared display name belongs to Alex.
+A sample account leaves the preset list while deactivated or when its email or password changes. If you edited Alex’s email in an earlier build, use that saved address with the initial password. Existing profiles keep their original IDs. The old shared display name belongs to Alex.
 
-The application support directory contains `roomsense-auth.json` with salted PBKDF2-HMAC-SHA256 verifiers for new or changed passwords and an optional session marker. No password is written to application preferences. The files are local, editable and unencrypted. This is a single-process prototype, unsuitable for protecting real data.
+The application support directory contains `roomsense-auth.json` with salted PBKDF2-HMAC-SHA256 verifiers for new or changed passwords along with roles, permissions, activation status, audit entries, session records and one optional remembered session reference. No password is written to application preferences. The files are local, editable and unencrypted. This is a single-process prototype, unsuitable for protecting real data.
+
+## Manage users and access
+
+Sign in as Alex and open **Users & access** in the sidebar.
+
+- **Users** shows the directory and recent registrations. Select a count to filter, search by name, username, email or ID, then open a row for details. Changes use the same profiles as sign-in and **My profile**. Deactivation closes all sessions and keeps the history. Reactivation allows a fresh sign-in.
+- **Add user** creates an account without asking the administrator to choose a password. To set the first password, sign out and use **Forgot password?** with the new email. Administrators can initiate a simulated recovery request. The administration screens never show the link.
+- **Roles & permissions** lists everyone’s basic viewing and personal access. Use **Edit permissions** to adjust optional actions for all members of a role. Operators initially have room, threshold, device assignment, alert rule, export and diagnostic access. Viewers can acknowledge alerts for themselves. Export is off for Viewers by default. Only administrators can change connections, run shared simulation scenarios or manage accounts and roles. The Administrator role is protected and at least one administrator must remain active.
+- **Sessions** opens with active sessions. Filter by status to include ended sessions. Revoke a single session here or select a user and choose **Revoke all**. A new installation includes an example session for Mira on another simulated desktop. Activity times reflect recorded authentication and session events. Closing the window without signing out can leave a session listed until expiry.
+- **Audit history** records registrations and administrative changes by account ID. Search by person or event, filter by action or reverse the date order. Names reflect the current profile.
+
+The [permission model](lib/features/users/domain/access.dart) controls navigation, named destinations and protected actions. Changing a signed-in account’s permissions rebuilds the workspace and closes open dialogs. Deactivation or revocation returns the affected session to sign-in. These checks operate inside one running simulation. Separate processes do not synchronise. A production backend must enforce authentication and authorisation on each request.
 
 ## Manage rooms
 
@@ -85,7 +98,7 @@ Checks are read-only and use simulated values. RoomSense sends no commands and o
 
 ## My profile
 
-Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS. **Users & access** remains reserved for future administration.
+Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS.
 
 - **Edit profile** changes your name, username, email address, optional description and picture. Use the updated email for future sign-ins and recovery. Choose a PNG or JPEG up to 8 MB and 40 megapixels. **Save changes** updates the sidebar and account details. Cancel or press Escape to review unsaved changes before discarding them.
 - **Preferences** opens the corresponding Settings tab. The display name is the same preference in both places. Clearing it or resetting Account settings restores the full name and preserves the rest of the profile.
@@ -103,9 +116,9 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 - **Appearance** controls light, dark or automatic mode, text size and reduced motion. **Language & region** offers English, French and automatic language selection with an English fallback. Date and time use system locale defaults unless overridden. Calendar ranges follow the selected time zone, including daylight-saving changes.
 - **Measurements** controls precision and Celsius or Fahrenheit across all measurement views. Threshold checks and statistics use the original sensor values. Pressure units are saved for future hardware. The current devices report temperature, humidity, CO₂ and noise.
 - **Monitoring** sets initial rooms, measurements, periods and refresh intervals. Temporary filters stay in their views. With automatic refresh off, the app requests one initial snapshot and provides manual refresh controls. Hiding outdated readings leaves alerts and historical data available.
-- **Notifications** controls event, severity, delivery and Do Not Disturb rules. Use **Run test** to check delivery in the notification centre. No operating system alerts or sounds are emitted. **Connection** simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
+- **Notifications** saves each account’s event, severity, delivery and Do Not Disturb rules. Use **Run test** to check delivery in the notification centre. No operating system alerts or sounds are emitted. **Connection** is available to administrators and simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
 - **Data & storage** controls the filename, separator, headings, gaps, display units and regional timestamps for CSV files. Clearing cached chart series preserves measurements. Resetting the simulation replaces its in-memory samples. Neither action deletes existing exports or preferences.
-- **Account** shows the signed-in user and role, edits the shared display name and links to **My profile**. **About** includes build, platform, project and licence information.
+- **Account** shows the signed-in user and role, edits this account’s display name and links to **My profile**. **About** includes build, platform, project and licence information.
 
 **Reset category** and **Reset all settings** ask for confirmation. They preserve measurements and exported files.
 
@@ -119,7 +132,7 @@ To preview session restoration and profile loading too, start a separate run fro
 flutter run -d macos --dart-define=ROOMSENSE_SLOW_START=true
 ```
 
-This opt-in run delays the session check and editable profile read by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
+This opt-in run delays the session check, editable profile read and user directory request by two seconds each and starts telemetry in **Slow connection** mode. A remembered account opens the workspace directly after the check. Otherwise, sign in to see the workspace load. Preference restoration uses the actual local read time. Reduced motion and high contrast keep the placeholders static.
 
 ## Explore the dashboard
 
@@ -160,7 +173,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Infrastructure status, resource trends, service events and read-only diagnostics |
-| [users](lib/features/users) | Account access, recovery, sessions, personal profile and activity |
+| [users](lib/features/users) | Authentication, recovery, profiles, user administration, roles, sessions and audit history |
 | [settings](lib/features/settings) | Application preferences |
 
 ### Inside a feature

@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
@@ -40,8 +41,8 @@ class _WorkspaceState extends State<_Workspace> {
     final feed = model.feed;
     final book = model.book;
     final counts = [
-      book.active.length,
-      book.records.where((r) => !r.active).length,
+      model.records.where((r) => r.active).length,
+      model.records.where((r) => !r.active).length,
       book.rules.length,
       model.unread,
     ];
@@ -49,7 +50,11 @@ class _WorkspaceState extends State<_Workspace> {
         ? feed.timedOut
               ? 'Connection timed out'
               : 'Data sync failed'
-        : feed.snapshot?.interruption;
+        : model.technical
+        ? feed.snapshot?.interruption
+        : feed.snapshot?.online == false
+        ? 'Measurement sync interrupted'
+        : null;
     Widget notice(String message, [VoidCallback? retry]) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Panel(
@@ -143,52 +148,53 @@ class _WorkspaceState extends State<_Workspace> {
                       runSpacing: 4,
                       children: [
                         for (final t in AlertTab.values)
-                          Semantics(
-                            selected: t == tab,
-                            label: model.pending
-                                ? null
-                                : switch (t) {
-                                    AlertTab.inbox => context.tr(
-                                      '{0} unread notifications',
-                                      {'0': model.unread},
-                                    ),
-                                    AlertTab.history => context.tr(
-                                      '{0} resolved alerts',
-                                      {'0': counts[t.index]},
-                                    ),
-                                    _ => null,
-                                  },
-                            child: TextButton.icon(
-                              key: ValueKey(t),
-                              style: TextButton.styleFrom(
-                                backgroundColor: t == tab
-                                    ? colors.primaryContainer
-                                    : Colors.transparent,
-                                foregroundColor: t == tab
-                                    ? colors.primary
-                                    : colors.onSurfaceVariant,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                          if (t != AlertTab.rules || model.canManageRules)
+                            Semantics(
+                              selected: t == tab,
+                              label: model.pending
+                                  ? null
+                                  : switch (t) {
+                                      AlertTab.inbox => context.tr(
+                                        '{0} unread notifications',
+                                        {'0': model.unread},
+                                      ),
+                                      AlertTab.history => context.tr(
+                                        '{0} resolved alerts',
+                                        {'0': counts[t.index]},
+                                      ),
+                                      _ => null,
+                                    },
+                              child: TextButton.icon(
+                                key: ValueKey(t),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: t == tab
+                                      ? colors.primaryContainer
+                                      : Colors.transparent,
+                                  foregroundColor: t == tab
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () => setState(() => tab = t),
+                                icon: Icon(
+                                  const [
+                                    LucideIcons.activity,
+                                    LucideIcons.history,
+                                    LucideIcons.slidersHorizontal,
+                                    LucideIcons.bell,
+                                  ][t.index],
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  context.tr(t.label) +
+                                      (model.pending
+                                          ? ''
+                                          : '   ${counts[t.index]}'),
                                 ),
                               ),
-                              onPressed: () => setState(() => tab = t),
-                              icon: Icon(
-                                const [
-                                  LucideIcons.activity,
-                                  LucideIcons.history,
-                                  LucideIcons.slidersHorizontal,
-                                  LucideIcons.bell,
-                                ][t.index],
-                                size: 16,
-                              ),
-                              label: Text(
-                                context.tr(t.label) +
-                                    (model.pending
-                                        ? ''
-                                        : '   ${counts[t.index]}'),
-                              ),
                             ),
-                          ),
                       ],
                     ),
                   ),
@@ -234,7 +240,10 @@ class _WorkspaceState extends State<_Workspace> {
                             ? scope.request
                             : AlertRequest(tab: tab),
                       ),
-                      AlertTab.rules => const RuleList(),
+                      AlertTab.rules =>
+                        model.canManageRules
+                            ? const RuleList()
+                            : const AccessDenied(),
                       AlertTab.inbox => const NotificationCentre(),
                     },
                   ),

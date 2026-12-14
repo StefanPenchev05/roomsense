@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
@@ -151,6 +152,12 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final groups = SettingsGroup.values
+        .where(
+          (g) =>
+              g != SettingsGroup.connection || context.can(Permission.system),
+        )
+        .toList();
     final inset = MediaQuery.sizeOf(context).width > 1050 ? 28.0 : 16.0;
     return SizedBox.expand(
       child: Material(
@@ -158,8 +165,10 @@ class SettingsPage extends StatelessWidget {
             ? theme.colorScheme.surfaceContainerLow
             : const Color(0xFFF6F8FC),
         child: DefaultTabController(
-          length: SettingsGroup.values.length,
-          initialIndex: initialGroup.index,
+          length: groups.length,
+          initialIndex: groups.contains(initialGroup)
+              ? groups.indexOf(initialGroup)
+              : 0,
           animationDuration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 180),
@@ -173,7 +182,7 @@ class SettingsPage extends StatelessWidget {
                   children: [
                     _header(context),
                     const SizedBox(height: 16),
-                    const SettingsTabs(),
+                    SettingsTabs(groups: groups),
                   ],
                 ),
               ),
@@ -183,11 +192,8 @@ class SettingsPage extends StatelessWidget {
                     final tabs = DefaultTabController.of(context);
                     return ListenableBuilder(
                       listenable: tabs,
-                      builder: (context, _) => _content(
-                        context,
-                        SettingsGroup.values[tabs.index],
-                        inset,
-                      ),
+                      builder: (context, _) =>
+                          _content(context, groups[tabs.index], inset),
                     );
                   },
                 ),

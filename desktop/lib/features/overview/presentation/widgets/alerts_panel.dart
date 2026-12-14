@@ -28,9 +28,9 @@ class AlertsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scope = AlertScope.of(context);
-    final extra = scope.model.book.active.where(
-      (r) => includeSystem && r.origin.roomId == null,
-    );
+    final extra = scope.model.records
+        .where((r) => r.active)
+        .where((r) => includeSystem && r.origin.roomId == null);
     final levels = [
       for (final a in alerts) a.severity,
       for (final r in extra) r.severity.condition,

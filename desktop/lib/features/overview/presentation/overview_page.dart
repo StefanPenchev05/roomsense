@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -414,7 +415,9 @@ class _Header extends StatelessWidget {
             if (report != null && report.snapshot.timestamps.isNotEmpty)
               Flexible(
                 child: TextButton.icon(
-                  onPressed: () => showOverviewDetails(context),
+                  onPressed: context.can(Permission.health)
+                      ? () => showOverviewDetails(context)
+                      : null,
                   icon: Icon(
                     offline ? LucideIcons.cloudOff : LucideIcons.cloudCheck,
                     size: 17,
@@ -521,7 +524,11 @@ class _SyncNotice extends StatelessWidget {
     final title = controller.failed
         ? context.tr('Refresh failed')
         : snapshot.interruption != null
-        ? context.tr(snapshot.interruption!)
+        ? context.tr(
+            context.can(Permission.health)
+                ? snapshot.interruption!
+                : 'Measurement sync interrupted',
+          )
         : context.tr('Outdated readings');
     return Semantics(
       liveRegion: true,

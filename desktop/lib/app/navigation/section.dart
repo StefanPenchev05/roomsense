@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -102,6 +103,19 @@ enum Section {
   final String title;
   final Widget page;
   final String keywords;
+
+  Permission get permission => switch (this) {
+    overview => Permission.overview,
+    monitoring => Permission.live,
+    analytics => Permission.history,
+    rooms => Permission.rooms,
+    devices => Permission.devices,
+    alerts => Permission.alerts,
+    health => Permission.health,
+    users => Permission.users,
+    settings => Permission.preferences,
+  };
+  bool visible(BuildContext context) => context.can(permission);
 
   bool matches(String query) {
     final text = '$label $title $keywords'.toLowerCase();

@@ -103,7 +103,7 @@ class Sidebar extends StatelessWidget {
                         ),
                       ),
                     for (final section in Section.values.where(
-                      (page) => page.group == group,
+                      (page) => page.group == group && page.visible(context),
                     ))
                       Padding(
                         padding: EdgeInsets.symmetric(
@@ -299,16 +299,20 @@ class _ProfileMenu extends StatelessWidget {
         ),
         const PopupMenuDivider(),
         for (final page in [Section.users, Section.settings])
-          PopupMenuItem(
-            value: page,
-            child: Row(
-              children: [
-                Icon(page.icon, size: 17),
-                const SizedBox(width: 12),
-                Text(context.tr(page.label), style: theme.textTheme.bodyMedium),
-              ],
+          if (page.visible(context))
+            PopupMenuItem(
+              value: page,
+              child: Row(
+                children: [
+                  Icon(page.icon, size: 17),
+                  const SizedBox(width: 12),
+                  Text(
+                    context.tr(page.label),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
             ),
-          ),
       ],
       child: Container(
         decoration: BoxDecoration(

@@ -256,7 +256,19 @@ class _AccessPageState extends State<AccessPage> {
         ),
         const PopupMenuDivider(),
         for (final (index, address) in _demos.indexed)
-          PopupMenuItem(value: '$index', child: Text(address)),
+          PopupMenuItem(
+            value: '$index',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(source.demoRole(address)),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                Text(address, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
         if (_link != null)
           PopupMenuItem(
             value: 'link',

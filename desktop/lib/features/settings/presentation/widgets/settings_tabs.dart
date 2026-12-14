@@ -18,7 +18,8 @@ const _icons = {
 };
 
 class SettingsTabs extends StatefulWidget {
-  const SettingsTabs({super.key});
+  const SettingsTabs({super.key, this.groups = SettingsGroup.values});
+  final List<SettingsGroup> groups;
 
   @override
   State<SettingsTabs> createState() => _SettingsTabsState();
@@ -26,7 +27,7 @@ class SettingsTabs extends StatefulWidget {
 
 class _SettingsTabsState extends State<SettingsTabs> {
   final _scroll = TabBarScrollController();
-  final _labels = [for (final _ in SettingsGroup.values) GlobalKey()];
+  late final _labels = [for (final _ in widget.groups) GlobalKey()];
 
   bool _before = false;
   bool _after = false;
@@ -138,9 +139,7 @@ class _SettingsTabsState extends State<SettingsTabs> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final style = theme.textTheme.titleSmall!.copyWith(fontSize: 13.5);
-    final labels = [
-      for (final group in SettingsGroup.values) context.tr(group.label),
-    ];
+    final labels = [for (final group in widget.groups) context.tr(group.label)];
     final scaler = MediaQuery.textScalerOf(context);
     const radius = BorderRadius.all(Radius.circular(10));
     const iconSize = 16.0, gap = 6.0;
@@ -185,17 +184,17 @@ class _SettingsTabsState extends State<SettingsTabs> {
               ),
               splashBorderRadius: radius,
               tabs: [
-                for (final item in SettingsGroup.values)
+                for (final (index, item) in widget.groups.indexed)
                   Tab(
                     key: ValueKey(item),
                     height: 40,
                     child: Row(
-                      key: _labels[item.index],
+                      key: _labels[index],
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(_icons[item], size: iconSize),
                         const SizedBox(width: gap),
-                        Text(labels[item.index]),
+                        Text(labels[index]),
                       ],
                     ),
                   ),

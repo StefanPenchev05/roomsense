@@ -1,3 +1,5 @@
+import 'package:roomsense/features/users/domain/access.dart';
+
 import 'dart:io';
 import 'dart:isolate';
 
@@ -11,8 +13,10 @@ import '../application/history_report.dart';
 
 Future<String?> saveHistoryCsv(
   HistoryReport report,
-  DisplayFormat display,
-) async {
+  DisplayFormat display, {
+  required PermissionCheck authorize,
+}) async {
+  if (!authorize(Permission.export)) throw AccessFailure.denied;
   final date = display
       .local(report.times.last)
       .toIso8601String()
@@ -28,6 +32,7 @@ Future<String?> saveHistoryCsv(
     ],
   );
   if (location == null) return null;
+  if (!authorize(Permission.export)) throw AccessFailure.denied;
   final path = location.path;
   await Isolate.run(() => writeHistoryCsv(report, File(path), display));
   return path;

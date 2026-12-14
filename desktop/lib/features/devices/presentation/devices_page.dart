@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
 import 'package:roomsense/features/alerts/domain/alerts.dart';
@@ -55,13 +56,14 @@ class DevicesPage extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 8,
                   children: [
-                    TextButton(
-                      onPressed: () {
-                        HealthScope.of(context).inspect(Component.fleet);
-                        source.open(OverviewDestination.health);
-                      },
-                      child: Text(context.tr('Device health')),
-                    ),
+                    if (context.can(Permission.health))
+                      TextButton(
+                        onPressed: () {
+                          HealthScope.of(context).inspect(Component.fleet);
+                          source.open(OverviewDestination.health);
+                        },
+                        child: Text(context.tr('Device health')),
+                      ),
                     ChoiceButton<String>(
                       label: context.tr('Device details'),
                       hint: context.tr('Device details'),

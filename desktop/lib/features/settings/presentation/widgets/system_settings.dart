@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 
 import 'dart:io';
@@ -272,59 +273,60 @@ class _StorageSettingsState extends State<StorageSettings> {
                   'n': services.cachedPlots(),
                 }),
               ),
-              SettingRow(
-                'Simulated data',
-                TextButton(
-                  onPressed: services.resetSimulation == null
-                      ? null
-                      : () => _clear(true),
-                  child: Text(context.tr('Reset simulation')),
+              if (context.can(Permission.system))
+                SettingRow(
+                  'Simulated data',
+                  TextButton(
+                    onPressed: services.resetSimulation == null
+                        ? null
+                        : () => _clear(true),
+                    child: Text(context.tr('Reset simulation')),
+                  ),
+                  note: snapshot == null
+                      ? context.tr(
+                          feed.failed ? 'Unavailable' : 'Loading measurements…',
+                        )
+                      : context.tr('{n} rooms · {t} timestamps in memory', {
+                          'n': snapshot.rooms.length,
+                          't': snapshot.timestamps.length,
+                        }),
                 ),
-                note: snapshot == null
-                    ? context.tr(
-                        feed.failed ? 'Unavailable' : 'Loading measurements…',
-                      )
-                    : context.tr('{n} rooms · {t} timestamps in memory', {
-                        'n': snapshot.rooms.length,
-                        't': snapshot.timestamps.length,
-                      }),
-              ),
             ]);
           },
         ),
         gap,
-        const GroupCard(
-          'CSV export',
-          [
-            Pick('Default filename', Pref.exportName, {
-              'dated': 'Metric and date',
-              'metric': 'Metric only',
-            }, icon: LucideIcons.fileText),
-            Pick('Column separator', Pref.delimiter, {
-              ',': 'Comma',
-              ';': 'Semicolon',
-              '\t': 'Tab',
-            }),
-            Toggle('Include column headings', Pref.csvHeader),
-            Toggle(
-              'Include missing readings',
-              Pref.csvGaps,
-              note: 'Missing measurements have an empty value.',
-            ),
-            Toggle(
-              'Use display units and precision',
-              Pref.csvDisplay,
-              note:
-                  'When off, exports keep original sensor units and precision.',
-            ),
-            Toggle(
-              'Use regional timestamps',
-              Pref.csvRegional,
-              note: 'When off, timestamps use ISO 8601 in UTC.',
-            ),
-          ],
-          description: 'Analytics asks where to save each file. These choices apply to future exports.',
-        ),
+        if (context.can(Permission.export))
+          const GroupCard(
+            'CSV export',
+            [
+              Pick('Default filename', Pref.exportName, {
+                'dated': 'Metric and date',
+                'metric': 'Metric only',
+              }, icon: LucideIcons.fileText),
+              Pick('Column separator', Pref.delimiter, {
+                ',': 'Comma',
+                ';': 'Semicolon',
+                '\t': 'Tab',
+              }),
+              Toggle('Include column headings', Pref.csvHeader),
+              Toggle(
+                'Include missing readings',
+                Pref.csvGaps,
+                note: 'Missing measurements have an empty value.',
+              ),
+              Toggle(
+                'Use display units and precision',
+                Pref.csvDisplay,
+                note: 'When off, exports keep original sensor units and precision.',
+              ),
+              Toggle(
+                'Use regional timestamps',
+                Pref.csvRegional,
+                note: 'When off, timestamps use ISO 8601 in UTC.',
+              ),
+            ],
+            description: 'Analytics asks where to save each file. These choices apply to future exports.',
+          ),
       ],
     );
   }

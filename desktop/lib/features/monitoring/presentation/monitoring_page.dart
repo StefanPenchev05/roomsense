@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -188,7 +189,11 @@ class _Notice extends StatelessWidget {
     final reason = failure
         ? context.tr('Refresh failed')
         : snapshot.interruption != null
-        ? context.tr(snapshot.interruption!)
+        ? context.tr(
+            context.can(Permission.health)
+                ? snapshot.interruption!
+                : 'Measurement sync interrupted',
+          )
         : context.tr('Readings outdated');
     final paused = model.paused && !failure && !data.cached;
     return Semantics(

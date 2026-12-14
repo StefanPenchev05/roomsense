@@ -62,25 +62,23 @@ class _AlertListState extends State<AlertList> {
   Widget build(BuildContext context) {
     final scope = AlertScope.of(context);
     final model = scope.model;
-    final book = model.book;
+    final records = model.records;
     final theme = Theme.of(context);
-    final active = book.active.toList();
+    final active = records.where((r) => r.active).toList();
     final ack = active
         .where((a) => a.acknowledgements.containsKey(model.user))
         .length;
-    final rows = query.apply(
-      book.records,
-      model.user,
-      DateTime.now(),
-      context.tr,
-    );
+    final rows = query.apply(records, model.user, DateTime.now(), context.tr);
     final eligible = {
       for (final r in rows)
-        if (r.active && !r.acknowledgements.containsKey(model.user)) r.id,
+        if (model.canAcknowledge &&
+            r.active &&
+            !r.acknowledgements.containsKey(model.user))
+          r.id,
     };
     final batch = selected.intersection(eligible);
     final empty = history
-        ? book.records.every((e) => e.active) && query.active == false
+        ? records.every((e) => e.active) && query.active == false
         : active.isEmpty;
     final reset = TextButton(
       onPressed: clear,
@@ -442,17 +440,17 @@ class _Attention extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = AlertScope.of(context);
-    final data = scope.model.book;
+    final data = scope.model.records;
     final theme = Theme.of(context);
     final rooms = <String, String>{};
     final devices = <String, String>{};
     final repeats = <String, AlertRecord>{};
-    for (final r in data.active) {
+    for (final r in data.where((r) => r.active)) {
       final f = r.latest;
       if (f.roomId != null) rooms[f.roomId!] = f.roomName!;
       if (f.deviceId != null) devices[f.deviceId!] = f.deviceId!;
     }
-    for (final r in data.records) {
+    for (final r in data) {
       if (r.occurrence > 1) repeats[r.origin.key] = r;
     }
     final recurring = repeats.values.toList()
