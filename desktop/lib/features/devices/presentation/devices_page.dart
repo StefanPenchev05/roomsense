@@ -236,7 +236,11 @@ class _DevicesPageState extends State<DevicesPage> {
                               onPressed: saving || feed.loading
                                   ? null
                                   : source.refresh,
-                              icon: const Icon(LucideIcons.refreshCw, size: 16),
+                              icon: Icon(
+                                LucideIcons.refreshCw,
+                                size: 16,
+                                semanticLabel: context.tr('Refresh devices'),
+                              ),
                             ),
                             if (manage && scope.service != null)
                               FilledButton.icon(
@@ -364,7 +368,11 @@ class _DevicesPageState extends State<DevicesPage> {
                         ? null
                         : IconButton(
                             tooltip: context.tr('Clear search'),
-                            icon: const Icon(LucideIcons.x, size: 16),
+                            icon: Icon(
+                              LucideIcons.x,
+                              size: 16,
+                              semanticLabel: context.tr('Clear search'),
+                            ),
                             onPressed: () => setState(search.clear),
                           ),
                   ),
@@ -568,18 +576,20 @@ class _Row extends StatelessWidget {
               if (r != room) assign!(r);
             },
           );
+    final powerLabel = context.tr(
+      d.active ? 'Deactivate device' : 'Reactivate device',
+    );
     final actions = Wrap(
       spacing: 4,
       children: [
         if (toggle != null)
           IconButton(
             key: ValueKey('power-${d.id}'),
-            tooltip: context.tr(
-              d.active ? 'Deactivate device' : 'Reactivate device',
-            ),
+            tooltip: powerLabel,
             onPressed: toggle,
             icon: Icon(
               LucideIcons.power,
+              semanticLabel: '$powerLabel · ${d.id}',
               size: 17,
               color: d.active ? colors.onSurfaceVariant : colors.primary,
             ),
@@ -587,7 +597,11 @@ class _Row extends StatelessWidget {
         IconButton(
           tooltip: context.tr('Device details'),
           onPressed: inspect,
-          icon: const Icon(LucideIcons.chevronRight, size: 16),
+          icon: Icon(
+            LucideIcons.chevronRight,
+            size: 16,
+            semanticLabel: "${context.tr('Device details')} · ${d.id}",
+          ),
         ),
       ],
     );

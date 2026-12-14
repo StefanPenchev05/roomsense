@@ -38,6 +38,12 @@ class WorkspaceToolbar extends StatelessWidget {
     final colors = theme.colorScheme;
     final unread = AlertScope.of(context).model.unread;
     final dark = theme.brightness == Brightness.dark;
+    final sidebarLabel = context.tr(
+      collapsed ? 'Open sidebar' : 'Collapse sidebar',
+    );
+    final themeLabel = context.tr(
+      dark ? 'Switch to light mode' : 'Switch to dark mode',
+    );
     final narrow = onSearch != null;
     final width = MediaQuery.sizeOf(context).width;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -53,11 +59,12 @@ class WorkspaceToolbar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: collapsed
-                ? context.tr('Open sidebar')
-                : context.tr('Collapse sidebar'),
+            tooltip: sidebarLabel,
             onPressed: onMenu,
-            icon: Icon(narrow ? LucideIcons.menu : LucideIcons.panelLeft),
+            icon: Icon(
+              narrow ? LucideIcons.menu : LucideIcons.panelLeft,
+              semanticLabel: sidebarLabel,
+            ),
           ),
           if (wide) ...[
             const VerticalDivider(width: 30, indent: 23, endIndent: 23),
@@ -89,7 +96,10 @@ class WorkspaceToolbar extends StatelessWidget {
             IconButton(
               tooltip: context.tr('Search sections'),
               onPressed: onSearch,
-              icon: const Icon(LucideIcons.search),
+              icon: Icon(
+                LucideIcons.search,
+                semanticLabel: context.tr('Search sections'),
+              ),
             ),
           if (simulation case final selected?) ...[
             PopupMenuButton<Scenario>(
@@ -167,11 +177,12 @@ class WorkspaceToolbar extends StatelessWidget {
               const VerticalDivider(width: 24, indent: 23, endIndent: 23),
           ],
           IconButton(
-            tooltip: dark
-                ? context.tr('Switch to light mode')
-                : context.tr('Switch to dark mode'),
+            tooltip: themeLabel,
             onPressed: onToggleTheme,
-            icon: Icon(dark ? LucideIcons.sun : LucideIcons.moon),
+            icon: Icon(
+              dark ? LucideIcons.sun : LucideIcons.moon,
+              semanticLabel: themeLabel,
+            ),
           ),
           IconButton(
             tooltip: context.tr('Open alerts'),

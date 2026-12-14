@@ -83,7 +83,7 @@ class SignOutButton extends StatelessWidget {
       return IconButton(
         tooltip: label,
         onPressed: onPressed,
-        icon: const Icon(LucideIcons.logOut),
+        icon: Icon(LucideIcons.logOut, semanticLabel: label),
       );
     }
     return TextButton.icon(

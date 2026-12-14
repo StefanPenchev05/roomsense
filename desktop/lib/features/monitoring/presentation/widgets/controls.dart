@@ -153,7 +153,11 @@ class LiveHeader extends StatelessWidget {
                       dimension: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(LucideIcons.refreshCw, size: 16),
+                  : Icon(
+                      LucideIcons.refreshCw,
+                      size: 16,
+                      semanticLabel: context.tr('Refresh readings'),
+                    ),
             ),
             FilledButton.icon(
               onPressed: data == null || data.groups.isEmpty
@@ -268,7 +272,11 @@ class MonitoringFilters extends StatelessWidget {
             ),
             IconButton.outlined(
               tooltip: context.tr('Related alerts'),
-              icon: const Icon(LucideIcons.bell, size: 16),
+              icon: Icon(
+                LucideIcons.bell,
+                size: 16,
+                semanticLabel: context.tr('Related alerts'),
+              ),
               onPressed: () => AlertScope.of(context).open(
                 AlertRequest(
                   room: selected.singleOrNull,
@@ -282,7 +290,11 @@ class MonitoringFilters extends StatelessWidget {
               IconButton(
                 tooltip: context.tr('Reset filters'),
                 onPressed: model.resetFilters,
-                icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                icon: Icon(
+                  LucideIcons.rotateCcw,
+                  size: 16,
+                  semanticLabel: context.tr('Reset filters'),
+                ),
               ),
           ],
         ),

@@ -1,6 +1,8 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts and device health. Administrators manage accounts in Users & access. Full device registration and lifecycle management remain planned. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices manages simulated sensor channels, assignments and device status. Administrators manage accounts in Users & access. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+
+See the [integration review](INTEGRATION.md) for workflow coverage, release checks, limitations and backend integration priorities.
 
 ## Run locally
 
@@ -50,7 +52,7 @@ Sign in as Alex and open **Users & access** in the sidebar.
 
 - **Users** shows the directory and recent registrations. Select a count to filter, search by name, username, email or ID, then open a row for details. Changes use the same profiles as sign-in and **My profile**. Deactivation closes all sessions and keeps the history. Reactivation allows a fresh sign-in.
 - **Add user** creates an account without asking the administrator to choose a password. To set the first password, sign out and use **Forgot password?** with the new email. Administrators can initiate a simulated recovery request. The administration screens never show the link.
-- **Roles & permissions** lists everyone’s basic viewing and personal access. Use **Edit permissions** to adjust optional actions for all members of a role. Operators initially have room, threshold, device assignment, alert rule, export and diagnostic access. Viewers can acknowledge alerts for themselves. Export is off for Viewers by default. Only administrators can change connections, run shared simulation scenarios or manage accounts and roles. The Administrator role is protected and at least one administrator must remain active.
+- **Roles & permissions** lists everyone’s basic viewing and personal access. Use **Edit permissions** to adjust optional actions for all members of a role. Operators initially have room, threshold, device management and assignment, alert rule, export and diagnostic access. Viewers can acknowledge alerts for themselves. Export is off for Viewers by default. Only administrators can change connections, run shared simulation scenarios or manage accounts and roles. The Administrator role is protected and at least one administrator must remain active.
 - **Sessions** opens with active sessions. Filter by status to include ended sessions. Revoke a single session here or select a user and choose **Revoke all**. A new installation includes an example session for Mira on another simulated desktop. Activity times reflect recorded authentication and session events. Closing the window without signing out can leave a session listed until expiry.
 - **Audit history** records registrations and administrative changes by account ID. Search by person or event, filter by action or reverse the date order. Names reflect the current profile.
 
@@ -66,7 +68,19 @@ Open **Rooms** from the sidebar. The summary filters by health. Search by name, 
 - **Compare rooms** shows current values, health, device availability and active alert counts. Select rooms and choose **Compare history** to carry the selection into Analytics. The room detail view also links to filtered Live monitoring and Analytics.
 - **Remove room** asks for confirmation, unassigns its devices and retires its unique ID. Analytics still offers removed rooms. A new room with the same name receives a different ID.
 
-The app saves room edits, changes of assignment, limit revisions and the simulation start time in `roomsense-rooms.json` in the application support directory. The simulator regenerates its rolling seven-day history using the room and limits in effect at each timestamp. Room configuration is separate from application preferences and the personal profile. **No rooms** and **No devices** temporarily hide data. Editing from either preview resumes live simulation. A failed write leaves the previous configuration in place.
+The app saves room edits, changes of assignment, limit revisions and the simulation start time in `roomsense-rooms.json` in the application support directory. The simulator regenerates its rolling seven-day history using the room and limits in effect at each timestamp. Room configuration is separate from application preferences and the personal profile. **No rooms** and **No devices** temporarily hide data. An administrator can resume live simulation directly or by starting an edit. Other roles have read-only access during these previews. A failed write leaves the previous configuration in place.
+
+## Manage devices
+
+Open **Devices** and search by ID, name, measurement or room. Filter for devices that need attention, are unassigned or are inactive. **Device health** opens the fleet assessment for authorised users.
+
+- Choose **Register device**, enter a name of up to 48 characters, select at least one measurement and optionally assign a room. The simulator allocates a stable ID, starting at `RS-13` on a fresh installation. Channels are fixed at registration.
+- Use the room menu on a row to move or release the device. Confirm the change. The new room receives readings from the next observation. Earlier observations and alerts retain their original room.
+- Open a row for last contact, capabilities, room and alerts. **Live readings** opens the assigned device’s channels. **History** opens its past alerts.
+- **Deactivate device** stops new measurements and releases its room. Reactivating returns the device to **Unassigned**. Assign it again to resume room measurements.
+- Registration and activation require device management permission. Assigning, moving or deactivating an assigned device also requires assignment permission. During an outage, refresh the inventory before editing.
+
+Rooms and Devices share the same local change log. Older room files load directly and upgrade to version 2 on the next successful edit. Use a copy of the application support data if you plan to demonstrate an older build later.
 
 ## Investigate alerts and notifications
 
@@ -150,6 +164,7 @@ The live simulation starts with six rooms and twelve devices. Overview refreshes
 - Select the status next to the gauge to inspect the configured thresholds. Amber and red shading highlight warning and critical ranges. Statistics use only received samples. The recent readings list uses the same filters and has its own condition selector.
 - The simulator supplies a rolling hour of five-second samples for temperature, humidity, CO₂ and noise. The refresh selector controls how often the screen receives the latest snapshot. **Pause** holds the visible frame while collection continues. **Refresh readings** steps forward once while paused. **Resume** catches up. Changing simulation scenarios starts a new view.
 - Try **Sensor issues** for a missing CO₂ reading in Conference A, stale humidity in Lab 204, a disconnected device in Open Office and a failed temperature sensor in the Library. The Lounge has no noise sensor. **Server offline** and **Backend disconnected** retain the last successful sync. Retry or refresh to reconnect.
+- The history button beside a chart title opens **Analytics** for that measurement and the last hour. History shows all contributing devices in the selected rooms. **Live readings** in Analytics returns to the current rooms and measurement. An archived-only selection stays in Analytics.
 
 ## Explore historical data
 
@@ -163,14 +178,14 @@ The live simulation starts with six rooms and twelve devices. Overview refreshes
 
 Each section owns its page in [lib/features](lib/features). The [app](lib/app) wires dependencies, applies the theme and hosts the desktop shell. The [section registry](lib/app/navigation/section.dart) connects each page to the sidebar, search, breadcrumbs and macOS menu. [Shared presentation](lib/shared/presentation) contains reusable widgets with no knowledge of the app shell or feature modules.
 
-| Feature | Planned responsibility |
+| Feature | Responsibility |
 | --- | --- |
 | [overview](lib/features/overview) | Summaries across rooms, devices and alerts |
 | [monitoring](lib/features/monitoring) | Live comparisons, inspection, filters and display controls |
 | [telemetry](lib/features/telemetry) | Shared rooms, devices, channels, measurement rules, simulated source and polling |
 | [analytics](lib/features/analytics) | Historical exploration, statistics, comparisons and CSV export |
 | [rooms](lib/features/rooms) | Room information, timed device assignments, threshold revisions and room comparisons |
-| [devices](lib/features/devices) | Sensor inventory and connectivity |
+| [devices](lib/features/devices) | Registration, activation, inventory, connectivity and assignment controls |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
 | [system_health](lib/features/system_health) | Infrastructure status, resource trends, service events and read-only diagnostics |
 | [users](lib/features/users) | Authentication, recovery, profiles, user administration, roles, sessions and audit history |
@@ -178,7 +193,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 
 ### Inside a feature
 
-Create a layer when it has a responsibility. The placeholder pages only need presentation. The [users feature](lib/features/users) also supplies the existing simulated profile and illustrates the four layers.
+Create a layer when it has a responsibility. The [users feature](lib/features/users) also supplies the existing simulated profile and illustrates the four layers.
 
 | Layer | Owns | Dependencies within the feature |
 | --- | --- | --- |
@@ -191,9 +206,9 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 
 [SettingsController](lib/features/settings/presentation/settings_controller.dart) saves validated [preferences](lib/features/settings/domain/preferences.dart) through an injected [local store](lib/features/settings/infrastructure/local_preferences.dart). [SettingsScope](lib/features/settings/presentation/settings_scope.dart) shares one display formatter above the navigator. The shell applies monitoring defaults on launch and when the corresponding preference changes. [Notification policy](lib/features/settings/application/notification_policy.dart) is independent of the alert records.
 
-The [room service](lib/features/rooms/application/room_service.dart) validates changes against the [directory](lib/features/rooms/domain/room_directory.dart) before it replaces the saved configuration. The [room projection](lib/features/rooms/application/room_projection.dart) assigns the simulator’s physical sensor channels to rooms for each interval. Reports, CSV exports and charts use this shared snapshot. Future permission checks can run at the room service boundary.
+The [room service](lib/features/rooms/application/room_service.dart) validates changes against the [directory](lib/features/rooms/domain/room_directory.dart) before it replaces the saved configuration. The [room projection](lib/features/rooms/application/room_projection.dart) assigns the simulator’s physical sensor channels to rooms for each interval. Reports, CSV exports and charts use this shared snapshot. The service checks the active session’s permissions for room and device writes.
 
-The [desktop shell](lib/app/navigation/desktop_shell.dart) connects the workspace to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
+The [desktop shell](lib/app/navigation/desktop_shell.dart) connects the workspace to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report in chunks off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
 
 Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator throughout the workspace. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 
@@ -201,9 +216,9 @@ To connect a backend later, implement [AuthenticationRepository](lib/features/us
 
 ### Extend a section
 
-1. Replace the shared placeholder inside the existing feature page. Its registration stays in place. Keep feature-specific widgets and view state in its presentation folder.
+1. Register new destinations in the section registry. Keep feature-specific widgets and view state in its presentation folder.
 2. Give each data set one owner. For example, Rooms and Overview should read the same room catalog. Wire a single implementation in the app and pass its public contract to both consumers. Avoid importing another feature's widgets or repository implementation.
-3. Keep tests alongside the matching paths under `test/features/<feature>/`. Update the [shell tests](test/app/navigation/desktop_shell_test.dart) when a destination graduates from its placeholder. The [session tests](test/features/users/application/user_session_test.dart) show how to substitute a repository without building a widget tree.
+3. Keep tests alongside the matching paths under `test/features/<feature>/`. Update the [shell tests](test/app/navigation/desktop_shell_test.dart) when a destination or its available actions change. The [session tests](test/features/users/application/user_session_test.dart) show how to substitute a repository without building a widget tree.
 
 ## Check changes
 

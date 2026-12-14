@@ -99,6 +99,11 @@ void main() {
       await tap(t, find.text('Register'));
       final tile = key('device-RS-13');
       expect(
+        find.bySemanticsLabel('Deactivate device · RS-13'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Device details · RS-13'), findsOneWidget);
+      expect(
         find.descendant(of: tile, matching: find.text('New lab')),
         findsOneWidget,
       );
@@ -113,6 +118,7 @@ void main() {
         live.report!.groups.keys,
         containsAll([Metric.temperature, Metric.humidity]),
       );
+      expect(find.bySemanticsLabel('Explore Humidity history'), findsOneWidget);
       await tap(t, find.byTooltip('Explore Humidity history'));
       final analytics = AnalyticsScope.of(
         t.element(find.byWidget(Section.analytics.page)),

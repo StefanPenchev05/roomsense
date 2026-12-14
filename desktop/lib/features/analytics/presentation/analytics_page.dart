@@ -78,13 +78,21 @@ class AnalyticsPage extends StatelessWidget {
                               onPressed: model.feed.loading
                                   ? null
                                   : model.refresh,
-                              icon: const Icon(LucideIcons.refreshCw, size: 18),
+                              icon: Icon(
+                                LucideIcons.refreshCw,
+                                size: 18,
+                                semanticLabel: context.tr('Refresh readings'),
+                              ),
                             ),
                           if (snapshot != null &&
                               snapshot.timestamps.isNotEmpty)
                             IconButton(
                               tooltip: context.tr('Alert history'),
-                              icon: const Icon(LucideIcons.bell, size: 18),
+                              icon: Icon(
+                                LucideIcons.bell,
+                                size: 18,
+                                semanticLabel: context.tr('Alert history'),
+                              ),
                               onPressed: () {
                                 final window = model.range.resolve(
                                   snapshot.syncedAt,
@@ -112,9 +120,10 @@ class AnalyticsPage extends StatelessWidget {
                               IconButton(
                                 tooltip: context.tr('Live readings'),
                                 onPressed: links.live,
-                                icon: const Icon(
+                                icon: Icon(
                                   LucideIcons.activity,
                                   size: 18,
+                                  semanticLabel: context.tr('Live readings'),
                                 ),
                               ),
                           if (model.canExport) ExportButton(model),
