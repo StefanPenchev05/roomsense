@@ -197,7 +197,11 @@ class _RuleListState extends State<RuleList> {
                         onPressed:
                             model.canSave &&
                                 (rooms.isNotEmpty ||
-                                    model.feed.snapshot?.inventory.isNotEmpty ==
+                                    model
+                                            .feed
+                                            .snapshot
+                                            ?.activeInventory
+                                            .isNotEmpty ==
                                         true)
                             ? () => edit()
                             : null,

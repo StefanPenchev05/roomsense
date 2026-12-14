@@ -47,5 +47,20 @@ Future<void> writeHistoryCsv(
   if (display.preferences.get(Pref.csvRegional)) {
     await initializeDateFormatting();
   }
-  await file.writeAsString(historyCsv(report, display).join(), flush: true);
+  // Bound the text awaiting encoding, even for a week of many channels.
+  final output = await file.open(mode: FileMode.write);
+  try {
+    final chunk = StringBuffer();
+    for (final line in historyCsv(report, display)) {
+      chunk.write(line);
+      if (chunk.length >= 64 * 1024) {
+        await output.writeString(chunk.toString());
+        chunk.clear();
+      }
+    }
+    if (chunk.isNotEmpty) await output.writeString(chunk.toString());
+    await output.flush();
+  } finally {
+    await output.close();
+  }
 }

@@ -1,95 +1,13 @@
+import 'package:roomsense/features/devices/presentation/device_details.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:roomsense/features/rooms/presentation/widgets/room_common.dart'
-    show DeviceInfo;
+
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 
 import 'alert_controller.dart';
 import 'alert_scope.dart';
 import 'alert_widgets.dart';
-
-Future<void> showDevice(BuildContext context, AlertScope scope, String id) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => ListenableBuilder(
-        listenable: scope.model,
-        builder: (context, _) {
-          final snapshot = scope.model.feed.snapshot;
-          final device = snapshot?.inventory
-              .where((d) => d.id == id)
-              .firstOrNull;
-          final room = snapshot?.rooms
-              .where((r) => r.devices.contains(device))
-              .firstOrNull;
-          final records = scope.model.book.active.where(
-            (r) => r.origin.deviceId == id,
-          );
-          void go(AlertTab tab) {
-            Navigator.pop(context);
-            scope.open(AlertRequest(tab: tab, device: id));
-          }
-
-          return AlertDialog(
-            scrollable: true,
-            title: Text(context.tr('Device details')),
-            content: SizedBox(
-              width: 420,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (device != null)
-                    DeviceInfo(
-                      device,
-                      owner: room?.name ?? context.tr('Unassigned'),
-                    )
-                  else
-                    Text(context.tr('Unavailable')),
-                  space,
-                  Text(
-                    context.tr('Active alerts ({0})', {'0': records.length}),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  for (final r in records)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        [
-                          context.tr(r.origin.title),
-                          ?r.origin.sensor,
-                          context.tr(r.severity.label),
-                        ].join(' · '),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              if (room != null)
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    scope.room(room.id);
-                  },
-                  child: Text(context.tr('View room')),
-                ),
-              TextButton(
-                onPressed: () => go(AlertTab.history),
-                child: Text(context.tr('History')),
-              ),
-              TextButton(
-                onPressed: () => go(AlertTab.active),
-                child: Text(context.tr('Device alerts')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.tr('Done')),
-              ),
-            ],
-          );
-        },
-      ),
-    );
 
 String _reason(Finding f) => switch (f.type) {
   AlertType.threshold =>
@@ -275,8 +193,10 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                                   '{0} devices · {1} online · {2} offline',
                                   {
                                     '0': room.devices.length,
-                                    '1': room.connected,
-                                    '2': room.devices.length - room.connected,
+                                    '1': room.onlineAt(model.feed.observedAt),
+                                    '2':
+                                        room.devices.length -
+                                        room.onlineAt(model.feed.observedAt),
                                   },
                                 ),
                                 style: theme.bodySmall,

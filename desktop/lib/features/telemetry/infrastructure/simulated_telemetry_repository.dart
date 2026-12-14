@@ -235,15 +235,22 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       for (final t in minutes) math.exp(-math.pow((t + 160) / 18, 2)),
     ];
     final inventory = <Device>[];
+    final directory = management.directory;
+    final additions = directory.registrations.entries.toList();
     final channels = <Metric, List<SensorSeries>>{};
     for (
       var index = 0;
-      index < _seedRooms.length &&
+      index < _seedRooms.length + additions.length &&
           mode != Scenario.empty &&
           mode != Scenario.noDevices;
       index++
     ) {
-      final devices = List.generate(2, (i) {
+      final addition = index < _seedRooms.length
+          ? null
+          : additions[index - _seedRooms.length];
+      final devices = List.generate(addition == null ? 2 : 1, (i) {
+        final id = addition?.key ?? _deviceId(index * 2 + i);
+        final stopped = directory.inactive[id];
         final offline =
             i == 1 &&
             ((index == 3 && live && (phase < 3 || phase >= 9)) ||
@@ -256,21 +263,28 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             ? 3 + phase
             : phase - 9;
         return Device(
-          _deviceId(index * 2 + i),
-          name: i == 0
+          id,
+          active: stopped == null,
+          name: addition != null
+              ? addition.value.name
+              : i == 0
               ? 'Climate monitor'
               : index == 5
               ? 'Room gateway'
               : 'Sound monitor',
-          metrics: i == 0
+          metrics: addition != null
+              ? addition.value.metrics
+              : i == 0
               ? const {Metric.temperature, Metric.humidity, Metric.co2}
               : index == 5
               ? const {}
               : const {Metric.noise},
-          connected: !offline,
-          lastSeen: mode == Scenario.communication && index == 0 && i == 0
-              ? _scenarioStart.subtract(const Duration(minutes: 8))
-              : now.subtract(Duration(seconds: (age * 60).round())),
+          connected: !offline && stopped == null,
+          lastSeen:
+              stopped ??
+              (mode == Scenario.communication && index == 0 && i == 0
+                  ? _scenarioStart.subtract(const Duration(minutes: 8))
+                  : now.subtract(Duration(seconds: (age * 60).round()))),
         );
       });
       final variation = List.generate(
@@ -282,8 +296,14 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       );
       inventory.addAll(devices);
       for (final metric in Metric.values) {
-        if (metric == Metric.noise && index == 5) continue;
-        final device = devices[metric == Metric.noise ? 1 : 0];
+        final device = devices
+            .where((d) => d.metrics.contains(metric))
+            .firstOrNull;
+        if (device == null) continue;
+        // An unassigned new device has no room history yet.
+        if (addition != null && !directory.moves.containsKey(device.id)) {
+          continue;
+        }
         final stale = faults && index == 2 && metric == Metric.humidity;
         final missing = faults && index == 0 && metric == Metric.co2;
         final failed = faults && index == 4 && metric == Metric.temperature;
@@ -306,7 +326,7 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             return null;
           }
           final wave = variation[i];
-          final base = _base[index][metric.index];
+          final base = _base[index % _base.length][metric.index];
           final drift =
               math.sin(1.7 * t + index) * .68 + math.sin(4.5 * t - index) * .32;
           final value = switch (metric) {

@@ -81,7 +81,10 @@ class Sidebar extends StatelessWidget {
                   if (compact)
                     IconButton(
                       onPressed: onSearch,
-                      icon: const Icon(LucideIcons.search),
+                      icon: Icon(
+                        LucideIcons.search,
+                        semanticLabel: context.tr('Search sections'),
+                      ),
                       tooltip: context.tr('Search sections'),
                     )
                   else

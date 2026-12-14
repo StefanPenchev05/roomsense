@@ -54,9 +54,10 @@ Snapshot projectRooms({
     rooms: active,
     archivedRooms: archived,
     revision: revision,
+    inactive: inventory.where((d) => !d.active).toList(),
     unassigned: [
       for (final d in inventory)
-        if (directory.assignments[d.id] == null) d,
+        if (d.active && directory.assignments[d.id] == null) d,
     ],
     timestamps: times,
     liveTimestamps: recent,

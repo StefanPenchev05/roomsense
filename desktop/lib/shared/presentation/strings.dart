@@ -13,6 +13,42 @@ extension LocalText on BuildContext {
 }
 
 const _fr = <String, String>{
+  'Change device assignment?': 'Modifier l’affectation de l’appareil ?',
+  'Change room': 'Changer de salle',
+  'Couldn’t save device changes. Try again.':
+      'Impossible d’enregistrer les modifications de l’appareil. Réessayez.',
+  'Deactivate device': 'Désactiver l’appareil',
+  'Deactivate device?': 'Désactiver l’appareil ?',
+  'Device assignment saved': 'Affectation de l’appareil enregistrée',
+  'Device deactivated': 'Appareil désactivé',
+  'Device inventory unavailable': 'Inventaire des appareils indisponible',
+  'Device name': 'Nom de l’appareil',
+  'Device reactivated': 'Appareil réactivé',
+  'Device registered': 'Appareil enregistré',
+  'Device saved. Refresh to see the latest inventory.':
+      'Appareil enregistré. Actualisez pour voir le dernier inventaire.',
+  'Enter a device name of up to 48 characters.':
+      'Saisissez un nom d’appareil de 48 caractères maximum.',
+  'Explore {0} history': 'Explorer l’historique · {0}',
+  'Inventory changed. Refresh and try again.':
+      'L’inventaire a changé. Actualisez et réessayez.',
+  'Move {0} from {1} to {2}? Earlier readings stay with their original room.': 'Déplacer {0} de « {1} » vers « {2} » ? Les mesures précédentes resteront associées à leur salle d’origine.',
+  'Reactivate device': 'Réactiver l’appareil',
+  'Reactivate device?': 'Réactiver l’appareil ?',
+  'Reactivate {0}? Assign a room to resume measurements.':
+      'Réactiver {0} ? Affectez-lui une salle pour reprendre les mesures.',
+  'Refresh devices': 'Actualiser les appareils',
+  'Register': 'Enregistrer',
+  'Register device': 'Enregistrer un appareil',
+  'Register, deactivate and reactivate devices':
+      'Enregistrer, désactiver et réactiver les appareils',
+  'Search devices': 'Rechercher un appareil',
+  'Select at least one measurement.': 'Sélectionnez au moins une mesure.',
+  'Showing the last device inventory. Changes are unavailable.': 'Le dernier inventaire connu est affiché. Les modifications sont indisponibles.',
+  'Simulated device · {0}': 'Appareil simulé · {0}',
+  'Stop readings from {0} and unassign it? Its history will remain available.': 'Arrêter les mesures de {0} et retirer son affectation ? Son historique restera disponible.',
+  '{0} devices · {1} online · {2} unassigned · {3} inactive':
+      '{0} appareils · {1} en ligne · {2} sans salle · {3} inactifs',
   'Access denied': 'Accès refusé',
   'Account actions': 'Actions sur le compte',
   'Account activated': 'Compte activé',
@@ -729,7 +765,6 @@ const _fr = <String, String>{
   'Use up to 48 characters.': 'Utilisez 48 caractères au maximum.',
   'Change password': 'Modifier le mot de passe',
   'Account security': 'Sécurité du compte',
-  'Coming soon': 'Bientôt disponible',
   'name@example.com': 'nom@example.com',
   'Welcome back': 'Bon retour',
   'Sign in to your RoomSense workspace.':

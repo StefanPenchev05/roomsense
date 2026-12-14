@@ -42,6 +42,7 @@ class AlertScope extends InheritedNotifier<AlertController> {
     required this.open,
     required this.room,
     required this.live,
+    required this.deviceReadings,
     required this.history,
     required this.preferences,
     required this.health,
@@ -51,6 +52,7 @@ class AlertScope extends InheritedNotifier<AlertController> {
   final ValueChanged<AlertRequest> open;
   final ValueChanged<String> room;
   final ValueChanged<Finding> live;
+  final void Function(String room, String device) deviceReadings;
   final ValueChanged<AlertRecord> history;
   final VoidCallback preferences, refresh, health;
   AlertController get model => notifier!;

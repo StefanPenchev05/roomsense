@@ -1,3 +1,4 @@
+import 'package:roomsense/features/devices/presentation/device_info.dart';
 import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:flutter/foundation.dart' show setEquals, mapEquals;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -239,7 +240,7 @@ class _RoomEditorState extends State<RoomEditor> {
             ],
           );
         }
-        final all = snapshot.inventory.toList();
+        final all = snapshot.activeInventory.toList();
         int rank(Device d) => before.contains(d.id)
             ? 0
             : directory.assignments[d.id] == null
@@ -297,6 +298,7 @@ class _RoomEditorState extends State<RoomEditor> {
                 },
                 title: DeviceInfo(
                   d,
+                  feed.observedAt,
                   owner:
                       directory.entries[directory.assignments[d.id]]?.name ??
                       context.tr('Unassigned'),

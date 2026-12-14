@@ -1,3 +1,4 @@
+import 'package:roomsense/features/devices/presentation/device_info.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/overview/application/overview_report.dart';
@@ -35,8 +36,26 @@ class _RoomBrowserState extends State<RoomBrowser> {
   final search = TextEditingController();
   String? filter;
   _Sort order = _Sort.attention;
+  static const _key = 'rooms-browser';
+  late final PageStorageBucket storage;
+  @override
+  void initState() {
+    super.initState();
+    storage = PageStorage.of(context);
+    if (storage.readState(context, identifier: _key) case (
+      String text,
+      String? status,
+      _Sort sort,
+    )) {
+      search.text = text;
+      filter = status;
+      order = sort;
+    }
+  }
+
   @override
   void dispose() {
+    storage.writeState(context, (search.text, filter, order), identifier: _key);
     search.dispose();
     super.dispose();
   }
@@ -58,7 +77,7 @@ class _RoomBrowserState extends State<RoomBrowser> {
       if (!text.contains(query)) return false;
       return switch (filter) {
         null => true,
-        'offline' => r.connected < r.devices.length,
+        'offline' => r.onlineAt(report.now) < r.devices.length,
         'empty' => r.devices.isEmpty,
         'gaps' => Metric.values.any(
           (m) => r
@@ -389,7 +408,8 @@ class _RoomBrowserState extends State<RoomBrowser> {
               ),
               children: [
                 RoomGrid([
-                  for (final d in report.snapshot.unassigned) DeviceInfo(d),
+                  for (final d in report.snapshot.unassigned)
+                    DeviceInfo(d, report.now),
                 ]),
               ],
             ),
@@ -412,7 +432,7 @@ class _RoomCard extends StatelessWidget {
     final theme = Theme.of(context);
     final alerts = report.alertsFor(room);
     final last = room.lastMeasurement;
-    final offline = room.devices.length - room.connected;
+    final offline = room.devices.length - room.onlineAt(report.now);
     final status = report.status(room);
     return Panel(
       key: ValueKey('card-${room.id}'),
@@ -504,7 +524,7 @@ class _RoomCard extends StatelessWidget {
                 message: context.tr('{0} offline', {'0': offline}),
                 child: _Note(
                   LucideIcons.cpu,
-                  deviceStatus(context, room),
+                  deviceStatus(context, room, report.now),
                   offline > 0 ? Condition.warning : null,
                 ),
               ),

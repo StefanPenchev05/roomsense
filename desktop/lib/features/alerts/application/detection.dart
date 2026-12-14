@@ -55,7 +55,8 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
   final at = times.lastOrNull ?? now;
   for (final room in <Room?>[...data.rooms, null]) {
     for (final d in room?.devices ?? data.unassigned) {
-      final missing = !d.connected || now.difference(d.lastSeen) >= staleAfter;
+      final state = d.linkAt(now);
+      final missing = state == LinkState.offline || state == LinkState.silent;
       if (missing) {
         yield Finding(
           d.connected ? AlertType.communication : AlertType.offline,
@@ -71,8 +72,7 @@ Iterable<Finding> detect(Snapshot data, DateTime now) sync* {
     for (final metric in Metric.values) {
       for (final s in room.current(metric)) {
         final device = s.device;
-        if (!device.connected ||
-            now.difference(device.lastSeen) >= staleAfter) {
+        if (device.linkAt(now) != LinkState.online) {
           continue;
         }
         final v = times.isEmpty || s.values.length != times.length

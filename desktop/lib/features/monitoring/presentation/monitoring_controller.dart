@@ -101,6 +101,21 @@ class MonitoringController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Apply a deep link in one projection, always against the latest frame.
+  void inspect(
+    Set<String> rooms, {
+    Metric? metric,
+    String? device,
+    String? sensor,
+  }) {
+    paused = false;
+    roomIds = rooms;
+    metrics = {?metric};
+    deviceId = device;
+    sensorId = sensor;
+    _received();
+  }
+
   void selectRooms(Set<String> ids) {
     roomIds = ids;
     deviceId = null;

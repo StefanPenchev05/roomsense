@@ -1,3 +1,4 @@
+import 'package:roomsense/features/devices/presentation/device_details.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
@@ -7,7 +8,6 @@ import 'health_controller.dart';
 import 'health_widgets.dart';
 
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
-import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
 import 'package:roomsense/features/alerts/presentation/alert_widgets.dart'
     show elapsed;
 import 'package:roomsense/shared/presentation/choice_button.dart';

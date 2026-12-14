@@ -5,15 +5,7 @@ import '../domain/health.dart';
 Fleet inspectFleet(Snapshot snapshot, DateTime now, {bool unknown = false}) {
   final devices = <DeviceCheck>[];
   for (final d in snapshot.inventory) {
-    final link = !d.active
-        ? LinkState.inactive
-        : unknown
-        ? LinkState.unknown
-        : !d.connected
-        ? LinkState.offline
-        : now.difference(d.lastSeen) >= staleAfter
-        ? LinkState.silent
-        : LinkState.online;
+    final link = d.linkAt(now, unknown: unknown);
     var failed = 0, outdated = 0, missing = 0;
     DateTime? last;
     for (final room in snapshot.rooms) {

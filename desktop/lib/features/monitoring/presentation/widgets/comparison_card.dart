@@ -7,6 +7,7 @@ import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_widgets.dart';
 
 import '../../application/monitoring_report.dart';
+import '../monitoring_scope.dart';
 import 'inspection.dart';
 
 class ComparisonCard extends StatefulWidget {
@@ -28,6 +29,9 @@ class _ComparisonCardState extends State<ComparisonCard> {
   Widget build(BuildContext context) {
     final traces = widget.traces;
     final metric = traces.first.metric;
+    final historyLabel = context.tr('Explore {0} history', {
+      '0': context.tr(metric.label),
+    });
     final theme = Theme.of(context);
     final current = traces.map((t) => t.latest);
     final critical = current
@@ -97,6 +101,21 @@ class _ComparisonCardState extends State<ComparisonCard> {
                       context.display.unit(metric),
                       style: theme.textTheme.bodySmall,
                     ),
+                    if (MonitoringScope.links(context) case final links?)
+                      IconButton(
+                        tooltip: historyLabel,
+                        icon: Icon(
+                          LucideIcons.history,
+                          size: 16,
+                          semanticLabel: historyLabel,
+                        ),
+                        onPressed: () => links.history(metric, {
+                          if (links.controller.roomIds.isNotEmpty ||
+                              links.controller.deviceId != null ||
+                              links.controller.sensorId != null)
+                            for (final trace in traces) trace.room.id,
+                        }),
+                      ),
                   ],
                 ),
                 InkWell(

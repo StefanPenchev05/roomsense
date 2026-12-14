@@ -1,3 +1,5 @@
+import 'package:roomsense/features/devices/domain/device_spec.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,26 +19,45 @@ class LocalRoomStore implements RoomStore {
     final file = await _file();
     if (!await file.exists()) return null;
     final json = jsonDecode(await file.readAsString());
-    if (json is! Map || json['version'] != 1) {
+    if (json is! Map || ![1, 2].contains(json['version'])) {
       throw const FormatException('Unknown room file');
     }
     DateTime date(dynamic value) => DateTime.parse(value as String).toLocal();
     try {
       final changes = (json['changes'] as List).cast<Map>();
-      if (changes.any((e) => !e.containsKey('room'))) {
+      if (changes.any(
+        (e) =>
+            !e.containsKey('room') &&
+            (json['version'] == 1 || !e.containsKey('active')),
+      )) {
         throw const FormatException('Missing room data');
       }
       return (
         origin: date(json['origin']),
         changes: [
           for (final e in changes)
-            (
-              id: e['id'] as String,
-              at: date(e['at']),
-              observed: date(e['observed']),
-              devices: (e['devices'] as List).cast<String>().toSet(),
-              replacement: e['room'] == null ? null : _room(e['room'] as Map),
-            ),
+            if (e.containsKey('active'))
+              DeviceChange(
+                id: e['id'],
+                at: date(e['at']),
+                observed: date(e['observed']),
+                active: e['active'],
+                room: e['assignment'] as String?,
+                registration: e['name'] == null
+                    ? null
+                    : DeviceSpec(e['name'], {
+                        for (final metric in e['metrics'] as List)
+                          Metric.values.byName(metric),
+                      }),
+              )
+            else
+              RoomChange(
+                id: e['id'] as String,
+                at: date(e['at']),
+                observed: date(e['observed']),
+                devices: (e['devices'] as List).cast<String>().toSet(),
+                replacement: e['room'] == null ? null : _room(e['room'] as Map),
+              ),
         ],
       );
     } on TypeError {
@@ -74,16 +95,25 @@ class LocalRoomStore implements RoomStore {
     await file.parent.create(recursive: true);
     final staging = File('${file.path}.tmp');
     final json = jsonEncode({
-      'version': 1,
+      'version': 2,
       'origin': data.origin.toUtc().toIso8601String(),
       'changes': [
         for (final change in data.changes)
           {
             'id': change.id,
-            'devices': change.devices.toList(),
+            if (change is RoomChange) ...{
+              'devices': change.devices.toList(),
+              'room': _encode(change.replacement),
+            } else if (change is DeviceChange) ...{
+              'active': change.active,
+              'assignment': change.room,
+              if (change.registration case final spec?) ...{
+                'name': spec.name,
+                'metrics': [for (final m in spec.metrics) m.name],
+              },
+            },
             'observed': change.observed.toUtc().toIso8601String(),
             'at': change.at.toUtc().toIso8601String(),
-            'room': _encode(change.replacement),
           },
       ],
     });

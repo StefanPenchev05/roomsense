@@ -13,6 +13,7 @@ void main() {
     Section.monitoring,
     Section.analytics,
     Section.rooms,
+    Section.devices,
     Section.alerts,
     Section.health,
     Section.users,
@@ -53,6 +54,7 @@ void main() {
         for (final (pixels, scale) in const [
           (Size(1280, 800), 1.0),
           (Size(1280, 800), 2.0),
+          (Size(1440, 900), 1.0),
           (Size(2560, 1600), 2.0),
           (Size(3456, 2104), 2.0),
           (Size(3840, 2036), 2.0),

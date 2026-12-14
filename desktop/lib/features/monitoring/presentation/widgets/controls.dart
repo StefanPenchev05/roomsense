@@ -153,7 +153,11 @@ class LiveHeader extends StatelessWidget {
                       dimension: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(LucideIcons.refreshCw, size: 16),
+                  : Icon(
+                      LucideIcons.refreshCw,
+                      size: 16,
+                      semanticLabel: context.tr('Refresh readings'),
+                    ),
             ),
             FilledButton.icon(
               onPressed: data == null || data.groups.isEmpty
@@ -187,6 +191,14 @@ class MonitoringFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final report = model.report!;
     final rooms = {for (final r in report.snapshot.rooms) r.id: r.name};
+    String deviceLabel(Device device, Room room) {
+      final status = device.linkAt(report.now, unknown: report.cached);
+      final label = '${device.id} · ${room.name}';
+      return status == LinkState.online
+          ? label
+          : '$label · ${context.tr(status.label)}';
+    }
+
     final channels = report.sensors;
     final supported = {
       for (final c in channels)
@@ -228,9 +240,7 @@ class MonitoringFilters extends StatelessWidget {
               choices: {
                 for (final room in report.snapshot.rooms)
                   for (final d in room.devices)
-                    if (report.devices.contains(d))
-                      d.id:
-                          '${d.id} · ${room.name}${d.connected ? "" : context.tr(' · Offline')}',
+                    if (report.devices.contains(d)) d.id: deviceLabel(d, room),
               },
               onSelect: model.selectDevice,
             ),
@@ -262,7 +272,11 @@ class MonitoringFilters extends StatelessWidget {
             ),
             IconButton.outlined(
               tooltip: context.tr('Related alerts'),
-              icon: const Icon(LucideIcons.bell, size: 16),
+              icon: Icon(
+                LucideIcons.bell,
+                size: 16,
+                semanticLabel: context.tr('Related alerts'),
+              ),
               onPressed: () => AlertScope.of(context).open(
                 AlertRequest(
                   room: selected.singleOrNull,
@@ -276,7 +290,11 @@ class MonitoringFilters extends StatelessWidget {
               IconButton(
                 tooltip: context.tr('Reset filters'),
                 onPressed: model.resetFilters,
-                icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                icon: Icon(
+                  LucideIcons.rotateCcw,
+                  size: 16,
+                  semanticLabel: context.tr('Reset filters'),
+                ),
               ),
           ],
         ),
