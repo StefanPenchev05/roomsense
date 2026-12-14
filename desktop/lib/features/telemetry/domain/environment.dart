@@ -240,6 +240,15 @@ class Snapshot {
   String? get interruption =>
       issues.where((f) => f.interruptsSync).firstOrNull?.label;
   bool get online => interruption == null;
+  bool get apiReady => issues.readyForRequests;
+  String get backendStatus => !piOnline
+      ? 'Unknown'
+      : !backendOnline
+      ? 'Disconnected'
+      : apiReady
+      ? 'Connected'
+      : 'Not ready';
+  bool get remoteAvailable => issues.remoteReachable;
   Snapshot withInfrastructure(Set<SystemFault> faults, DateTime? restartedAt) =>
       Snapshot(
         rooms: rooms,

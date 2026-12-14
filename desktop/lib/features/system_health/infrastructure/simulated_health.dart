@@ -76,7 +76,7 @@ class SimulatedHealth implements HealthSource {
     final db = server && !has(SystemFault.database),
         mqtt = server && !has(SystemFault.broker);
     final worker = gateway && !has(SystemFault.worker);
-    final route = server && !has(SystemFault.tunnel);
+
     final restarted = snapshot.restartedAt;
     _boot ??= time.subtract(const Duration(days: 12, hours: 3));
     if (restarted != null && restarted.isAfter(_boot!)) {
@@ -110,13 +110,10 @@ class SimulatedHealth implements HealthSource {
               (!snapshot.online || time.difference(d.lastSeen) < staleAfter),
         )
         .fold<int>(0, (n, d) => n + d.metrics.length);
-    final input = server
-        ? math.max(
-                0,
-                channels - fleet.failed - fleet.outdated - fleet.missing,
-              ) *
-              12
-        : 0;
+    final lostChannels = fleet.devices
+        .where((d) => d.link == LinkState.online)
+        .fold<int>(0, (n, d) => n + d.failed + d.outdated + d.missing);
+    final input = server ? math.max(0, channels - lostChannels) * 12 : 0;
     final rejected = gateway && input > 10 ? 2 : 0;
     final accepted = gateway ? input - rejected : 0;
     final published = mqtt ? accepted : 0;
@@ -193,7 +190,7 @@ class SimulatedHealth implements HealthSource {
     success(Component.gateway, accepted > 0);
     success(Component.broker, published > 0);
     success(Component.worker, persisted > 0);
-    success(Component.tunnel, route && gateway && db && mqtt);
+    success(Component.tunnel, faults.remoteReachable);
     return HealthReport(
       point: HealthPoint(time, states, values),
       fleet: fleet,

@@ -75,16 +75,15 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       return 'Address unavailable in simulation';
     }
     if (scenario == Scenario.slow && seconds < 2) return 'Connection timed out';
-    return switch (scenario) {
-      Scenario.offline => 'Raspberry Pi offline',
-      Scenario.backend => 'Backend disconnected',
-      Scenario.failure => 'Request failed',
-      Scenario.tunnel => SystemFault.tunnel.label,
-      Scenario.notReady => SystemFault.readiness.label,
-      Scenario.latency ||
-      Scenario.partial when seconds <= 1 => 'Connection timed out',
-      _ => null,
-    };
+    if (scenario == Scenario.failure) return 'Request failed';
+    final faults = scenario.faults;
+    if (!faults.remoteReachable) {
+      return faults.firstWhere((f) => f.interruptsSync).label;
+    }
+    if (faults.contains(SystemFault.latency) && seconds <= 1) {
+      return 'Connection timed out';
+    }
+    return null;
   }
 
   Scenario _scenario = Scenario.live;

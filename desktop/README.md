@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices and Alerts share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts. Full device management, System health and Users & access are still placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts and device health. Full device management and Users & access remain planned. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
 
 ## Run locally
 
@@ -68,6 +68,21 @@ The [alert engine](lib/features/alerts/application/alert_engine.dart) evaluates 
 
 The [local store](lib/features/alerts/infrastructure/alert_store.dart) saves rules, records, acknowledgements and notification states in `roomsense-alerts.json` in the application support directory. The file is local and unencrypted. Rules and incidents belong to the workspace. Each account sees its own acknowledgements and notification history. Samples in an alert use the original units. The detail view keeps the original association and evidence when a room changes, even after the rolling analytics window expires. No background service runs while signed out or after exit.
 
+## Monitor system health
+
+Open **System health** in the sidebar. Health checks follow the shared refresh settings while you are signed in, even when another page is open. **Refresh health** checks the current scenario again. **Retry** restores the simulated link after an outage. A failed request marks health as unknown and timestamps the last known values.
+
+- **Overview** shows the nine components, resource trends, successful check and sync times, active technical alerts and recent events. Select a service to investigate it or a resource to view its history. Simulated warnings start at 90% CPU, memory or storage use and 80°C CPU temperature.
+- **Services** shows the Raspberry Pi, Rust process, Axum API, HTTP gateway, Mosquitto, ingestion worker, PostgreSQL, Cloudflare Tunnel and Arduino fleet. Follow related services to trace a fault. Select a device to see the same details as in Devices.
+- **Performance** separates infrastructure metrics from room measurements. Select **1h**, **6h**, **24h** or **7d**. Hover, drag or focus the plot and use the arrow keys to inspect samples. Statistics skip missing values. Availability is the percentage of known checks that were operational or degraded. Unknown checks are excluded.
+- **Events** supports text search, component and severity filters and time ordering. Select an entry to inspect the component. **Run diagnostics** evaluates the latest simulated report and records the check time, report time and suggested troubleshooting steps. Reopen an earlier run to compare results after recovery.
+
+To demonstrate a failure, start with **Healthy building** in the toolbar and choose **PostgreSQL unavailable**. The gateway still accepts readings and MQTT still publishes them, but persistence stops. With **MQTT broker unavailable**, publication stops after acceptance. With **Ingestion worker stopped**, published messages accumulate. These cases leave gaps in measurement history. **Cloudflare Tunnel interrupted** stops remote sync while local collection continues. Choose **Infrastructure recovered** to resume normal processing and resolve technical alerts.
+
+The [health simulator](lib/features/system_health/infrastructure/simulated_health.dart) supplies an initial seven days of nominal five-minute technical samples. The fleet history begins with the first observed inventory. The app keeps rolling performance history, up to 500 events and the last 25 diagnostic runs in memory for the signed-in session. Alert records use the separate persistent alert store.
+
+Checks are read-only and use simulated values. RoomSense sends no commands and opens no direct infrastructure connections. A future [health data source](lib/features/system_health/domain/health.dart) should receive only the fields authorised for the current account through the RoomSense backend.
+
 ## My profile
 
 Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS. **Users & access** remains reserved for future administration.
@@ -96,7 +111,7 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 
 ## Preview loading states
 
-Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms, Devices and Alerts while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
+Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms, Devices, Alerts and System health while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
 
 To preview session restoration and profile loading too, start a separate run from the `desktop` directory. Replace `macos` with `windows` or `linux` on those platforms.
 
@@ -144,7 +159,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [rooms](lib/features/rooms) | Room information, timed device assignments, threshold revisions and room comparisons |
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
-| [system_health](lib/features/system_health) | Raspberry Pi and service health |
+| [system_health](lib/features/system_health) | Infrastructure status, resource trends, service events and read-only diagnostics |
 | [users](lib/features/users) | Account access, recovery, sessions, personal profile and activity |
 | [settings](lib/features/settings) | Application preferences |
 

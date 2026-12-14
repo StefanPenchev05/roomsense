@@ -52,3 +52,14 @@ enum SystemFault {
   };
   bool get interruptsSync => blocksPersistence || this == tunnel;
 }
+
+extension InfrastructureStatus on Set<SystemFault> {
+  bool get processRunning =>
+      !contains(SystemFault.server) && !contains(SystemFault.backend);
+  bool get readyForRequests =>
+      processRunning &&
+      !contains(SystemFault.readiness) &&
+      !contains(SystemFault.database) &&
+      !contains(SystemFault.broker);
+  bool get remoteReachable => readyForRequests && !contains(SystemFault.tunnel);
+}

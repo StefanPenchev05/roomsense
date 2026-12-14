@@ -230,6 +230,7 @@ class _PlotState extends State<_Plot> {
     }
 
     final text = describe(selected);
+    final (lo, hi) = _bounds(data.map((p) => p[i]).whereType<double>(), i);
     void move(int delta) =>
         setState(() => index = (selected + delta).clamp(0, data.length - 1));
     return Column(
@@ -237,62 +238,96 @@ class _PlotState extends State<_Plot> {
       children: [
         Text(text, style: theme.textTheme.labelLarge),
         const SizedBox(height: 10),
-        CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.arrowLeft): () => move(-1),
-            const SingleActivator(LogicalKeyboardKey.arrowRight): () => move(1),
-          },
-          child: Focus(
-            child: Semantics(
-              value: text,
-              label: context.tr(i.label),
-              increasedValue: selected < data.length - 1
-                  ? describe(selected + 1)
-                  : null,
-              decreasedValue: selected > 0 ? describe(selected - 1) : null,
-              onIncrease: selected < data.length - 1 ? () => move(1) : null,
-              onDecrease: selected > 0 ? () => move(-1) : null,
-              child: LayoutBuilder(
-                builder: (context, b) {
-                  void at(double x) {
-                    final time =
-                        data.first.time.microsecondsSinceEpoch +
-                        (data.last.time
-                                .difference(data.first.time)
-                                .inMicroseconds *
-                            x /
-                            b.maxWidth);
-                    var best = 0;
-                    for (var j = 1; j < data.length; j++) {
-                      if ((data[j].time.microsecondsSinceEpoch - time).abs() <
-                          (data[best].time.microsecondsSinceEpoch - time)
-                              .abs()) {
-                        best = j;
-                      }
-                    }
-                    if (best != index) setState(() => index = best);
-                  }
-
-                  return MouseRegion(
-                    cursor: SystemMouseCursors.precise,
-                    onHover: (e) => at(e.localPosition.dx),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (e) {
-                        Focus.of(context).requestFocus();
-                        at(e.localPosition.dx);
-                      },
-                      onHorizontalDragUpdate: (e) => at(e.localPosition.dx),
-                      child: SizedBox(
-                        height: 205,
-                        child: Trace(data, i, selected: selected),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 72,
+              height: 218,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var j = 4; j >= 0; j--)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        i.format(context, lo + (hi - lo) * j / 4),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
-                  );
-                },
+                ],
               ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                      move(-1),
+                  const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                      move(1),
+                },
+                child: Focus(
+                  child: Semantics(
+                    value: text,
+                    label: context.tr(i.label),
+                    increasedValue: selected < data.length - 1
+                        ? describe(selected + 1)
+                        : null,
+                    decreasedValue: selected > 0
+                        ? describe(selected - 1)
+                        : null,
+                    onIncrease: selected < data.length - 1
+                        ? () => move(1)
+                        : null,
+                    onDecrease: selected > 0 ? () => move(-1) : null,
+                    child: LayoutBuilder(
+                      builder: (context, b) {
+                        void at(double x) {
+                          final time =
+                              data.first.time.microsecondsSinceEpoch +
+                              (data.last.time
+                                      .difference(data.first.time)
+                                      .inMicroseconds *
+                                  x /
+                                  b.maxWidth);
+                          var best = 0;
+                          for (var j = 1; j < data.length; j++) {
+                            if ((data[j].time.microsecondsSinceEpoch - time)
+                                    .abs() <
+                                (data[best].time.microsecondsSinceEpoch - time)
+                                    .abs()) {
+                              best = j;
+                            }
+                          }
+                          if (best != index) setState(() => index = best);
+                        }
+
+                        return MouseRegion(
+                          cursor: SystemMouseCursors.precise,
+                          onHover: (e) => at(e.localPosition.dx),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTapDown: (e) {
+                              Focus.of(context).requestFocus();
+                              at(e.localPosition.dx);
+                            },
+                            onHorizontalDragUpdate: (e) =>
+                                at(e.localPosition.dx),
+                            child: SizedBox(
+                              height: 205,
+                              child: Trace(data, i, selected: selected),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -328,6 +363,15 @@ class Trace extends StatelessWidget {
   );
 }
 
+(double, double) _bounds(Iterable<double> values, Indicator metric) {
+  final low = values.reduce(math.min), high = values.reduce(math.max);
+  final pad = math.max((high - low) * .12, metric.unit == '%' ? 2.0 : 1.0);
+  return (
+    math.max(0.0, low - pad),
+    metric.unit == '%' ? math.min(100.0, high + pad) : high + pad,
+  );
+}
+
 class _TracePainter extends CustomPainter {
   _TracePainter(this.data, this.metric, this.ink, this.grid, this.selected);
   final List<HealthPoint> data;
@@ -339,10 +383,7 @@ class _TracePainter extends CustomPainter {
     if (data.isEmpty) return;
     final values = data.map((p) => p[metric]).whereType<double>();
     if (values.isEmpty) return;
-    double lo = values.reduce(math.min), hi = values.reduce(math.max);
-    final pad = math.max((hi - lo) * .12, metric.unit == '%' ? 2.0 : 1.0);
-    lo = math.max(0, lo - pad);
-    hi += pad;
+    final (lo, hi) = _bounds(values, metric);
     final duration = math.max(
       1,
       data.last.time.difference(data.first.time).inMicroseconds,

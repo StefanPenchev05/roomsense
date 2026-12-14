@@ -119,9 +119,9 @@ class TelemetryFeed extends ChangeNotifier {
           : requestData.timeout(limit));
       if (request == _generation) {
         snapshot = result;
-        if (result.online) {
-          lastConnection = _clock();
-          if (result.timestamps.isNotEmpty) lastSync = result.syncedAt;
+        if (result.remoteAvailable) lastConnection = _clock();
+        if (result.online && result.timestamps.isNotEmpty) {
+          lastSync = result.syncedAt;
         }
       }
     } on TimeoutException {

@@ -187,19 +187,9 @@ class HealthReport {
   final Map<Component, DateTime> lastSuccess;
   final int backlog, interruptions, reconnections, stored;
   final Traffic rates;
-  bool get live =>
-      !faults.contains(SystemFault.server) &&
-      !faults.contains(SystemFault.backend);
-  bool get ready =>
-      live &&
-      !faults.any(
-        (f) => const {
-          SystemFault.readiness,
-          SystemFault.database,
-          SystemFault.broker,
-        }.contains(f),
-      );
-  bool get remote => ready && !faults.contains(SystemFault.tunnel);
+  bool get live => faults.processRunning;
+  bool get ready => faults.readyForRequests;
+  bool get remote => faults.remoteReachable;
 }
 
 typedef Traffic = ({

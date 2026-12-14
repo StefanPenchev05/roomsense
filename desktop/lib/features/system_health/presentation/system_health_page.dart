@@ -188,10 +188,10 @@ class SystemHealthPage extends StatelessWidget {
                         Panel(child: SkeletonRows(count: 2, icons: true)),
                         gap,
                         HealthGrid([
-                          forSkeleton,
-                          forSkeleton,
-                          forSkeleton,
-                          forSkeleton,
+                          _resourceSkeleton,
+                          _resourceSkeleton,
+                          _resourceSkeleton,
+                          _resourceSkeleton,
                         ]),
                         gap,
                         Panel(child: SkeletonRows(count: 7, icons: true)),
@@ -214,5 +214,5 @@ class SystemHealthPage extends StatelessWidget {
     );
   }
 
-  static const forSkeleton = Panel(child: SkeletonRows(count: 2));
+  static const _resourceSkeleton = Panel(child: SkeletonRows(count: 2));
 }

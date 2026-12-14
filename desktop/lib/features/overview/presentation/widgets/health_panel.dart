@@ -34,7 +34,7 @@ class HealthPanel extends StatelessWidget {
     final connected =
         room?.connected ??
         report.snapshot.inventory.where((d) => d.connected).length;
-    final online = report.snapshot.backendOnline && !failed;
+    final unknown = failed || !report.snapshot.piOnline;
     final counts = {
       for (final state in Condition.values)
         if (state != Condition.unknown || report.count(state) > 0)
@@ -163,8 +163,10 @@ class HealthPanel extends StatelessWidget {
           _StatusRow(
             icon: LucideIcons.cpu,
             title: context.tr('Devices online'),
-            value: '$connected / $total',
-            state: total == 0
+            value: failed || !report.snapshot.online
+                ? context.tr('Unknown')
+                : '$connected / $total',
+            state: failed || !report.snapshot.online || total == 0
                 ? Condition.unknown
                 : connected == total
                 ? Condition.healthy
@@ -174,10 +176,14 @@ class HealthPanel extends StatelessWidget {
           _StatusRow(
             icon: LucideIcons.server,
             title: 'Raspberry Pi',
-            value: !report.snapshot.piOnline
+            value: failed
+                ? context.tr('Unknown')
+                : !report.snapshot.piOnline
                 ? context.tr('Offline')
                 : context.tr('Online'),
-            state: !report.snapshot.piOnline
+            state: failed
+                ? Condition.unknown
+                : !report.snapshot.piOnline
                 ? Condition.critical
                 : Condition.healthy,
             onTap: onHealth,
@@ -185,15 +191,22 @@ class HealthPanel extends StatelessWidget {
           _StatusRow(
             icon: LucideIcons.cloud,
             title: context.tr('Backend'),
-            value: online
-                ? context.tr('Connected')
-                : context.tr('Disconnected'),
-            state: online ? Condition.healthy : Condition.critical,
+            value: context.tr(
+              failed ? 'Unknown' : report.snapshot.backendStatus,
+            ),
+            state: unknown
+                ? Condition.unknown
+                : !report.snapshot.backendOnline
+                ? Condition.critical
+                : report.snapshot.apiReady
+                ? Condition.healthy
+                : Condition.warning,
             onTap: onHealth,
           ),
-          if (report.snapshot.faults.any(
-            (f) => f != SystemFault.server && f != SystemFault.backend,
-          ))
+          if (!failed &&
+              report.snapshot.faults.any(
+                (f) => f != SystemFault.server && f != SystemFault.backend,
+              ))
             _StatusRow(
               icon: LucideIcons.activity,
               title: context.tr('System health'),

@@ -8,6 +8,8 @@ class HealthLog {
   HealthLog(this.source);
   final HealthSource? source;
   HealthReport? report;
+  HealthPoint? lastResources;
+  DateTime? lastCheck;
   final history = <HealthPoint>[];
   final events = <HealthEvent>[];
   final diagnostics = <Diagnostics>[];
@@ -43,6 +45,11 @@ class HealthLog {
     } else {
       final next = origin.observe(now, data, slow: slow);
       final point = next.point;
+      if (point[Indicator.cpu] != null) lastResources = point;
+      if (!next.faults.contains(SystemFault.server) &&
+          !next.faults.contains(SystemFault.tunnel)) {
+        lastCheck = now;
+      }
       if (previous == null) {
         history.insertAll(
           0,
@@ -80,12 +87,17 @@ class HealthLog {
         }
       }
       if (previous != null) {
-        for (final f in previous.faults.difference(next.faults)) {
-          if (point.state(f.component) == ServiceState.operational) {
-            event(f.component, EventLevel.info, 'Service restored');
+        for (final component
+            in previous.faults
+                .difference(next.faults)
+                .map((f) => f.component)
+                .toSet()) {
+          if (point.state(component) == ServiceState.operational) {
+            event(component, EventLevel.info, 'Service restored');
           }
         }
-        if (previous.ready != next.ready) {
+        if (previous.ready != next.ready &&
+            !next.faults.contains(SystemFault.readiness)) {
           event(
             Component.backend,
             next.ready ? EventLevel.info : EventLevel.warning,

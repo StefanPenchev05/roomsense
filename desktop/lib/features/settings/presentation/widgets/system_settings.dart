@@ -27,9 +27,11 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
   bool editing = false;
   bool testing = false;
   int? testedTimeout;
+  Snapshot? testedSnapshot;
   Future<void> test() async {
     final services = SettingsServices.of(context);
     final prefs = context.prefs;
+    final snapshot = services.feed.snapshot;
     setState(() {
       testing = true;
       result = null;
@@ -49,6 +51,7 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
         testing = false;
         if (!editing) {
           result = message;
+          testedSnapshot = snapshot;
           testedTimeout = prefs.get(Pref.timeout);
         }
       });
@@ -94,12 +97,17 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                 ),
                 if (result != null &&
                     testedTimeout == context.prefs.get(Pref.timeout))
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      context.tr(result!),
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                  ListenableBuilder(
+                    listenable: feed,
+                    builder: (context, _) => feed.snapshot != testedSnapshot
+                        ? const SizedBox.shrink()
+                        : Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              context.tr(result!),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
                   ),
               ],
             ),
@@ -127,6 +135,17 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
             Widget last(DateTime? time) => time == null
                 ? value(Text(context.tr('Never')))
                 : Text(context.display.timestamp(time));
+            Widget availability(bool? available) => value(
+              Text(
+                context.tr(
+                  feed.failed || available == null
+                      ? 'Unknown'
+                      : available
+                      ? 'Available'
+                      : 'Unavailable',
+                ),
+              ),
+            );
             return GroupCard('Simulated infrastructure', [
               SettingRow(
                 'Connection status',
@@ -167,22 +186,28 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                     context.tr(
                       data == null || feed.failed
                           ? 'Unknown'
-                          : data.backendOnline
-                          ? 'Connected'
-                          : 'Disconnected',
+                          : data.backendStatus,
                     ),
                   ),
                 ),
               ),
               SettingRow(
-                'Database',
-                Text(context.tr('PostgreSQL · Simulated')),
+                'PostgreSQL',
+                availability(
+                  data == null || !data.piOnline
+                      ? null
+                      : !data.issues.contains(SystemFault.database),
+                ),
               ),
               SettingRow(
-                'Remote access',
-                Text(context.tr('Cloudflare Tunnel')),
-                note: 'The developer route supports SSH only. Remote API access is not configured.',
+                'Cloudflare Tunnel',
+                availability(
+                  data == null || !data.piOnline
+                      ? null
+                      : !data.issues.contains(SystemFault.tunnel),
+                ),
               ),
+              SettingRow('Remote API', availability(data?.remoteAvailable)),
             ]);
           },
         ),

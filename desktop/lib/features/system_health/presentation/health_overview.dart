@@ -29,7 +29,7 @@ class HealthOverview extends StatelessWidget {
         .toList()
         .reversed;
     final theme = Theme.of(context);
-    final snapshot = log.report;
+
     final point = log.current;
     final overall = point?.overall ?? ServiceState.unknown;
     final history = PerformanceWindow(
@@ -111,7 +111,7 @@ class HealthOverview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final entry in {
-          'Last health check': snapshot?.point.time,
+          'Last successful health check': log.lastCheck,
           'Last successful sync': model.feed.lastSync,
         }.entries)
           Padding(
@@ -154,7 +154,11 @@ class HealthOverview extends StatelessWidget {
       ],
     );
     Widget resource(Indicator i) {
-      final v = point?[i];
+      final cached =
+          point?[i] == null &&
+          log.lastResources != null &&
+          context.prefs.get(Pref.showCached);
+      final v = cached ? log.lastResources![i] : point?[i];
       final color = v != null && v >= i.warning!
           ? theme.colorScheme.error
           : i.color(context);
@@ -191,7 +195,14 @@ class HealthOverview extends StatelessWidget {
             const SizedBox(height: 6),
             SizedBox(
               height: 32,
-              child: v == null
+              child: cached
+                  ? Text(
+                      context.tr('Last known · {0}', {
+                        '0': context.display.clock(log.lastResources!.time),
+                      }),
+                      style: theme.textTheme.bodySmall,
+                    )
+                  : v == null
                   ? Text(
                       context.tr('Unavailable'),
                       style: theme.textTheme.bodySmall,

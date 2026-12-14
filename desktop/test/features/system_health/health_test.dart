@@ -72,6 +72,21 @@ void main() {
     expect(alerts.book.active, isEmpty);
   });
 
+  test(
+    'Settings checks follow remote readiness even when local writes stop',
+    () async {
+      for (final mode in Scenario.values) {
+        if (mode == Scenario.failure || mode == Scenario.slow) continue;
+        final r = await sample(mode);
+        final error = await sim.testConnection('https://room.example/api', 5);
+        expect(error == null, r.remote, reason: mode.label);
+        if (!r.remote) {
+          expect(error, mode.faults.single.label);
+        }
+      }
+    },
+  );
+
   test('a broken tunnel leaves local API and writes available and preserves remote timestamps', () async {
     final before = await sample(Scenario.normal);
     final r = await sample(Scenario.tunnel);
@@ -134,8 +149,9 @@ void main() {
       final data = await sim.fetch();
       final s = data.rooms.first.sensors[Metric.temperature]!;
       for (final (i, t) in data.timestamps.indexed) {
-        if (t.isAfter(start) && t.isBefore(recovered))
+        if (t.isAfter(start) && t.isBefore(recovered)) {
           expect(s.values[i], isNull);
+        }
         if (t.isAfter(remote)) expect(s.values[i], isNotNull);
       }
       expect(s.liveValues.last, isNotNull);

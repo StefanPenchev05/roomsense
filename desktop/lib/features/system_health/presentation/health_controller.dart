@@ -58,8 +58,9 @@ class HealthController extends ChangeNotifier {
     Indicator? metric,
     Period? window,
   }) {
-    if (scroll.hasClients && (value != tab || service != null))
+    if (scroll.hasClients && (value != tab || service != null)) {
       scroll.jumpTo(0);
+    }
     tab = value;
     component = service ?? component;
     indicator = metric ?? indicator;
