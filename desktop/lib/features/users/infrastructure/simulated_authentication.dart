@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
+import '../domain/access.dart';
 import '../domain/account.dart';
 import '../domain/authentication.dart';
 import 'local_auth_store.dart';
 import 'local_profile_store.dart';
 import 'simulated_account_source.dart';
+
+part 'access_ledger.dart';
+part 'simulated_administration.dart';
 
 /// Public samples, not secrets. A password change replaces the sample verifier.
 const demoPassword = 'RoomSense42';
@@ -16,10 +21,14 @@ const demoEmails = [
   'sam.lee@roomsense.example',
 ];
 
+const operatorEmail = 'mira.chen@roomsense.example';
+const _presets = [...demoEmails, operatorEmail];
+
 final _demos = [
   for (final owner in [
     (name: 'Alex Morgan', role: 'Administrator'),
     (name: 'Sam Lee', role: 'Viewer'),
+    (name: 'Mira Chen', role: 'Operator'),
   ])
     const SimulatedAccountSource().accountFor(owner),
 ];
@@ -54,7 +63,8 @@ class _Credential {
 }
 
 class _Link {
-  _Link(this.email, this.accountId, this.sent);
+  _Link(this.email, this.accountId, this.sent, this.administrative);
+  final bool administrative;
   final String email;
   final String? accountId;
   final DateTime sent;
@@ -62,7 +72,7 @@ class _Link {
 }
 
 /// Local prototype. The profile store is the sole source of editable details,
-/// including the login email. The registry only owns credentials and dates.
+/// including the login email. Access metadata shares the credential archive.
 class SimulatedAuthentication implements AuthenticationRepository {
   SimulatedAuthentication({
     this.store,
@@ -86,6 +96,10 @@ class SimulatedAuthentication implements AuthenticationRepository {
   final _links = <String, _Link>{};
   Map<String, _Credential> _credentials = {};
   Object? _remembered;
+  _Ledger _ledger = _Ledger();
+  final _changes = StreamController<String?>.broadcast();
+  Set<String> get _ids => {..._demos.map((a) => a.id), ..._credentials.keys};
+  bool _enabled(String id) => !_ledger.disabled.contains(id);
   AuthSession? _active;
   bool _loaded = false;
   Future<void> _queue = Future.value();
@@ -100,15 +114,46 @@ class SimulatedAuthentication implements AuthenticationRepository {
         if (!_loaded) {
           final data = await store?.read();
           if (data != null) {
-            if (data['version'] != 1) throw const FormatException();
+            if (data['version'] != 1 && data['version'] != 2)
+              throw const FormatException();
             _credentials = (data['accounts'] as Map<String, dynamic>).map(
               (id, value) => MapEntry(id, _Credential.decode(value)),
             );
+            if (_credentials.keys.any(
+              (id) => !RegExp(r'^RS-[a-zA-Z0-9_-]+$').hasMatch(id),
+            ))
+              throw const FormatException();
+            _ledger = data['version'] == 2
+                ? _Ledger.read(data['access'], _ids)
+                : _Ledger();
             _remembered = data['session'];
+            if (data['version'] == 1 && _remembered is Map) {
+              final marker = _remembered as Map;
+              if (marker['id'] is String &&
+                  marker['start'] is String &&
+                  marker['expires'] is String) {
+                final start = DateTime.tryParse(marker['start'])?.toUtc();
+                final end = DateTime.tryParse(marker['expires'])?.toUtc();
+                if (_ids.contains(marker['id']) &&
+                    start != null &&
+                    end == start.add(rememberDuration)) {
+                  final login = _ledger.issue(marker['id'], start, end!);
+                  _remembered = {'id': login.user, 'number': login.number};
+                }
+              }
+            }
+          }
+          if (data == null) {
+            // A second simulated desktop for the operator makes revocation
+            // demonstrable even before anyone else signs in locally.
+            final start = _now.subtract(const Duration(hours: 1));
+            _ledger.issue(_demos.last.id, start, start.add(sessionDuration));
           }
           _loaded = true;
         }
         return await action();
+      } on AccessFailure {
+        rethrow;
       } on AuthFailure {
         rethrow;
       } catch (_) {
@@ -119,12 +164,23 @@ class SimulatedAuthentication implements AuthenticationRepository {
     return request;
   }
 
-  Future<void> _save(Map<String, _Credential> accounts, Object? session) async {
+  Future<void> _save(
+    Map<String, _Credential> accounts,
+    Object? session, {
+    _Ledger? draft,
+  }) async {
+    final ledger = draft ?? _ledger;
+    if (session is Map &&
+        session['number'] is int &&
+        ledger.lookup(session['number'])?.end != null)
+      session = null;
     await store?.write({
-      'version': 1,
+      'version': 2,
+      'access': ledger.toJson(),
       'accounts': accounts.map((id, entry) => MapEntry(id, entry.toJson())),
       'session': ?session,
     });
+    _ledger = ledger;
     _credentials = accounts;
     _remembered = session;
   }
@@ -159,7 +215,9 @@ class SimulatedAuthentication implements AuthenticationRepository {
     return email;
   }
 
-  Future<({Account account, String email})?> _identity(String id) async {
+  Future<({Account account, String email, ProfileRecord profile})?> _identity(
+    String id,
+  ) async {
     final demo = _demos.where((a) => a.id == id).firstOrNull;
     final entry = _credentials[id];
     if (demo == null && entry == null) return null;
@@ -170,23 +228,27 @@ class SimulatedAuthentication implements AuthenticationRepository {
       if (demo == null) return null;
     }
     if (record == null && demo == null) return null;
-    final info =
-        record?.info ??
-        const SimulatedAccountSource().initialProfile(demo!, _now).info;
+    final profile =
+        record ?? const SimulatedAccountSource().initialProfile(demo!, _now);
+    final info = profile.info;
+    final role = _ledger.role(id);
     final account = Account(
       id: id,
-      owner: (name: info.fullName, role: demo?.owner.role ?? 'Viewer'),
+      owner: (name: info.fullName, role: role.label),
       workspace: 'RoomSense Lab',
       created: demo?.created ?? entry!.created,
-      active: true,
-      permissions: demo?.permissions ?? const ['View measurements and history'],
+      active: _enabled(id),
+      permissions: role.summary(_ledger.rights(role)),
     );
-    return (account: account, email: info.email.toLowerCase());
+    return (
+      account: account,
+      email: info.email.toLowerCase(),
+      profile: profile,
+    );
   }
 
   Future<Account?> _find(String email) async {
-    final ids = {..._demos.map((a) => a.id), ..._credentials.keys};
-    for (final id in ids) {
+    for (final id in _ids) {
       final identity = await _identity(id);
       if (identity?.email == email) return identity!.account;
     }
@@ -198,12 +260,15 @@ class SimulatedAuthentication implements AuthenticationRepository {
   Future<List<String>> demoAccounts() => _run(() async {
     final result = <String>[];
     for (final (index, demo) in _demos.indexed) {
-      if (_credentials.containsKey(demo.id)) continue;
+      if (_credentials.containsKey(demo.id) || !_enabled(demo.id)) continue;
       final identity = await _identity(demo.id);
-      if (identity?.email == demoEmails[index]) result.add(demoEmails[index]);
+      if (identity?.email == _presets[index]) result.add(_presets[index]);
     }
     return result;
   }, local: true);
+
+  String demoRole(String address) =>
+      _ledger.role(_demos[_presets.indexOf(address)].id).label;
 
   @override
   Future<void> checkEmail(String email, {required String accountId}) =>
@@ -239,7 +304,18 @@ class SimulatedAuthentication implements AuthenticationRepository {
         const [],
       ).record(ProfileEvent.password, credential.changed),
     );
-    await _save({..._credentials, id: credential}, _remembered);
+    final draft = _ledger.copy()
+      ..events.add(
+        AccessEvent(
+          _now,
+          AuditAction.registered,
+          id,
+          target: id,
+          role: AppRole.viewer,
+        ),
+      );
+    await _save({..._credentials, id: credential}, _remembered, draft: draft);
+    _changes.add(null);
   });
 
   @override
@@ -252,54 +328,57 @@ class SimulatedAuthentication implements AuthenticationRepository {
     if (account == null || !await _matches(account.id, password)) {
       throw AuthFailure.credentials;
     }
+    if (!account.active) throw AuthFailure.deactivated;
     final now = _now;
-    final expires = now.add(remember ? rememberDuration : sessionDuration);
-    if (remember || _remembered != null) {
-      await _save(
-        _credentials,
-        remember
-            ? {
-                'id': account.id,
-                'start': now.toIso8601String(),
-                'expires': expires.toIso8601String(),
-              }
-            : null,
-      );
-    }
-    return _active = AuthSession(
-      account,
-      expires,
-      _credentials[account.id]?.changed,
+    final draft = _ledger.copy();
+    final login = draft.issue(
+      account.id,
+      now,
+      now.add(remember ? rememberDuration : sessionDuration),
     );
+    await _save(
+      _credentials,
+      remember ? {'id': account.id, 'number': login.number} : null,
+      draft: draft,
+    );
+    _changes.add(null);
+    return _grant(account, login);
   });
+
+  AuthSession _grant(Account account, LoginRecord login) =>
+      _active = AuthSession(
+        account,
+        login.expires,
+        _credentials[account.id]?.changed,
+        access: _Access(this, login.user, login.number),
+        started: login.created,
+      );
 
   @override
   Future<AuthSession?> restore() => _run(() async {
     if (slowRestore) await Future<void>.delayed(const Duration(seconds: 2));
     final marker = _remembered;
     if (marker == null) return null;
-    if (marker is Map &&
-        marker['id'] is String &&
-        marker['start'] is String &&
-        marker['expires'] is String) {
-      final id = marker['id'] as String;
-      final start = DateTime.tryParse(marker['start']);
-      final end = DateTime.tryParse(marker['expires']);
-      final identity = await _identity(id);
-      if (start != null &&
-          end == start.add(rememberDuration) &&
-          !start.isAfter(_now) &&
-          identity != null &&
-          !(_credentials[id]?.changed.isAfter(start) ?? false)) {
-        if (_now.isBefore(end!)) {
-          return _active = AuthSession(
-            identity.account,
-            end,
-            _credentials[id]?.changed,
-          );
+    if (marker is Map && marker['number'] is int) {
+      final login = _ledger.lookup(marker['number']);
+      if (login != null &&
+          marker['id'] == login.user &&
+          login.end == null &&
+          login.expires == login.created.add(rememberDuration) &&
+          !login.created.isAfter(_now) &&
+          !(_credentials[login.user]?.changed.isAfter(login.created) ??
+              false)) {
+        if (!_now.isBefore(login.expires)) {
+          await _save(_credentials, null);
+          throw AuthFailure.expired;
         }
-        await _save(_credentials, null);
-        throw AuthFailure.expired;
+        final identity = await _identity(login.user);
+        if (identity != null && identity.account.active) {
+          final draft = _ledger.copy();
+          draft.sessions[draft.sessions.indexOf(login)] = login.update(_now);
+          await _save(_credentials, marker, draft: draft);
+          return _grant(identity.account, login);
+        }
       }
     }
     await _save(_credentials, null);
@@ -308,7 +387,16 @@ class SimulatedAuthentication implements AuthenticationRepository {
 
   @override
   Future<void> signOut() => _run(() async {
-    if (_remembered != null) await _save(_credentials, null);
+    final session = _active?.access;
+    final draft = _ledger.copy();
+    if (session != null)
+      draft.close(
+        session.user,
+        _now,
+        number: session.number,
+        state: LoginState.signedOut,
+      );
+    await _save(_credentials, null, draft: draft);
     _active = null;
   }, local: true);
 
@@ -316,17 +404,31 @@ class SimulatedAuthentication implements AuthenticationRepository {
   Future<RecoveryRequest> requestRecovery(String email) => _run(() async {
     final address = _address(email);
     final now = _now;
-    final previous = _links.values.where((l) => l.email == address).lastOrNull;
+    final previous = _links.values
+        .where((l) => l.email == address && !l.administrative)
+        .lastOrNull;
     if (previous != null && now.isBefore(previous.sent.add(resendDelay))) {
       throw AuthFailure.cooldown;
     }
     final account = await _find(address);
+    return _send(address, account?.active == true ? account!.id : null);
+  });
+
+  RecoveryRequest _send(
+    String address,
+    String? id, {
+    bool administrative = false,
+  }) {
+    final now = _now;
     final link = _randomId();
     // Even an unknown address gets the same demo inbox and reset experience.
-    _links[link] = _Link(address, account?.id, now);
+    _links[link] = _Link(address, id, now, administrative);
     if (_links.length > 100) _links.remove(_links.keys.first);
-    return (resendAt: now.add(resendDelay), demoLink: link);
-  });
+    return (
+      resendAt: now.add(resendDelay),
+      demoLink: administrative ? null : link,
+    );
+  }
 
   _Link _validLink(String link) {
     final item = _links[link];
@@ -354,7 +456,7 @@ class SimulatedAuthentication implements AuthenticationRepository {
     final account = await _find(item.email);
     final credential = await _credential(password, account?.created ?? _now);
     _validLink(link);
-    if (account != null && account.id == item.accountId) {
+    if (account != null && account.active && account.id == item.accountId) {
       await _replace(account, credential, revoke: true);
     }
     item.used = true;
@@ -369,7 +471,14 @@ class SimulatedAuthentication implements AuthenticationRepository {
     if (slowRestore) await Future<void>.delayed(const Duration(seconds: 2));
     final marker = _remembered;
     final belongs = marker is Map && marker['id'] == id;
-    await _save({..._credentials, id: next}, belongs ? null : marker);
+    final draft = _ledger.copy()
+      ..close(id, _now, except: revoke ? null : _active?.access?.number);
+    await _save(
+      {..._credentials, id: next},
+      belongs ? null : marker,
+      draft: draft,
+    );
+    _changes.add(null);
     if (revoke && _active?.account.id == id) _active = null;
     for (final item in _links.values.where((item) => item.accountId == id)) {
       item.used = true;
@@ -380,7 +489,8 @@ class SimulatedAuthentication implements AuthenticationRepository {
   Future<void> changePassword(String current, String password) =>
       _run(() async {
         final session = _active;
-        if (session == null) throw AuthFailure.invalidSession;
+        if (session == null || session.access?.invalid != null)
+          throw AuthFailure.invalidSession;
         if (!_now.isBefore(session.expires)) throw AuthFailure.expired;
         if (!await _matches(session.account.id, current)) {
           throw AuthFailure.currentPassword;

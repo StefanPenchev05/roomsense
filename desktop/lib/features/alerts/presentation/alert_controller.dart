@@ -1,3 +1,5 @@
+import 'package:roomsense/features/users/domain/access.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -18,6 +20,7 @@ class AlertController extends ChangeNotifier {
     this.store, {
     required this.onRecordsChanged,
     this.simulatedOwner,
+    this.authorize,
   }) {
     feed.addListener(_received);
     restore();
@@ -33,7 +36,21 @@ class AlertController extends ChangeNotifier {
   Preferences preferences = const Preferences();
   AlertEngine _engine = AlertEngine(AlertBook());
   AlertBook get book => _engine.book;
-  Iterable<AlertNotice> get inbox => book.inbox(user);
+  final PermissionCheck? authorize;
+  bool can(Permission p) =>
+      !_disposed &&
+      (authorize?.call(p) ??
+          AppRole.fromLabel(account.owner.role).defaults.contains(p));
+  bool get technical => can(Permission.health);
+  bool get canAcknowledge => can(Permission.acknowledge);
+  bool get canManageRules => can(Permission.rules);
+  bool visible(AlertRecord record) =>
+      record.origin.type.category != AlertCategory.infrastructure || technical;
+  List<AlertRecord> get records => book.records.where(visible).toList();
+  Iterable<AlertNotice> get inbox => book.inbox(user).where((n) {
+    final r = n.recordId == null ? null : book.find(n.recordId!);
+    return r == null || visible(r);
+  });
   int get unread => inbox.where((n) => !n.read).length;
   bool loading = true,
       saving = false,
@@ -130,7 +147,7 @@ class AlertController extends ChangeNotifier {
     VoidCallback undo, {
     bool rules = false,
   }) async {
-    if (!canSave || _disposed) return false;
+    if (!canSave || !can(Permission.alerts)) return false;
     saving = true;
     apply();
     notifyListeners();
@@ -157,11 +174,14 @@ class AlertController extends ChangeNotifier {
   }
 
   Future<bool> acknowledge(Iterable<int> ids) {
+    if (!canAcknowledge) return Future.value(false);
     final selected = ids.toSet();
     final records = book.active
         .where(
           (r) =>
-              selected.contains(r.id) && !r.acknowledgements.containsKey(user),
+              visible(r) &&
+              selected.contains(r.id) &&
+              !r.acknowledgements.containsKey(user),
         )
         .toList();
     if (records.isEmpty) return Future.value(false);
@@ -223,6 +243,7 @@ class AlertController extends ChangeNotifier {
   }
 
   Future<bool> setRules(List<AlertRule> rules) {
+    if (!canManageRules) return Future.value(false);
     final keys = <String>{};
     if (rules.any((r) => !r.valid || !keys.add(r.key)) ||
         AlertRule.defaults().any((r) => !keys.contains(r.key))) {

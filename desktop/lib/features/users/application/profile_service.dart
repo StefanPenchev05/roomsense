@@ -1,4 +1,5 @@
 import '../domain/account.dart';
+import '../domain/access.dart';
 import '../domain/authentication.dart';
 import '../domain/user_profile.dart';
 import 'user_session.dart';
@@ -42,7 +43,7 @@ class ProfileService {
     if (changed != null && (previous == null || changed.isAfter(previous))) {
       profile = profile.record(ProfileEvent.password, changed);
     }
-    final data = profile.record(ProfileEvent.login, now);
+    final data = profile.record(ProfileEvent.login, grant?.started ?? now);
     return (account: account, data: data, recovered: recovered);
   }
 
@@ -52,6 +53,9 @@ class ProfileService {
     ProfileEvent event, {
     PersonalInfo? info,
   }) async {
+    if (event != ProfileEvent.logout &&
+        grant?.allows(Permission.profile) == false)
+      throw AuthFailure.invalidSession;
     if (info != null && info.errors.isNotEmpty) {
       throw ArgumentError('Invalid personal details');
     }

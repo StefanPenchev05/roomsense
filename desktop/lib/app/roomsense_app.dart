@@ -1,3 +1,5 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
+
 import 'dart:async';
 
 import 'package:roomsense/features/alerts/domain/alerts.dart';
@@ -80,6 +82,41 @@ class _RoomSenseAppState extends State<RoomSenseApp>
   UserSession? _session;
   AuthSession? _grant;
   Timer? _timer;
+  StreamSubscription<String?>? _changes;
+  Set<Permission> _rights = const {};
+
+  Future<void> _onAccess(AuthSession grant, String? edited) async {
+    if (!mounted || _grant != grant) return;
+    final access = grant.access!;
+    if (access.invalid != null) {
+      _leave(access.invalid!.message);
+      return;
+    }
+    final rights = access.rights;
+    if (edited != access.user &&
+        rights.length == _rights.length &&
+        rights.containsAll(_rights))
+      return;
+    try {
+      final account = await access.current();
+      if (!mounted || _grant != grant) return;
+      // Drop open dialogs and cached views on a permissions change.
+      _clear();
+      _enter(
+        AuthSession(
+          account,
+          grant.expires,
+          grant.passwordChanged,
+          access: access,
+          started: grant.started,
+        ),
+      );
+    } catch (_) {
+      if (mounted && _grant == grant)
+        _leave(AuthFailure.invalidSession.message);
+    }
+  }
+
   bool _restoring = true;
   String? _notice;
   String? _destination;
@@ -126,6 +163,9 @@ class _RoomSenseAppState extends State<RoomSenseApp>
       _leave(AuthFailure.expired.message);
       return;
     }
+    _rights = grant.access?.rights ?? const {};
+    _changes = grant.access?.changes.listen((id) => _onAccess(grant, id));
+    _settings.authorize = grant.allows;
     _settings.selectAccount(grant.account.id);
     final session = UserSession(grant);
     setState(() {
@@ -163,6 +203,10 @@ class _RoomSenseAppState extends State<RoomSenseApp>
 
   void _clear() {
     _timer?.cancel();
+    _changes?.cancel();
+    _changes = null;
+    _workspace = GlobalKey<DesktopShellState>();
+    _settings.authorize = null;
     _profile?.dispose();
     _profile = null;
     _session = null;
@@ -261,6 +305,7 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     return DesktopShell(
       key: _workspace,
       account: _grant!.account,
+      authorize: _grant!.allows,
       alertStore: widget.alertStore ?? _alerts,
       initialSection: section ?? Section.overview,
       openProfile: destination == '/profile',
@@ -272,7 +317,7 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     );
   }
 
-  final _workspace = GlobalKey<DesktopShellState>();
+  var _workspace = GlobalKey<DesktopShellState>();
   GlobalKey<NavigatorState> _navigator = GlobalKey();
   GlobalKey<ScaffoldMessengerState> _messenger = GlobalKey();
 
@@ -333,19 +378,22 @@ class _RoomSenseAppState extends State<RoomSenseApp>
                 display: display,
                 child: _restoring
                     ? AccessSkeleton(preferences: controller.initializing)
-                    : MacOSMenu(
-                        workspace: _session == null ? null : _workspace,
-                        child: ScaffoldMessenger(
-                          key: _messenger,
-                          child: _session == null
-                              ? navigator!
-                              : SessionScope(
-                                  session: _session!,
-                                  child: ProfileScope(
-                                    notifier: _profile,
-                                    child: navigator!,
+                    : AccessScope(
+                        grant: _grant,
+                        child: MacOSMenu(
+                          workspace: _session == null ? null : _workspace,
+                          child: ScaffoldMessenger(
+                            key: _messenger,
+                            child: _session == null
+                                ? navigator!
+                                : SessionScope(
+                                    session: _session!,
+                                    child: ProfileScope(
+                                      notifier: _profile,
+                                      child: navigator!,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       ),
               ),

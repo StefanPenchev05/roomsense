@@ -1,3 +1,5 @@
+import 'package:roomsense/features/users/domain/access.dart';
+
 import '../domain/room_directory.dart';
 
 /// The directory is rebuilt from the same edits on launch and after a save.
@@ -14,6 +16,7 @@ class RoomService {
   final RoomDirectory Function() _seed;
   final RoomStore? store;
   final DateTime Function() _clock;
+  PermissionCheck? authorize;
   RoomDirectory directory;
   RoomLog log;
   bool recovered = false, saving = false;
@@ -59,6 +62,26 @@ class RoomService {
     saving = true;
     try {
       await restore();
+      void require(Permission p) {
+        if (authorize?.call(p) == false) throw AccessFailure.denied;
+      }
+
+      require(
+        id == null
+            ? Permission.create
+            : info == null
+            ? Permission.archive
+            : Permission.edit,
+      );
+      if (info != null) {
+        final before = directory.entries[id]?.overrides ?? const {};
+        if (before.length != info.overrides.length ||
+            before.keys.any((m) => before[m] != info.overrides[m]))
+          require(Permission.thresholds);
+        final assigned = id == null ? <String>{} : directory.devicesFor(id);
+        if (assigned.length != devices.length || !assigned.containsAll(devices))
+          require(Permission.assign);
+      }
       final key = id ?? 'room-${directory.entries.length + 1}';
       if (id != null && !directory.entries.containsKey(id)) {
         throw StateError('Unknown room');

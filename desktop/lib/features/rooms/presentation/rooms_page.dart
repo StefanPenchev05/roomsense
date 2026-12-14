@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,7 +194,9 @@ class _RoomsPageState extends State<RoomsPage> {
                           report: report,
                           directory: directory,
                           hide: hide,
-                          onAdd: editable ? () => _edit() : null,
+                          onAdd: editable && context.can(Permission.create)
+                              ? () => _edit()
+                              : null,
                           onRefresh: model.loading ? null : source.refresh,
                         )
                       else
@@ -202,8 +205,13 @@ class _RoomsPageState extends State<RoomsPage> {
                           info: directory?.entries[selected.id],
                           report: report,
                           hide: hide,
-                          edit: editable ? (tab) => _edit(selected, tab) : null,
-                          remove: editable && scope.resumeSimulation == null
+                          edit: editable && context.can(Permission.edit)
+                              ? (tab) => _edit(selected, tab)
+                              : null,
+                          remove:
+                              editable &&
+                                  context.can(Permission.archive) &&
+                                  scope.resumeSimulation == null
                               ? () => _remove(selected)
                               : null,
                         ),

@@ -15,12 +15,24 @@ class SectionSearch extends StatefulWidget {
 class _SectionSearchState extends State<SectionSearch> {
   final _items = {for (final section in Section.values) section: GlobalKey()};
   final _scroll = ScrollController();
-  List<Section> _results = Section.values;
+  List<Section> _results = [];
+  List<Section> get _available =>
+      Section.values.where((s) => s.visible(context)).toList();
+  bool _ready = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_ready) {
+      _results = _available;
+      _ready = true;
+    }
+  }
+
   int _highlight = 0;
 
   void _filter(String query) {
     setState(() {
-      _results = Section.values
+      _results = _available
           .where(
             (section) =>
                 section.matches(query) ||

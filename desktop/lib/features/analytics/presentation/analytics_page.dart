@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_skeletons.dart';
@@ -99,7 +100,8 @@ class AnalyticsPage extends StatelessWidget {
                                 );
                               },
                             ),
-                          ExportButton(model),
+                          if (context.can(Permission.export))
+                            ExportButton(model),
                         ],
                       ),
                     ],
@@ -131,7 +133,8 @@ class AnalyticsPage extends StatelessWidget {
                           )
                         else ...[
                           if (cached) ...[
-                            if (snapshot.interruption != null &&
+                            if (context.can(Permission.health) &&
+                                snapshot.interruption != null &&
                                 snapshot.piOnline &&
                                 snapshot.backendOnline)
                               Text(

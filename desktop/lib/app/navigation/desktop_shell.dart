@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:roomsense/features/system_health/presentation/health_controller.dart';
 import 'package:roomsense/features/system_health/infrastructure/simulated_health.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
@@ -37,6 +38,7 @@ class DesktopShell extends StatefulWidget {
     super.key,
     required this.onToggleTheme,
     required this.account,
+    required this.authorize,
     required this.alertStore,
     this.repository,
     this.initialSection = Section.overview,
@@ -44,6 +46,7 @@ class DesktopShell extends StatefulWidget {
   });
 
   final Account account;
+  final PermissionCheck authorize;
   final AlertStore alertStore;
   final TelemetryRepository? repository;
 
@@ -149,17 +152,26 @@ class DesktopShellState extends State<DesktopShell> {
     }
   }
 
+  bool _can(Permission p) => mounted && widget.authorize(p);
+
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
+    final repo = _source;
+    if (repo is SimulatedTelemetryRepository)
+      repo.management.authorize = widget.authorize;
     _overview = OverviewController(_source);
     _health = HealthController(
       _overview.feed,
-      _source is SimulatedTelemetryRepository ? SimulatedHealth() : null,
+      _source is SimulatedTelemetryRepository && _can(Permission.health)
+          ? SimulatedHealth()
+          : null,
+      authorize: _can,
     );
     _alerts = AlertController(
       _overview.feed,
       widget.account,
       widget.alertStore,
+      authorize: _can,
       simulatedOwner: _source is SimulatedTelemetryRepository
           ? demoAdministrator
           : null,
@@ -169,7 +181,7 @@ class DesktopShellState extends State<DesktopShell> {
     _analytics = AnalyticsController(
       _overview.feed,
       refresh: _manualRefresh,
-      save: (report) => saveHistoryCsv(report, _display),
+      save: (report) => saveHistoryCsv(report, _display, authorize: _can),
     );
     _monitoring = MonitoringController(
       _overview.feed,
@@ -193,6 +205,7 @@ class DesktopShellState extends State<DesktopShell> {
   }
 
   void _simulate(Scenario mode) {
+    if (!_can(Permission.system)) return;
     final source = _source;
     if (source is! SimulatedTelemetryRepository) return;
     setState(() {
@@ -205,7 +218,9 @@ class DesktopShellState extends State<DesktopShell> {
 
   void _manualRefresh() {
     final source = _source;
-    if (source is SimulatedTelemetryRepository && source.scenario.interrupted) {
+    if (_can(Permission.system) &&
+        source is SimulatedTelemetryRepository &&
+        source.scenario.interrupted) {
       // Manual retries restore the simulated link. Polls keep the outage active.
       setState(() => source.scenario = Scenario.live);
     }
@@ -253,6 +268,7 @@ class DesktopShellState extends State<DesktopShell> {
         onSettings: (group) => _select(Section.settings, group: group),
       );
     }
+    if (!_can(_current.permission)) return const AccessDenied();
     if (_current == Section.settings &&
         _initialGroup != SettingsGroup.appearance) {
       return SettingsPage(initialGroup: _initialGroup);
@@ -381,7 +397,9 @@ class DesktopShellState extends State<DesktopShell> {
                     children: [
                       WorkspaceToolbar(
                         current: _profileOpen ? null : _current,
-                        simulation: source is SimulatedTelemetryRepository
+                        simulation:
+                            _can(Permission.system) &&
+                                source is SimulatedTelemetryRepository
                             ? source.scenario
                             : null,
                         onScenarioChanged: _simulate,
@@ -416,15 +434,20 @@ class DesktopShellState extends State<DesktopShell> {
                                 cachedPlots: () => _analytics.cachedPlots,
                                 clearCache: _analytics.clearPlots,
                                 resetSimulation:
-                                    source is SimulatedTelemetryRepository
+                                    _can(Permission.system) &&
+                                        source is SimulatedTelemetryRepository
                                     ? () {
+                                        if (!_can(Permission.system)) return;
                                         setState(source.reset);
                                         _overview.refresh(reset: true);
                                       }
                                     : null,
                                 testConnection:
-                                    source is SimulatedTelemetryRepository
+                                    _can(Permission.system) &&
+                                        source is SimulatedTelemetryRepository
                                     ? (address, timeout) async {
+                                        if (!_can(Permission.system))
+                                          return AccessFailure.denied.message;
                                         final feed = _overview.feed;
                                         final error = await source
                                             .testConnection(address, timeout);
@@ -444,11 +467,14 @@ class DesktopShellState extends State<DesktopShell> {
                                       ? source.management
                                       : null,
                                   resumeSimulation:
-                                      source is SimulatedTelemetryRepository &&
+                                      _can(Permission.system) &&
+                                          source
+                                              is SimulatedTelemetryRepository &&
                                           (source.scenario == Scenario.empty ||
                                               source.scenario ==
                                                   Scenario.noDevices)
                                       ? () async {
+                                          if (!_can(Permission.system)) return;
                                           setState(
                                             () =>
                                                 source.scenario = Scenario.live,

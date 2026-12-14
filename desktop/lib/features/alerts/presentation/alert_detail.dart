@@ -124,7 +124,7 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
           listenable: model,
           builder: (context, _) {
             final r = model.book.find(id);
-            if (r == null) {
+            if (r == null || !model.visible(r)) {
               return AlertEmpty(
                 'Unavailable',
                 action: TextButton(
@@ -157,7 +157,7 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
             final ack = r.acknowledgements[model.user];
             final display = context.display;
             final theme = Theme.of(context).textTheme;
-            final related = model.book.records.reversed.where(
+            final related = model.records.reversed.where(
               (a) =>
                   a.id != id &&
                   (a.origin.key == f.key ||
@@ -387,7 +387,7 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                       ),
                     ),
                   ),
-                  if (r.active && ack == null) ...[
+                  if (model.canAcknowledge && r.active && ack == null) ...[
                     space,
                     FilledButton.icon(
                       onPressed: model.canSave

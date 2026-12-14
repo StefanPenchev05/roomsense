@@ -1,3 +1,4 @@
+import 'package:roomsense/features/users/presentation/access_scope.dart';
 import 'package:flutter/foundation.dart' show setEquals, mapEquals;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -357,22 +358,28 @@ class _RoomEditorState extends State<RoomEditor> {
                     'Devices',
                     'Thresholds',
                   ].indexed)
-                    TextButton(
-                      onPressed: saving ? null : () => setState(() => tab = i),
-                      style: TextButton.styleFrom(
-                        backgroundColor: tab == i
-                            ? theme.colorScheme.primaryContainer
-                            : null,
-                        foregroundColor: tab == i
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
+                    if (i == 0 ||
+                        context.can(
+                          i == 1 ? Permission.assign : Permission.thresholds,
+                        ))
+                      TextButton(
+                        onPressed: saving
+                            ? null
+                            : () => setState(() => tab = i),
+                        style: TextButton.styleFrom(
+                          backgroundColor: tab == i
+                              ? theme.colorScheme.primaryContainer
+                              : null,
+                          foregroundColor: tab == i
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        child: Text(
+                          i == 1
+                              ? '${context.tr(label)} (${devices.length})'
+                              : context.tr(label),
+                        ),
                       ),
-                      child: Text(
-                        i == 1
-                            ? '${context.tr(label)} (${devices.length})'
-                            : context.tr(label),
-                      ),
-                    ),
                 ],
               ),
               roomGap,

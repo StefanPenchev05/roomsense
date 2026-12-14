@@ -51,7 +51,7 @@ class AlertFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final model = AlertScope.of(context).model;
-    final entries = model.book.records.map((r) => r.origin);
+    final entries = model.records.map((r) => r.origin);
     Widget pick<T extends Object>(
       String title,
       IconData icon,
@@ -103,7 +103,11 @@ class AlertFilters extends StatelessWidget {
         pick(
           'Category',
           LucideIcons.layers,
-          {for (final s in AlertCategory.values) s: context.tr(s.label)},
+          {
+            for (final s in AlertCategory.values)
+              if (s != AlertCategory.infrastructure || model.technical)
+                s: context.tr(s.label),
+          },
           query.category,
           (v) => query.category = v,
         ),
