@@ -228,7 +228,8 @@ class AlertBook {
   final notices = <AlertNotice>[];
   bool imported = false;
   Iterable<AlertRecord> get active => records.where((r) => r.active);
-  AlertRecord? find(int id) => id>0 && id<=records.length ? records[id-1] : null;
+  AlertRecord? find(int id) =>
+      id > 0 && id <= records.length ? records[id - 1] : null;
   Iterable<AlertNotice> inbox(String user) =>
       notices.reversed.where((n) => n.user == user && !n.removed);
 

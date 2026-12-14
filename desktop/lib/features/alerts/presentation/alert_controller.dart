@@ -16,7 +16,8 @@ class AlertController extends ChangeNotifier {
     this.feed,
     this.account,
     this.store, {
-    required this.onRecordsChanged,this.simulatedOwner,
+    required this.onRecordsChanged,
+    this.simulatedOwner,
   }) {
     feed.addListener(_received);
     restore();
@@ -65,7 +66,7 @@ class AlertController extends ChangeNotifier {
   void _received() {
     if (_disposed || loading) return;
     if (feed.initialLoading) _reset = feed.lastConnection != null;
-    if (feed.loading) _observed=null;
+    if (feed.loading) _observed = null;
     if (saving) {
       _deferred = true;
       return;
@@ -80,12 +81,14 @@ class AlertController extends ChangeNotifier {
   }
 
   void _evaluate({bool rulesChanged = false}) {
-    final owner=simulatedOwner;
+    final owner = simulatedOwner;
     _engine.observe(
       feed.snapshot,
       feed.observedAt,
       user: user,
-      simulatedOwner:owner==null?null:(id:owner.id,name:owner.id==user?name:owner.owner.name),
+      simulatedOwner: owner == null
+          ? null
+          : (id: owner.id, name: owner.id == user ? name : owner.owner.name),
       preferences: preferences,
       failed: feed.failed,
       slow: feed.slow,
@@ -99,7 +102,7 @@ class AlertController extends ChangeNotifier {
 
   Future<bool> _persist() async {
     try {
-      await store.write(book).timeout(const Duration(seconds:10));
+      await store.write(book).timeout(const Duration(seconds: 10));
       if (unsaved && !_disposed) {
         unsaved = false;
         notifyListeners();

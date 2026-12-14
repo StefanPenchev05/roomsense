@@ -294,7 +294,10 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                               runSpacing: 8,
                               children: [
                                 if (room != null)
-                                  link('Manage rooms', () => scope.room(room.id)),
+                                  link(
+                                    'Manage rooms',
+                                    () => scope.room(room.id),
+                                  ),
                                 if (device != null)
                                   link(
                                     'Device details',

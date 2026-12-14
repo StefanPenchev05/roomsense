@@ -31,13 +31,14 @@ class _AlertListState extends State<AlertList> {
     metric: widget.request.metric,
     from: widget.request.from,
     until: widget.request.until,
-    active: history ? (widget.request.from==null?false:null) : true,
+    active: history ? (widget.request.from == null ? false : null) : true,
   );
   late bool filters =
       history ||
       widget.request.room != null ||
       widget.request.category != null ||
-      widget.request.device != null ||widget.request.sensor!=null ||
+      widget.request.device != null ||
+      widget.request.sensor != null ||
       widget.request.metric != null;
   int limit = 20;
 

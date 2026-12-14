@@ -214,7 +214,7 @@ class _WorkspaceState extends State<_Workspace> {
                     ),
                     child: switch (tab) {
                       AlertTab.active || AlertTab.history => AlertList(
-                        key: ValueKey(tab),
+                        key: ValueKey(tab.name),
                         request: tab == scope.request.tab
                             ? scope.request
                             : AlertRequest(tab: tab),

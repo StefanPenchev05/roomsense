@@ -13,11 +13,13 @@ extension LocalText on BuildContext {
 }
 
 const _fr = <String, String>{
-  'A rule already exists for this selection.': 'Une règle existe déjà pour cette sélection.',
+  'A rule already exists for this selection.':
+      'Une règle existe déjà pour cette sélection.',
   'Acknowledge': 'Acquitter',
   'Acknowledge ({0})': 'Acquitter ({0})',
   'Acknowledgement': 'Acquittement',
-  'Alert changes haven’t been saved.': 'Les modifications des alertes n’ont pas été enregistrées.',
+  'Alert changes haven’t been saved.':
+      'Les modifications des alertes n’ont pas été enregistrées.',
   'Alert history ({0})': 'Historique des alertes ({0})',
   'Alert rules': 'Règles d’alerte',
   'All': 'Tous',
@@ -26,8 +28,10 @@ const _fr = <String, String>{
   'CO₂ outdated': 'Mesure de CO₂ ancienne',
   'Category': 'Catégorie',
   'Choose a room or device.': 'Choisissez une salle ou un appareil.',
-  'Choose an available room or device.': 'Choisissez une salle ou un appareil disponible.',
-  'Couldn’t save changes. Try again.': 'Impossible d’enregistrer les modifications. Réessayez.',
+  'Choose an available room or device.':
+      'Choisissez une salle ou un appareil disponible.',
+  'Couldn’t save changes. Try again.':
+      'Impossible d’enregistrer les modifications. Réessayez.',
   'Create rule': 'Créer une règle',
   'Custom rules will be removed. Room thresholds and history will stay unchanged.': 'Les règles personnalisées seront supprimées. Les seuils des salles et l’historique seront conservés.',
   'Data sync failed': 'Échec de la synchronisation',
@@ -40,7 +44,8 @@ const _fr = <String, String>{
   'Edit rule': 'Modifier la règle',
   'Enable {0}': 'Activer {0}',
   'End time must follow start time.': 'La fin doit suivre le début.',
-  'Enter whole seconds from 0 to 86400.': 'Saisissez un nombre entier de secondes entre 0 et 86 400.',
+  'Enter whole seconds from 0 to 86400.':
+      'Saisissez un nombre entier de secondes entre 0 et 86 400.',
   'Filters': 'Filtres',
   'First recorded': 'Première mesure',
   'From': 'Du',
@@ -96,13 +101,15 @@ const _fr = <String, String>{
   'Resolved': 'Résolue',
   'Restore default rules?': 'Rétablir les règles par défaut ?',
   'Room thresholds': 'Seuils de la salle',
-  'RoomSense could not obtain a current set of measurements.': 'RoomSense n’a pas pu obtenir de mesures à jour.',
+  'RoomSense could not obtain a current set of measurements.':
+      'RoomSense n’a pas pu obtenir de mesures à jour.',
   'Rule changed': 'Règle modifiée',
   'Rules': 'Règles',
   'Save rule': 'Enregistrer la règle',
   'Saved alerts unavailable. Showing this session only.': 'Les alertes enregistrées sont indisponibles. Seule la session actuelle est affichée.',
   'Search alerts': 'Rechercher des alertes',
-  'Select all unacknowledged alerts': 'Sélectionner toutes les alertes non acquittées',
+  'Select all unacknowledged alerts':
+      'Sélectionner toutes les alertes non acquittées',
   'Select {0}': 'Sélectionner {0}',
   'Set how long the condition must persist to open an alert and how long it must stay clear to resolve it.': 'Indiquez combien de temps le problème doit persister pour déclencher une alerte et combien de temps la situation doit rester normale pour la résoudre.',
   'Severity': 'Gravité',
@@ -116,18 +123,29 @@ const _fr = <String, String>{
   'Temperature unavailable': 'Température indisponible',
   'Test notification': 'Notification de test',
   'The RoomSense server is offline. Live readings are unavailable.': 'Le serveur RoomSense est hors ligne. Les mesures en direct sont indisponibles.',
-  'The connected device has not responded for at least five minutes.': 'L’appareil connecté ne répond plus depuis au moins cinq minutes.',
-  'The device disconnected from the server.': 'L’appareil s’est déconnecté du serveur.',
-  'The last sensor reading is at least five minutes old.': 'La dernière mesure du capteur date d’au moins cinq minutes.',
+  'The connected device has not responded for at least five minutes.':
+      'L’appareil connecté ne répond plus depuis au moins cinq minutes.',
+  'The device disconnected from the server.':
+      'L’appareil s’est déconnecté du serveur.',
+  'The last sensor reading is at least five minutes old.':
+      'La dernière mesure du capteur date d’au moins cinq minutes.',
   'The next matching rule will apply. Past alerts will stay in history.': 'La règle applicable suivante prendra le relais. Les alertes passées resteront dans l’historique.',
-  'The reading fell below the room limit.': 'La mesure est passée sous le seuil de la salle.',
-  'The reading is outside the supported measurement range.': 'La valeur est hors de la plage de mesure prise en charge.',
-  'The reading reached or exceeded the room limit.': 'La mesure a atteint ou dépassé le seuil de la salle.',
-  'The sensor did not supply a measurement.': 'Le capteur n’a fourni aucune mesure.',
-  'The sensor reported a hardware fault.': 'Le capteur a signalé une panne matérielle.',
-  'The server could not connect to the backend.': 'Le serveur n’a pas pu se connecter au service distant.',
-  'The server took at least two seconds to respond.': 'Le serveur a mis au moins deux secondes à répondre.',
-  'Trigger after {0} s · Recover after {1} s': 'Déclenchement après {0} s · Rétablissement après {1} s',
+  'The reading fell below the room limit.':
+      'La mesure est passée sous le seuil de la salle.',
+  'The reading is outside the supported measurement range.':
+      'La valeur est hors de la plage de mesure prise en charge.',
+  'The reading reached or exceeded the room limit.':
+      'La mesure a atteint ou dépassé le seuil de la salle.',
+  'The sensor did not supply a measurement.':
+      'Le capteur n’a fourni aucune mesure.',
+  'The sensor reported a hardware fault.':
+      'Le capteur a signalé une panne matérielle.',
+  'The server could not connect to the backend.':
+      'Le serveur n’a pas pu se connecter au service distant.',
+  'The server took at least two seconds to respond.':
+      'Le serveur a mis au moins deux secondes à répondre.',
+  'Trigger after {0} s · Recover after {1} s':
+      'Déclenchement après {0} s · Rétablissement après {1} s',
   'Unread': 'Non lu',
   'Until': 'Au',
   'View alert': 'Voir l’alerte',
@@ -135,7 +153,8 @@ const _fr = <String, String>{
   'View period': 'Voir la période',
   'View room': 'Voir la salle',
   '{0} informational': '{0} pour information',
-  '{0} unacknowledged · {1} acknowledged': '{0} non acquittées · {1} acquittées',
+  '{0} unacknowledged · {1} acknowledged':
+      '{0} non acquittées · {1} acquittées',
   '{0}d {1}h': '{0} j {1} h',
   'Settings…': 'Paramètres…',
   'Edit': 'Édition',
@@ -170,6 +189,7 @@ const _fr = <String, String>{
   'Switch to light mode': 'Activer le mode clair',
   'Switch to dark mode': 'Activer le mode sombre',
   'Open alerts': 'Ouvrir les alertes',
+  '{0} unread notifications': '{0} notifications non lues',
   'Close search': 'Fermer la recherche',
   'No matching sections': 'Aucune section trouvée',
   'Search': 'Rechercher',
