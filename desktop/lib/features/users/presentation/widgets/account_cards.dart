@@ -177,7 +177,8 @@ class AccountDetails extends StatelessWidget {
 }
 
 class PreferenceLinks extends StatelessWidget {
-  const PreferenceLinks(this.open, {super.key});
+  const PreferenceLinks(this.open, this.onTeaching, {super.key});
+  final VoidCallback onTeaching;
   final ValueChanged<SettingsGroup> open;
   @override
   Widget build(BuildContext context) {
@@ -199,6 +200,13 @@ class PreferenceLinks extends StatelessWidget {
         ? 'Do Not Disturb'
         : 'On';
     return ProfileCard('Preferences', [
+      if (context.can(Permission.preferences))
+        ProfileRow(
+          LucideIcons.graduationCap,
+          'Teacher preferences',
+          context.tr('Teaching profiles'),
+          action: onTeaching,
+        ),
       ProfileRow(
         LucideIcons.palette,
         'Appearance',

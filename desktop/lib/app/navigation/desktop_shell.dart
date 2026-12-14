@@ -287,6 +287,7 @@ class DesktopShellState extends State<DesktopShell> {
     if (_profileOpen) {
       return ProfilePage(
         onBack: () => _select(_current, group: _initialGroup, roomId: _roomId),
+        onTeaching: () => _select(Section.teaching),
         onSettings: (group) => _select(Section.settings, group: group),
       );
     }
@@ -321,7 +322,9 @@ class DesktopShellState extends State<DesktopShell> {
 
   void selectSection(Section section) {
     if (ModalRoute.isCurrentOf(context) != true) {
-      if (_profileOpen || _current == Section.rooms) {
+      if (_profileOpen ||
+          _current == Section.rooms ||
+          _current == Section.teaching) {
         Navigator.of(context).maybePop();
         return;
       }

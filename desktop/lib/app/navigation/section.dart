@@ -10,6 +10,7 @@ import 'package:roomsense/features/overview/presentation/overview_page.dart';
 import 'package:roomsense/features/rooms/presentation/rooms_page.dart';
 import 'package:roomsense/features/settings/presentation/settings_page.dart';
 import 'package:roomsense/features/system_health/presentation/system_health_page.dart';
+import 'package:roomsense/features/teaching/presentation/teacher_page.dart';
 import 'package:roomsense/features/users/presentation/users_page.dart';
 
 enum SectionGroup {
@@ -43,6 +44,14 @@ enum Section {
     'Analytics',
     AnalyticsPage.title,
     AnalyticsPage(),
+  ),
+  teaching(
+    SectionGroup.workspace,
+    LucideIcons.graduationCap,
+    'Teacher preferences',
+    TeacherPage.title,
+    TeacherPage(),
+    keywords: 'teaching classroom comfort priorities AHP cours salle',
   ),
   rooms(
     SectionGroup.management,
@@ -113,7 +122,7 @@ enum Section {
     alerts => Permission.alerts,
     health => Permission.health,
     users => Permission.users,
-    settings => Permission.preferences,
+    teaching || settings => Permission.preferences,
   };
   bool visible(BuildContext context) => context.can(permission);
 

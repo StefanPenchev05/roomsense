@@ -28,8 +28,12 @@ class Sidebar extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final padding = compact ? 12.0 : 16.0;
-    final short = MediaQuery.heightOf(context) < 750;
-    final tight = MediaQuery.heightOf(context) < 670;
+    // Leave room for every workspace destination at standard desktop heights.
+    final height =
+        MediaQuery.heightOf(context) /
+        MediaQuery.textScalerOf(context).scale(1);
+    final short = height < 840;
+    final tight = height < 735;
 
     return Material(
       color: colors.surfaceContainerLow,
