@@ -20,6 +20,7 @@ class ProfileDraft {
     accessibility.addAll(base.accessibility);
     startsAt = base.startsAt;
     setup = base.setupMinutes;
+    requireAvailability = base.requireAvailability;
     choices.addAll(base.priorities.choices);
     flexibility = base.flexibility;
     for (final t in Target.values) {
@@ -41,6 +42,7 @@ class ProfileDraft {
   final inputs = <Target, String>{};
   DateTime? startsAt;
   int setup = 0;
+  late bool requireAvailability;
   bool get fahrenheit => display.unit(Metric.temperature) == '°F';
 
   String _format(Target target, num value) {
@@ -78,6 +80,7 @@ class ProfileDraft {
     locations = '';
     startsAt = null;
     setup = 0;
+    requireAvailability = true;
   }
 
   num? _parse(Target target) {
@@ -123,6 +126,7 @@ class ProfileDraft {
     accessibility: accessibility,
     startsAt: startsAt,
     setupMinutes: setup,
+    requireAvailability: requireAvailability,
     priorities: Priorities(choices),
   );
 }

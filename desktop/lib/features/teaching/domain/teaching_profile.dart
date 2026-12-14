@@ -65,6 +65,7 @@ class TeachingProfile {
     Set<Accessibility> accessibility = const {},
     this.startsAt,
     this.setupMinutes = 0,
+    this.requireAvailability = true,
     Priorities? priorities,
   }) : priorities = priorities ?? Priorities(),
        targets = Map.unmodifiable(targets),
@@ -91,6 +92,7 @@ class TeachingProfile {
   final Set<Accessibility> accessibility;
   final DateTime? startsAt;
   final int setupMinutes;
+  final bool requireAvailability;
   final Priorities priorities;
 
   DateTime? get availableFrom =>

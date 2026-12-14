@@ -125,6 +125,26 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
               SizedBox(width: 228, child: widget.number(t)),
           ],
         ),
+        const SizedBox(height: 10),
+        SwitchListTile.adaptive(
+          key: const ValueKey('confirmed-availability'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            context.tr('Require confirmed availability'),
+            style: theme.textTheme.titleSmall,
+          ),
+          subtitle: Text(
+            context.tr(
+              'Exclude rooms with unknown availability for the full session.',
+            ),
+            style: theme.textTheme.bodySmall,
+          ),
+          value: draft.requireAvailability,
+          onChanged: (v) {
+            draft.requireAvailability = v;
+            widget.changed();
+          },
+        ),
         label('Teaching date and time'),
         Wrap(
           spacing: 10,

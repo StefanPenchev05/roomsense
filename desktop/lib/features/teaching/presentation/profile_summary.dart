@@ -44,7 +44,11 @@ class ProfileSummary extends StatelessWidget {
             trailing: TextButton(
               onPressed: () => edit(index),
               child: Text(
-                context.tr(index == 2 ? 'Compare criteria' : 'Edit'),
+                context.tr(switch (index) {
+                  2 => 'Compare criteria',
+                  1 => 'Edit classroom',
+                  _ => 'Edit targets',
+                }),
                 semanticsLabel: '${context.tr('Edit')} · ${context.tr(title)}',
               ),
             ),
@@ -71,7 +75,7 @@ class ProfileSummary extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              Expanded(
                 child: Text(
                   value,
                   style: theme.textTheme.titleSmall,
@@ -101,62 +105,95 @@ class ProfileSummary extends StatelessWidget {
     String list(Iterable<String> values) => values.isEmpty
         ? context.tr('None')
         : values.map((v) => context.tr(v)).join(', ');
-    final room = panel('Classroom requirements', 1, [
-      line(LucideIcons.users, 'Students', targets[Target.students].toString()),
-      line(
-        LucideIcons.armchair,
-        'Minimum seats',
-        targets[Target.capacity].toString(),
-      ),
-      line(
-        LucideIcons.calendar,
-        'Teaching time',
-        start == null
-            ? context.tr('Flexible')
-            : '${display.date(start)} · ${display.clock(start)} – ${display.clock(profile.endsAt!)}',
-      ),
-      if (start != null && !start.isAfter(now))
-        Text(
-          context.tr(
-            'This teaching time has passed. Choose a new date before reuse.',
-          ),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: Condition.warning.ink(context),
-          ),
-        ),
-      line(
-        LucideIcons.clock,
-        'Duration',
-        context.tr('{0} min', {'0': targets[Target.duration]!}),
-      ),
-      if (profile.setupMinutes > 0)
+    final schedule = Column(
+      children: [
         line(
-          LucideIcons.timer,
-          'Setup time',
-          context.tr('{0} min', {'0': profile.setupMinutes}),
+          LucideIcons.users,
+          'Students',
+          targets[Target.students].toString(),
         ),
-      const Divider(),
-      line(
-        LucideIcons.presentation,
-        'Required equipment',
-        list(profile.requiredFacilities.map((f) => f.label)),
-      ),
-      line(
-        LucideIcons.accessibility,
-        'Accessibility',
-        list(profile.accessibility.map((f) => f.label)),
-      ),
-      line(
-        LucideIcons.star,
-        'Preferred equipment',
-        list(profile.preferredFacilities.map((f) => f.label)),
-      ),
-      line(
-        LucideIcons.mapPin,
-        'Preferred locations',
-        profile.locations.isEmpty
-            ? context.tr('Any location')
-            : profile.locations,
+        line(
+          LucideIcons.armchair,
+          'Minimum seats',
+          targets[Target.capacity].toString(),
+        ),
+        line(
+          LucideIcons.calendar,
+          'Teaching time',
+          start == null
+              ? context.tr('Flexible')
+              : '${display.date(start)} · ${display.clock(start)} – ${display.clock(profile.endsAt!)}',
+        ),
+        if (start != null && !start.isAfter(now))
+          Text(
+            context.tr(
+              'This teaching time has passed. Choose a new date before reuse.',
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: Condition.warning.ink(context),
+            ),
+          ),
+        line(
+          LucideIcons.clock,
+          'Duration',
+          context.tr('{0} min', {'0': targets[Target.duration]!}),
+        ),
+        if (profile.setupMinutes > 0)
+          line(
+            LucideIcons.timer,
+            'Setup time',
+            context.tr('{0} min', {'0': profile.setupMinutes}),
+          ),
+        line(
+          LucideIcons.calendarCheck,
+          'Availability',
+          context.tr(
+            profile.requireAvailability
+                ? 'Confirmation required'
+                : 'May be unconfirmed',
+          ),
+        ),
+      ],
+    );
+    final facilities = Column(
+      children: [
+        line(
+          LucideIcons.presentation,
+          'Required equipment',
+          list(profile.requiredFacilities.map((f) => f.label)),
+        ),
+        line(
+          LucideIcons.accessibility,
+          'Accessibility',
+          list(profile.accessibility.map((f) => f.label)),
+        ),
+        line(
+          LucideIcons.star,
+          'Preferred equipment',
+          list(profile.preferredFacilities.map((f) => f.label)),
+        ),
+        line(
+          LucideIcons.mapPin,
+          'Preferred locations',
+          profile.locations.isEmpty
+              ? context.tr('Any location')
+              : profile.locations,
+        ),
+      ],
+    );
+    final room = panel('Classroom requirements', 1, [
+      LayoutBuilder(
+        builder: (context, b) =>
+            b.maxWidth < 720 * MediaQuery.textScalerOf(context).scale(1)
+            ? Column(children: [schedule, const Divider(), facilities])
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: schedule),
+                  const SizedBox(width: 44),
+                  Expanded(child: facilities),
+                ],
+              ),
       ),
     ]);
     final priorities = panel('Criterion importance', 2, [

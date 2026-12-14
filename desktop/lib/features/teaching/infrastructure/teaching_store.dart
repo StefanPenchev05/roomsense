@@ -81,6 +81,7 @@ class LocalTeachingStore implements TeachingStore {
       },
       startsAt: row['start'] == null ? null : DateTime.parse(row['start']),
       setupMinutes: row['setup'],
+      requireAvailability: row['requireAvailability'] as bool,
       priorities: Priorities({
         for (final pair in Comparison.values)
           pair: comparisons[pair.name] as int,
@@ -116,6 +117,7 @@ class LocalTeachingStore implements TeachingStore {
             'accessibility': p.accessibility.map((f) => f.name).toList(),
             'start': p.startsAt?.toIso8601String(),
             'setup': p.setupMinutes,
+            'requireAvailability': p.requireAvailability,
             'comparisons': {
               for (final e in p.priorities.choices.entries) e.key.name: e.value,
             },

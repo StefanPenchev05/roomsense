@@ -13,6 +13,13 @@ extension LocalText on BuildContext {
 }
 
 const _fr = <String, String>{
+  'Require confirmed availability': 'Exiger une disponibilité confirmée',
+  'Exclude rooms with unknown availability for the full session.': 'Exclure les salles dont la disponibilité n’est pas confirmée pour toute la séance.',
+  'Availability': 'Disponibilité',
+  'Confirmation required': 'Confirmation requise',
+  'May be unconfirmed': 'Confirmation facultative',
+  'Edit classroom': 'Modifier les besoins',
+  'Edit targets': 'Modifier les objectifs',
   'Accessibility requirements': 'Besoins d’accessibilité',
   'Accessible desks': 'Bureaux adaptés',
   'Active profile': 'Profil actif',
