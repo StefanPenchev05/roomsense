@@ -196,7 +196,6 @@ void main() {
     final grant = await login(operatorEmail);
     final service = session(grant);
     final book = await service.load();
-    session(grant).close();
     final old = session(grant)..close();
     await expectLater(old.load(), throwsA(AccessFailure.denied));
     now = grant.expires;

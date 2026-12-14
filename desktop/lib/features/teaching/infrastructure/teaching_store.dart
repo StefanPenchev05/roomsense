@@ -81,7 +81,9 @@ class LocalTeachingStore implements TeachingStore {
       },
       startsAt: row['start'] == null ? null : DateTime.parse(row['start']),
       setupMinutes: row['setup'],
-      requireAvailability: row['requireAvailability'] as bool,
+      requireAvailability: row.containsKey('requireAvailability')
+          ? row['requireAvailability'] as bool
+          : true,
       priorities: Priorities({
         for (final pair in Comparison.values)
           pair: comparisons[pair.name] as int,

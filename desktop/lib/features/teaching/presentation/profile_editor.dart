@@ -425,45 +425,48 @@ class _ProfileEditorState extends State<ProfileEditor> {
           const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
           const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _save,
         },
-        child: Dialog(
-          insetPadding: const EdgeInsets.all(14),
-          backgroundColor: theme.colorScheme.surface,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 868, maxHeight: 750),
-            child: AbsorbPointer(
-              absorbing: saving,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final scale = MediaQuery.textScalerOf(context).scale(1);
-                    final compact =
-                        bounds.maxHeight < 420 * scale ||
-                        bounds.maxWidth < 460 * scale;
-                    final body = SingleChildScrollView(
-                      controller: scroll,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (compact) header,
-                          const SizedBox(height: 8),
-                          content,
-                          gap,
-                          if (compact) footer,
-                        ],
-                      ),
-                    );
-                    return compact
-                        ? body
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              header,
-                              Expanded(child: body),
-                              footer,
-                            ],
-                          );
-                  },
+        child: FocusScope(
+          autofocus: true,
+          child: Dialog(
+            insetPadding: const EdgeInsets.all(14),
+            backgroundColor: theme.colorScheme.surface,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 868, maxHeight: 750),
+              child: AbsorbPointer(
+                absorbing: saving,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final scale = MediaQuery.textScalerOf(context).scale(1);
+                      final compact =
+                          bounds.maxHeight < 420 * scale ||
+                          bounds.maxWidth < 460 * scale;
+                      final body = SingleChildScrollView(
+                        controller: scroll,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (compact) header,
+                            const SizedBox(height: 8),
+                            content,
+                            gap,
+                            if (compact) footer,
+                          ],
+                        ),
+                      );
+                      return compact
+                          ? body
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                header,
+                                Expanded(child: body),
+                                footer,
+                              ],
+                            );
+                    },
+                  ),
                 ),
               ),
             ),
