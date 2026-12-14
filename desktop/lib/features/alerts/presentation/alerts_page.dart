@@ -49,11 +49,7 @@ class _WorkspaceState extends State<_Workspace> {
         ? feed.timedOut
               ? 'Connection timed out'
               : 'Data sync failed'
-        : feed.snapshot?.piOnline == false
-        ? 'Raspberry Pi offline'
-        : feed.snapshot?.backendOnline == false
-        ? 'Backend disconnected'
-        : null;
+        : feed.snapshot?.interruption;
     Widget notice(String message, [VoidCallback? retry]) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Panel(

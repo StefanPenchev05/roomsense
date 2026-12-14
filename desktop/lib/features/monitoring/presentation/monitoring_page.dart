@@ -187,10 +187,8 @@ class _Notice extends StatelessWidget {
     final failure = model.feed.failed;
     final reason = failure
         ? context.tr('Refresh failed')
-        : !snapshot.piOnline
-        ? context.tr('Raspberry Pi offline')
-        : !snapshot.backendOnline
-        ? context.tr('Backend disconnected')
+        : snapshot.interruption != null
+        ? context.tr(snapshot.interruption!)
         : context.tr('Readings outdated');
     final paused = model.paused && !failure && !data.cached;
     return Semantics(

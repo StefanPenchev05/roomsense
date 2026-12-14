@@ -1,3 +1,6 @@
+import 'infrastructure.dart';
+export 'infrastructure.dart';
+
 enum Condition { healthy, warning, critical, unknown }
 
 const staleAfter = Duration(minutes: 5);
@@ -207,6 +210,8 @@ class Snapshot {
     required this.piOnline,
     required this.backendOnline,
     this.acknowledged = const {},
+    this.faults = const {},
+    this.restartedAt,
   });
 
   final List<Room> rooms;
@@ -222,7 +227,34 @@ class Snapshot {
   final bool backendOnline;
   final Set<String> acknowledged;
 
-  bool get online => piOnline && backendOnline;
+  final Set<SystemFault> faults;
+  final DateTime? restartedAt;
+  Set<SystemFault> get issues => {
+    if (!piOnline)
+      SystemFault.server
+    else if (!backendOnline)
+      SystemFault.backend,
+    ...faults,
+  };
+  String? get interruption =>
+      issues.where((f) => f.interruptsSync).firstOrNull?.label;
+  bool get online => interruption == null;
+  Snapshot withInfrastructure(Set<SystemFault> faults, DateTime? restartedAt) =>
+      Snapshot(
+        rooms: rooms,
+        archivedRooms: archivedRooms,
+        unassigned: unassigned,
+        revision: revision,
+        timestamps: timestamps,
+        liveTimestamps: liveTimestamps,
+        acknowledged: acknowledged,
+        piOnline: !faults.contains(SystemFault.server),
+        backendOnline:
+            !faults.contains(SystemFault.server) &&
+            !faults.contains(SystemFault.backend),
+        faults: faults,
+        restartedAt: restartedAt,
+      );
   DateTime get syncedAt => timestamps.last;
 }
 

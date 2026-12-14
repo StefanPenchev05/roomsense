@@ -108,7 +108,7 @@ String _reason(Finding f) => switch (f.type) {
     'The RoomSense server is offline. Live readings are unavailable.',
   AlertType.backend => 'The server could not connect to the backend.',
   AlertType.sync => 'RoomSense could not obtain a current set of measurements.',
-  AlertType.degraded => 'The server took at least two seconds to respond.',
+  _ => f.type.fault!.description,
 };
 
 Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
@@ -247,6 +247,11 @@ Future<void> showAlert(BuildContext context, AlertScope scope, int id) {
                           ),
                           space,
                           Text(context.tr(_reason(f)), style: theme.bodyMedium),
+                          if (f.type.category == AlertCategory.infrastructure)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: link('System health', scope.health),
+                            ),
                           if (m != null) ...[
                             space,
                             pair('First recorded', measurement(context, f)),

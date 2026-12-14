@@ -117,11 +117,7 @@ class _ConnectionSettingsState extends State<ConnectionSettings> {
                       : 'Request failed'
                 : data == null
                 ? 'Connecting…'
-                : !data.piOnline
-                ? 'Raspberry Pi offline'
-                : !data.backendOnline
-                ? 'Backend disconnected'
-                : 'Connected';
+                : data.interruption ?? 'Connected';
             Widget value(Widget child) => feed.initialLoading
                 ? const Skeleton(
                     'Connecting…',

@@ -197,9 +197,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   void _manualRefresh() {
     final source = _source;
-    if (source is SimulatedTelemetryRepository &&
-        (source.scenario == Scenario.offline ||
-            source.scenario == Scenario.backend)) {
+    if (source is SimulatedTelemetryRepository && source.scenario.interrupted) {
       // Manual retries restore the simulated link. Polls keep the outage active.
       setState(() => source.scenario = Scenario.live);
     }
@@ -316,6 +314,7 @@ class DesktopShellState extends State<DesktopShell> {
       request: _alertRequest,
       open: (request) => _select(Section.alerts, alerts: request),
       room: (id) => _select(Section.rooms, roomId: id),
+      health: () => _select(Section.health),
       preferences: () =>
           _select(Section.settings, group: SettingsGroup.notifications),
       refresh: _manualRefresh,

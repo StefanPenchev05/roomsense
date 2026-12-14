@@ -44,6 +44,7 @@ class AlertScope extends InheritedNotifier<AlertController> {
     required this.live,
     required this.history,
     required this.preferences,
+    required this.health,
     required this.refresh,
   });
   final AlertRequest request;
@@ -51,7 +52,7 @@ class AlertScope extends InheritedNotifier<AlertController> {
   final ValueChanged<String> room;
   final ValueChanged<Finding> live;
   final ValueChanged<AlertRecord> history;
-  final VoidCallback preferences, refresh;
+  final VoidCallback preferences, refresh, health;
   AlertController get model => notifier!;
   static AlertScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AlertScope>()!;

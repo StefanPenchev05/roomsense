@@ -31,15 +31,15 @@ class AlertEngine {
     final findings = <Finding>[
       if (failed || snapshot == null)
         Finding(AlertType.sync, now)
-      else if (!snapshot.piOnline)
-        Finding(AlertType.server, now)
-      else if (!snapshot.backendOnline)
-        Finding(AlertType.backend, now)
-      else if (stale)
-        Finding(AlertType.sync, now)
       else ...[
-        if (slow) Finding(AlertType.degraded, now),
-        ...detect(snapshot, now),
+        for (final fault in snapshot.issues)
+          Finding(AlertType.forFault(fault), now),
+        if (snapshot.online && stale) Finding(AlertType.sync, now),
+        if (available) ...[
+          if (slow && !snapshot.faults.contains(SystemFault.latency))
+            Finding(AlertType.degraded, now),
+          ...detect(snapshot, now),
+        ],
       ],
     ];
     final previous = {
@@ -220,7 +220,10 @@ class AlertEngine {
           ? (f.type == AlertType.backend &&
                     (failed || snapshot?.piOnline != true)) ||
                 (f.type == AlertType.server && (failed || snapshot == null)) ||
-                (f.type == AlertType.degraded && !available)
+                (f.type.fault != null &&
+                    (failed ||
+                        snapshot?.piOnline != true ||
+                        snapshot!.faults.contains(SystemFault.tunnel)))
           : blocked;
       if (unknown && !retired && rule.enabled) {
         record.resolvingSince = null;

@@ -131,6 +131,13 @@ class AnalyticsPage extends StatelessWidget {
                           )
                         else ...[
                           if (cached) ...[
+                            if (snapshot.interruption != null &&
+                                snapshot.piOnline &&
+                                snapshot.backendOnline)
+                              Text(
+                                context.tr(snapshot.interruption!),
+                                style: theme.textTheme.titleSmall,
+                              ),
                             _Message(
                               context.tr(
                                 'Showing saved history through {0}. Connection interrupted.',

@@ -520,10 +520,8 @@ class _SyncNotice extends StatelessWidget {
     final snapshot = report.snapshot;
     final title = controller.failed
         ? context.tr('Refresh failed')
-        : !snapshot.piOnline
-        ? context.tr('Raspberry Pi offline')
-        : !snapshot.backendOnline
-        ? context.tr('Backend disconnected')
+        : snapshot.interruption != null
+        ? context.tr(snapshot.interruption!)
         : context.tr('Outdated readings');
     return Semantics(
       liveRegion: true,

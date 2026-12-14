@@ -34,7 +34,7 @@ class HealthPanel extends StatelessWidget {
     final connected =
         room?.connected ??
         report.snapshot.inventory.where((d) => d.connected).length;
-    final online = report.snapshot.online && !failed;
+    final online = report.snapshot.backendOnline && !failed;
     final counts = {
       for (final state in Condition.values)
         if (state != Condition.unknown || report.count(state) > 0)
@@ -191,6 +191,20 @@ class HealthPanel extends StatelessWidget {
             state: online ? Condition.healthy : Condition.critical,
             onTap: onHealth,
           ),
+          if (report.snapshot.faults.any(
+            (f) => f != SystemFault.server && f != SystemFault.backend,
+          ))
+            _StatusRow(
+              icon: LucideIcons.activity,
+              title: context.tr('System health'),
+              value: context.tr(
+                report.snapshot.online ? 'Degraded' : 'Unavailable',
+              ),
+              state: report.snapshot.online
+                  ? Condition.warning
+                  : Condition.critical,
+              onTap: onHealth,
+            ),
         ],
       ),
     );

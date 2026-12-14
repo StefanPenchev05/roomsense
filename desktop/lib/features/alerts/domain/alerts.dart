@@ -50,10 +50,29 @@ enum AlertType {
     Severity.critical,
   ),
   sync('Data sync failed', AlertCategory.infrastructure, Severity.warning),
-  degraded('Slow response', AlertCategory.infrastructure, Severity.info);
+  degraded.technical(SystemFault.latency, Severity.info),
+  notReady.technical(SystemFault.readiness, Severity.critical),
+  database.technical(SystemFault.database, Severity.critical),
+  broker.technical(SystemFault.broker, Severity.critical),
+  worker.technical(SystemFault.worker, Severity.critical),
+  tunnel.technical(SystemFault.tunnel, Severity.critical),
+  cpu.technical(SystemFault.cpu, Severity.warning),
+  memory.technical(SystemFault.memory, Severity.warning),
+  storage.technical(SystemFault.storage, Severity.warning),
+  heat.technical(SystemFault.heat, Severity.warning);
 
-  const AlertType(this.label, this.category, this.level);
-  final String label;
+  const AlertType(this._label, this.category, this.level) : fault = null;
+  const AlertType.technical(this.fault, this.level)
+    : _label = null,
+      category = AlertCategory.infrastructure;
+  final SystemFault? fault;
+  final String? _label;
+  String get label => fault?.label ?? _label!;
+  static AlertType forFault(SystemFault fault) => switch (fault) {
+    SystemFault.server => server,
+    SystemFault.backend => backend,
+    _ => values.firstWhere((t) => t.fault == fault),
+  };
   final AlertCategory category;
   final Severity level;
 }

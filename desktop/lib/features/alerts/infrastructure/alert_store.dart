@@ -69,7 +69,7 @@ Map<String, Object?> _finding(Finding f) => {
 };
 
 String encodeAlerts(AlertBook book) => jsonEncode({
-  'version': 1,
+  'version': 2,
   'imported': book.imported,
   'rules': [
     for (final r in book.rules)
@@ -165,7 +165,8 @@ Finding _readFinding(Map j) {
 AlertBook decodeAlerts(String raw) {
   try {
     final data = jsonDecode(raw) as Map;
-    if (data['version'] != 1) throw const FormatException();
+    final version = data['version'];
+    if (version != 1 && version != 2) throw const FormatException();
     final b = AlertBook()..imported = data['imported'];
     final keys = <String>{};
     b.rules = [
@@ -181,6 +182,17 @@ AlertBook decodeAlerts(String raw) {
           recovery: j['recovery'] as int,
         ),
     ];
+    // A v1 alert archive predates the new service rules. Preserve edits and
+    // history while supplying only the newly introduced defaults.
+    if (version == 1) {
+      for (final r in AlertRule.defaults()) {
+        if (r.type.fault != null &&
+            r.type != AlertType.degraded &&
+            !b.rules.any((a) => a.key == r.key)) {
+          b.rules.add(r);
+        }
+      }
+    }
     if (b.rules.any((r) => !r.valid || !keys.add(r.key)) ||
         AlertRule.defaults().any((r) => !keys.contains(r.key))) {
       throw const FormatException();
