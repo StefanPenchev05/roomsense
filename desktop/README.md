@@ -1,6 +1,6 @@
 # RoomSense desktop
 
-RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics and Rooms share its simulated data. Settings configures these views and the shared simulation. The other four sidebar sections have navigable placeholders. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
+RoomSense is a Flutter desktop prototype for indoor environmental monitoring. Sign in to open Overview. Live monitoring, Analytics, Rooms, Devices, Alerts and System health share its simulated data. Settings configures these views and the shared simulation. Devices offers inventory inspection and links to alerts and device health. Full device management and Users & access remain planned. The account menu opens a dedicated personal profile. No sensor, server, database or real account is required.
 
 ## Run locally
 
@@ -55,6 +55,34 @@ Open **Rooms** from the sidebar. The summary filters by health. Search by name, 
 
 The app saves room edits, changes of assignment, limit revisions and the simulation start time in `roomsense-rooms.json` in the application support directory. The simulator regenerates its rolling seven-day history using the room and limits in effect at each timestamp. Room configuration is separate from application preferences and the personal profile. **No rooms** and **No devices** temporarily hide data. Editing from either preview resumes live simulation. A failed write leaves the previous configuration in place.
 
+## Investigate alerts and notifications
+
+Open **Alerts** from the sidebar or use the toolbar bell for your notification centre. **Simulation mode → Sensor issues** demonstrates missing, outdated and failed channels and a disconnected device. Try **Server offline**, then **Retry**. Switch to **Healthy building** and back to **Live simulation** to compare resolved and recurring problems.
+
+- **Active** shows ongoing conditions and totals by severity. Choose a severity, room or device to narrow the results. Open a row for its cause, captured measurements, original limit, lifecycle and relevant links. Select one or more rows to acknowledge them. Acknowledgement records your account and the time. The condition stays active until recovery, reassignment or a rule change ends it.
+- **History** opens on resolved incidents. Use **Status** to include active ones. The selected date and time range includes incidents that overlapped the interval. From Analytics, the alert history control carries the displayed period, metric and single selected room. Live monitoring carries the current single room, device, sensor and measurement selections.
+- **Rules** controls severity, minimum duration and recovery in seconds. A combined room and device rule takes priority, followed by device, room and default rules. Disabled rules also take precedence. **Edit thresholds** opens the same room editor used in Rooms. Restoring alert defaults leaves those thresholds intact.
+- **Notifications** shows deliveries for the signed-in account. Opening one marks it read. Removing it keeps the underlying alert. Settings can suppress deliveries without interrupting detection. The desktop and sound labels describe simulated delivery only.
+
+The [alert engine](lib/features/alerts/application/alert_engine.dart) evaluates completed acquisitions anywhere in the signed-in workspace. It imports completed threshold violations from available historical samples once, then follows the shared feed. Minimum duration and recovery are checked on each observation. The default environmental recovery time is 30 seconds. Switching simulation scenarios begins a new preview and can end a previous condition immediately. A missing reading does not establish recovery. A continuing incident has a single record, with at most one opening, escalation and recovery notification per account.
+
+The [local store](lib/features/alerts/infrastructure/alert_store.dart) saves rules, records, acknowledgements and notification states in `roomsense-alerts.json` in the application support directory. The file is local and unencrypted. Rules and incidents belong to the workspace. Each account sees its own acknowledgements and notification history. Samples in an alert use the original units. The detail view keeps the original association and evidence when a room changes, even after the rolling analytics window expires. No background service runs while signed out or after exit.
+
+## Monitor system health
+
+Open **System health** in the sidebar. Health checks follow the shared refresh settings while you are signed in, even when another page is open. **Refresh health** checks the current scenario again. **Retry** restores the simulated link after an outage. A failed request marks health as unknown and timestamps the last known values.
+
+- **Overview** shows the nine components, resource trends, successful check and sync times, active technical alerts and recent events. Select a service to investigate it or a resource to view its history. Simulated warnings start at 90% CPU, memory or storage use and 80°C CPU temperature.
+- **Services** shows the Raspberry Pi, Rust process, Axum API, HTTP gateway, Mosquitto, ingestion worker, PostgreSQL, Cloudflare Tunnel and Arduino fleet. Follow related services to trace a fault. Select a device to see the same details as in Devices.
+- **Performance** separates infrastructure metrics from room measurements. Select **1h**, **6h**, **24h** or **7d**. Hover, drag or focus the plot and use the arrow keys to inspect samples. Statistics skip missing values. Availability is the percentage of known checks that were operational or degraded. Unknown checks are excluded.
+- **Events** supports text search, component and severity filters and time ordering. Select an entry to inspect the component. **Run diagnostics** evaluates the latest simulated report and records the check time, report time and suggested troubleshooting steps. Reopen an earlier run to compare results after recovery.
+
+To demonstrate a failure, start with **Healthy building** in the toolbar and choose **PostgreSQL unavailable**. The gateway still accepts readings and MQTT still publishes them, but persistence stops. With **MQTT broker unavailable**, publication stops after acceptance. With **Ingestion worker stopped**, published messages accumulate. These cases leave gaps in measurement history. **Cloudflare Tunnel interrupted** stops remote sync while local collection continues. Choose **Infrastructure recovered** to resume normal processing and resolve technical alerts.
+
+The [health simulator](lib/features/system_health/infrastructure/simulated_health.dart) supplies an initial seven days of nominal five-minute technical samples. The fleet history begins with the first observed inventory. The app keeps rolling performance history, up to 500 events and the last 25 diagnostic runs in memory for the signed-in session. Alert records use the separate persistent alert store.
+
+Checks are read-only and use simulated values. RoomSense sends no commands and opens no direct infrastructure connections. A future [health data source](lib/features/system_health/domain/health.dart) should receive only the fields authorised for the current account through the RoomSense backend.
+
 ## My profile
 
 Open the account menu at the bottom of the sidebar and choose **My profile**. You can also use **Settings → Account → My profile** or the **RoomSense** menu on macOS. **Users & access** remains reserved for future administration.
@@ -73,9 +101,9 @@ Select a tab below the Settings heading to open a category. The tabs stay visibl
 RoomSense restores preferences from `roomsense-preferences.json` in the operating system’s application support directory before displaying the workspace. Changes save locally, even during simulated outages. Invalid fields fall back to their defaults. If a save fails, changes remain active in memory and **Retry** writes the latest preferences.
 
 - **Appearance** controls light, dark or automatic mode, text size and reduced motion. **Language & region** offers English, French and automatic language selection with an English fallback. Date and time use system locale defaults unless overridden. Calendar ranges follow the selected time zone, including daylight-saving changes.
-- **Measurements** controls precision and Celsius or Fahrenheit across all three views. Threshold checks and statistics use the original sensor values. Pressure units are saved for future hardware. The current devices report temperature, humidity, CO₂ and noise.
+- **Measurements** controls precision and Celsius or Fahrenheit across all measurement views. Threshold checks and statistics use the original sensor values. Pressure units are saved for future hardware. The current devices report temperature, humidity, CO₂ and noise.
 - **Monitoring** sets initial rooms, measurements, periods and refresh intervals. Temporary filters stay in their views. With automatic refresh off, the app requests one initial snapshot and provides manual refresh controls. Hiding outdated readings leaves alerts and historical data available.
-- **Notifications** previews event, severity, delivery and Do Not Disturb rules locally. No operating system alerts or sounds are emitted. **Connection** simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
+- **Notifications** controls event, severity, delivery and Do Not Disturb rules. Use **Run test** to check delivery in the notification centre. No operating system alerts or sounds are emitted. **Connection** simulates API access without network requests. Try `https://room.invalid/api` to simulate an unreachable endpoint or **Slow connection** with a one-second timeout. **Reset category** restores connection defaults.
 - **Data & storage** controls the filename, separator, headings, gaps, display units and regional timestamps for CSV files. Clearing cached chart series preserves measurements. Resetting the simulation replaces its in-memory samples. Neither action deletes existing exports or preferences.
 - **Account** shows the signed-in user and role, edits the shared display name and links to **My profile**. **About** includes build, platform, project and licence information.
 
@@ -83,7 +111,7 @@ RoomSense restores preferences from `roomsense-preferences.json` in the operatin
 
 ## Preview loading states
 
-Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms and Devices while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
+Choose **Simulation mode → Slow connection** in the toolbar to start a fresh two-second request. Switch between Overview, Live monitoring, Analytics, Rooms, Devices, Alerts and System health while it runs. The pages share a single snapshot. Refresh again to see existing readings stay visible. Use **Request error** to try a retry, **No rooms** or **No devices** to see empty collections, and **Live simulation** to resume normal timing.
 
 To preview session restoration and profile loading too, start a separate run from the `desktop` directory. Replace `macos` with `windows` or `linux` on those platforms.
 
@@ -131,7 +159,7 @@ Each section owns its page in [lib/features](lib/features). The [app](lib/app) w
 | [rooms](lib/features/rooms) | Room information, timed device assignments, threshold revisions and room comparisons |
 | [devices](lib/features/devices) | Sensor inventory and connectivity |
 | [alerts](lib/features/alerts) | Alert conditions and notifications |
-| [system_health](lib/features/system_health) | Raspberry Pi and service health |
+| [system_health](lib/features/system_health) | Infrastructure status, resource trends, service events and read-only diagnostics |
 | [users](lib/features/users) | Account access, recovery, sessions, personal profile and activity |
 | [settings](lib/features/settings) | Application preferences |
 
@@ -152,9 +180,9 @@ Create a layer when it has a responsibility. The placeholder pages only need pre
 
 The [room service](lib/features/rooms/application/room_service.dart) validates changes against the [directory](lib/features/rooms/domain/room_directory.dart) before it replaces the saved configuration. The [room projection](lib/features/rooms/application/room_projection.dart) assigns the simulator’s physical sensor channels to rooms for each interval. Reports, CSV exports and charts use this shared snapshot. Future permission checks can run at the room service boundary.
 
-The [desktop shell](lib/app/navigation/desktop_shell.dart) connects all four screens to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
+The [desktop shell](lib/app/navigation/desktop_shell.dart) connects the workspace to one [telemetry feed](lib/features/telemetry/presentation/telemetry_feed.dart). The [simulator](lib/features/telemetry/infrastructure/simulated_telemetry_repository.dart) produces both time resolutions from the same sensor model. The [history report](lib/features/analytics/application/history_report.dart), [overview report](lib/features/overview/application/overview_report.dart) and [monitoring report](lib/features/monitoring/application/monitoring_report.dart) derive their views in plain Dart. The [CSV writer](lib/features/analytics/infrastructure/save_history_csv.dart) uses the desktop file selector and writes the selected report off the UI thread. The monitoring controller owns filters and the paused frame. Navigation restores the dashboard polling interval when monitoring leaves the foreground.
 
-Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator for all three sections. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
+Supply a [TelemetryRepository](lib/features/telemetry/domain/environment.dart) through the existing `RoomSenseApp.overviewRepository` parameter to replace the simulator throughout the workspace. Provide sensor IDs and align each time series with its snapshot timestamps. Gaps use null values. Sources without a fine-grained timeline fall back to the dashboard series. The toolbar exposes scenario controls only for the simulated source.
 
 To connect a backend later, implement [AuthenticationRepository](lib/features/users/domain/authentication.dart) in the users infrastructure layer and inject it when constructing the app. Keep transport details and [API payloads](../docs/contracts.md) in infrastructure.
 

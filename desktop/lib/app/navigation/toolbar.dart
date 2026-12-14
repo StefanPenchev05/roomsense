@@ -6,6 +6,8 @@ import 'package:roomsense/features/telemetry/infrastructure/simulated_telemetry_
 import 'package:roomsense/features/users/presentation/widgets/security_cards.dart'
     show SignOutButton;
 
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
+
 import 'section.dart';
 
 class WorkspaceToolbar extends StatelessWidget {
@@ -34,6 +36,7 @@ class WorkspaceToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final unread = AlertScope.of(context).model.unread;
     final dark = theme.brightness == Brightness.dark;
     final narrow = onSearch != null;
     final width = MediaQuery.sizeOf(context).width;
@@ -173,7 +176,16 @@ class WorkspaceToolbar extends StatelessWidget {
           IconButton(
             tooltip: context.tr('Open alerts'),
             onPressed: onAlerts,
-            icon: const Icon(LucideIcons.bell),
+            icon: Badge.count(
+              count: unread,
+              isLabelVisible: unread > 0,
+              child: Icon(
+                LucideIcons.bell,
+                semanticLabel: context.tr('{0} unread notifications', {
+                  '0': unread,
+                }),
+              ),
+            ),
           ),
           // My profile already has this action in its page header.
           if (current != null) ...[

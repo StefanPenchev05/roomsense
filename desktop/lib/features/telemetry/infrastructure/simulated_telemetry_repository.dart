@@ -10,14 +10,35 @@ enum Scenario {
   live('Live simulation'),
   normal('Healthy building'),
   sensors('Sensor issues'),
-  offline('Server offline'),
-  backend('Backend disconnected'),
+  offline('Server offline', {SystemFault.server}),
+  backend('Backend disconnected', {SystemFault.backend}),
   empty('No rooms'),
   noDevices('No devices'),
-  slow('Slow connection'),
-  failure('Request error');
+  slow('Slow connection', {SystemFault.latency}),
+  failure('Request error'),
+  notReady('Backend not ready', {SystemFault.readiness}),
+  database('PostgreSQL unavailable', {SystemFault.database}),
+  broker('MQTT broker unavailable', {SystemFault.broker}),
+  worker('Ingestion worker stopped', {SystemFault.worker}),
+  tunnel('Cloudflare Tunnel interrupted', {SystemFault.tunnel}),
+  cpu('High CPU usage', {SystemFault.cpu}),
+  memory('High memory usage', {SystemFault.memory}),
+  storage('Low available storage', {SystemFault.storage}),
+  heat('Elevated CPU temperature', {SystemFault.heat}),
+  latency('Slow API', {SystemFault.latency}),
+  communication('Device communication failure'),
+  partial('Partial degradation', {
+    SystemFault.cpu,
+    SystemFault.memory,
+    SystemFault.latency,
+  }),
+  restart('Simulated restart'),
+  recovery('Infrastructure recovered');
 
-  const Scenario(this.label);
+  const Scenario(this.label, [this.faults = const {}]);
+  final Set<SystemFault> faults;
+  bool get interrupted => faults.any((f) => f.interruptsSync);
+  bool get writing => !faults.any((f) => f.blocksPersistence);
   final String label;
 }
 
@@ -40,6 +61,8 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     _scenarioStart = _start;
     _scenario = Scenario.live;
     _last = null;
+    _restart = null;
+    _gaps.clear();
     _received.clear();
   }
 
@@ -52,21 +75,34 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
       return 'Address unavailable in simulation';
     }
     if (scenario == Scenario.slow && seconds < 2) return 'Connection timed out';
-    return switch (scenario) {
-      Scenario.offline => 'Raspberry Pi offline',
-      Scenario.backend => 'Backend disconnected',
-      Scenario.failure => 'Request failed',
-      _ => null,
-    };
+    if (scenario == Scenario.failure) return 'Request failed';
+    final faults = scenario.faults;
+    if (!faults.remoteReachable) {
+      return faults.firstWhere((f) => f.interruptsSync).label;
+    }
+    if (faults.contains(SystemFault.latency) && seconds <= 1) {
+      return 'Connection timed out';
+    }
+    return null;
   }
 
   Scenario _scenario = Scenario.live;
   Scenario get scenario => _scenario;
   late DateTime _scenarioStart = _start;
+  DateTime? _restart;
+  final _gaps = <({DateTime start, DateTime end})>[];
   set scenario(Scenario value) {
     if (value == _scenario) return;
+    final now = _clock();
+    if (!_scenario.writing && now.isAfter(_scenarioStart)) {
+      _gaps.add((start: _scenarioStart, end: now));
+    }
+    if (value == Scenario.restart ||
+        _scenario == Scenario.offline && value != Scenario.offline) {
+      _restart = now;
+    }
     _scenario = value;
-    _scenarioStart = _clock();
+    _scenarioStart = now;
   }
 
   // Keep the actual reception time in each five-second bucket on later polls.
@@ -129,23 +165,13 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     final now = lastChange != null && instant.isBefore(lastChange)
         ? lastChange
         : instant;
-    if (mode == Scenario.offline || mode == Scenario.backend) {
+    if (mode.interrupted) {
       final last =
           _last ??
           _build(now.subtract(const Duration(minutes: 8)), Scenario.live);
-      return Snapshot(
-        rooms: last.rooms,
-        archivedRooms: last.archivedRooms,
-        unassigned: last.unassigned,
-        revision: last.revision,
-        timestamps: last.timestamps,
-        liveTimestamps: last.liveTimestamps,
-        acknowledged: last.acknowledged,
-        piOnline: mode != Scenario.offline,
-        backendOnline: false,
-      );
+      return last.withInfrastructure(mode.faults, _restart);
     }
-    final next = _build(now, mode);
+    final next = _build(now, mode).withInfrastructure(mode.faults, _restart);
     if (scenario == mode) _last = next;
     return next;
   }
@@ -182,7 +208,19 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     keepBoundaries(times);
     keepBoundaries(recent);
     final samples = [...times, ...recent];
-    final live = mode == Scenario.live || mode == Scenario.slow;
+    // Leave genuine collection gaps in both resolutions on recovery. A tunnel
+    // outage affects only remote reads, so its local samples are still present.
+    _gaps.removeWhere((g) => g.end.isBefore(times.first));
+    final gaps = {
+      if (_gaps.isNotEmpty)
+        for (final time in samples)
+          if (_gaps.any((g) => !time.isBefore(g.start) && time.isBefore(g.end)))
+            time,
+    };
+    final live =
+        mode == Scenario.live ||
+        mode == Scenario.slow ||
+        mode.faults.isNotEmpty;
     final faults = mode == Scenario.sensors;
     final phase = elapsed % 12;
     final minutes = [
@@ -230,7 +268,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
               ? const {}
               : const {Metric.noise},
           connected: !offline,
-          lastSeen: now.subtract(Duration(seconds: (age * 60).round())),
+          lastSeen: mode == Scenario.communication && index == 0 && i == 0
+              ? _scenarioStart.subtract(const Duration(minutes: 8))
+              : now.subtract(Duration(seconds: (age * 60).round())),
         );
       });
       final variation = List.generate(
@@ -253,7 +293,9 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
             ? _scenarioStart.subtract(const Duration(minutes: 2))
             : device.lastSeen;
         final values = List<double?>.generate(samples.length, (i) {
-          if (samples[i].isAfter(last)) return null;
+          if (samples[i].isAfter(last) || gaps.contains(samples[i])) {
+            return null;
+          }
           final t = minutes[i];
           // Keep the Studio gap in history after its device reconnects.
           if (live &&

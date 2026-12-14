@@ -13,6 +13,8 @@ void main() {
     Section.monitoring,
     Section.analytics,
     Section.rooms,
+    Section.alerts,
+    Section.health,
     Section.settings,
     null, // Profile is opened from the account menu.
   ]) {

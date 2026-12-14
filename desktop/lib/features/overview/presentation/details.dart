@@ -130,20 +130,25 @@ Future<bool?> showOverviewDetails(
                           ] else ...[
                             _Line(
                               'Raspberry Pi',
-                              report.snapshot.piOnline
+                              controller.failed
+                                  ? context.tr('Unknown')
+                                  : report.snapshot.piOnline
                                   ? context.tr('Online')
                                   : context.tr('Offline'),
                             ),
                             _Line(
                               context.tr('Backend'),
-                              !controller.failed &&
-                                      report.snapshot.backendOnline
-                                  ? context.tr('Connected')
-                                  : context.tr('Disconnected'),
+                              context.tr(
+                                controller.failed
+                                    ? 'Unknown'
+                                    : report.snapshot.backendStatus,
+                              ),
                             ),
                             _Line(
                               context.tr('Sensor sync'),
-                              report.outdated
+                              report.outdated ||
+                                      !report.snapshot.online ||
+                                      controller.failed
                                   ? context.tr('Outdated')
                                   : age(
                                       context,
@@ -151,7 +156,16 @@ Future<bool?> showOverviewDetails(
                                       report.now,
                                     ),
                             ),
-                            _Line('API', context.prefs.get(Pref.address)),
+                            _Line(
+                              context.tr('Remote API'),
+                              context.tr(
+                                controller.failed
+                                    ? 'Unknown'
+                                    : report.snapshot.remoteAvailable
+                                    ? 'Available'
+                                    : 'Unavailable',
+                              ),
+                            ),
                             _Line(
                               context.tr('Auto-refresh'),
                               context.prefs.get(Pref.automatic)

@@ -1,3 +1,5 @@
+import 'package:roomsense/features/alerts/domain/alerts.dart';
+import 'package:roomsense/features/alerts/application/detection.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
 class Incident {
@@ -7,8 +9,10 @@ class Incident {
     this.severity,
     this.description,
     this.since,
-    this.acknowledged,
-  );
+    this.acknowledged, {
+    this.recordId,
+  });
+  final int? recordId;
   final Room room;
   final Device device;
   final Condition severity;
@@ -19,12 +23,53 @@ class Incident {
 
 /// Derive the table, totals and alerts from exactly the same observations.
 class OverviewReport {
-  OverviewReport(this.snapshot, this.now) {
+  OverviewReport(
+    this.snapshot,
+    this.now, {
+    Iterable<AlertRecord>? active,
+    String? user,
+  }) {
     for (final room in rooms) {
-      if (snapshot.timestamps.isEmpty) {
-        _conditions[room.id] = Condition.unknown;
-      } else {
-        _evaluate(room);
+      final reporting = Metric.values.any(
+        (m) => room
+            .current(m)
+            .any((s) => s.availability(now) == Availability.current),
+      );
+      _conditions[room.id] = reporting && !outdated
+          ? Condition.healthy
+          : Condition.unknown;
+    }
+    void add(Finding f, bool ack, [int? id]) {
+      final room = rooms.where((r) => r.id == f.roomId).firstOrNull;
+      final device = room?.devices.where((d) => d.id == f.deviceId).firstOrNull;
+      if (room == null || device == null) return;
+      final level = f.severity.condition;
+      alerts.add(
+        Incident(room, device, level, f.title, f.since, ack, recordId: id),
+      );
+      if (!outdated &&
+          _conditions[room.id] != Condition.critical &&
+          level != Condition.unknown) {
+        _conditions[room.id] = level;
+      }
+    }
+
+    if (active == null) {
+      for (final f in detect(snapshot, outdated ? snapshot.syncedAt : now)) {
+        add(
+          f,
+          snapshot.acknowledged.contains(
+            '${f.deviceId}/${f.metric?.name ?? 'offline'}',
+          ),
+        );
+      }
+    } else {
+      for (final record in active) {
+        add(
+          record.latest,
+          record.acknowledgements.containsKey(user),
+          record.id,
+        );
       }
     }
     alerts.sort((a, b) => b.since.compareTo(a.since));
@@ -46,89 +91,6 @@ class OverviewReport {
       _conditions.values.where((c) => c == status).length;
   List<Incident> alertsFor(Room? room) =>
       room == null ? alerts : alerts.where((a) => a.room == room).toList();
-
-  void _evaluate(Room room) {
-    var status = Condition.unknown;
-    void issue(
-      Device device,
-      Condition severity,
-      String text,
-      DateTime since,
-      String type,
-    ) {
-      alerts.add(
-        Incident(
-          room,
-          device,
-          severity,
-          text,
-          since,
-          snapshot.acknowledged.contains('${device.id}/$type'),
-        ),
-      );
-      if (severity == Condition.critical || status != Condition.critical) {
-        status = severity;
-      }
-    }
-
-    for (final device in room.devices.where((d) => !d.connected)) {
-      issue(
-        device,
-        Condition.warning,
-        'Device offline',
-        device.lastSeen,
-        'offline',
-      );
-    }
-    for (final metric in Metric.values) {
-      for (final sensor in room.current(metric)) {
-        if (!sensor.device.connected) continue;
-        // An old snapshot must not turn a single outage into dozens of sensor
-        // incidents or silently resolve existing threshold violations.
-        final state = sensor.availability(outdated ? snapshot.syncedAt : now);
-        if (state != Availability.current) {
-          issue(
-            sensor.device,
-            Condition.warning,
-            '${metric.label} ${state.name}',
-            sensor.lastReading ?? snapshot.syncedAt,
-            metric.name,
-          );
-          continue;
-        }
-        if (status == Condition.unknown) status = Condition.healthy;
-        final value = sensor.values.last!;
-        final severity = room.evaluate(metric, value);
-        if (severity == Condition.healthy) continue;
-        // Resolve recent crossings at the same precision as Live monitoring.
-        DateTime? crossing(List<double?> values, List<DateTime> times) {
-          for (var i = values.length - 2; i >= 0; i--) {
-            final previous = values[i];
-            if (previous == null ||
-                room.evaluate(metric, previous, times[i]) != severity) {
-              return times[i + 1];
-            }
-          }
-          return null;
-        }
-
-        final since =
-            crossing(sensor.liveValues, snapshot.liveTimestamps) ??
-            crossing(sensor.values, snapshot.timestamps) ??
-            snapshot.timestamps.first;
-        final high = value >= room.bands(metric).$3;
-        final label = metric == Metric.co2 ? 'CO₂' : metric.label.toLowerCase();
-        issue(
-          sensor.device,
-          severity,
-          '${high ? 'High' : 'Low'} $label',
-          since,
-          metric.name,
-        );
-      }
-    }
-    _conditions[room.id] = outdated ? Condition.unknown : status;
-  }
 
   Trend trend(Metric metric, Period period, {Room? room}) {
     final times = snapshot.timestamps;

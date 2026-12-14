@@ -1,5 +1,11 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
+import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
+import 'package:roomsense/features/alerts/domain/alerts.dart';
+import 'package:roomsense/shared/presentation/choice_button.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/overview/presentation/overview_scope.dart';
+import 'package:roomsense/features/system_health/presentation/health_controller.dart';
 import 'package:roomsense/shared/presentation/section_placeholder.dart';
 import 'package:roomsense/shared/presentation/skeleton.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
@@ -42,7 +48,39 @@ class DevicesPage extends StatelessWidget {
                     ),
                   ],
                 )
-              : null,
+              : empty || data == null
+              ? null
+              : Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        HealthScope.of(context).inspect(Component.fleet);
+                        source.open(OverviewDestination.health);
+                      },
+                      child: Text(context.tr('Device health')),
+                    ),
+                    ChoiceButton<String>(
+                      label: context.tr('Device details'),
+                      hint: context.tr('Device details'),
+                      icon: LucideIcons.cpu,
+                      choices: {
+                        for (final d in data.inventory)
+                          d.id: '${d.id} · ${context.tr(d.name)}',
+                      },
+                      onSelect: (id) =>
+                          showDevice(context, AlertScope.of(context), id!),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => AlertScope.of(context).open(
+                        const AlertRequest(category: AlertCategory.device),
+                      ),
+                      child: Text(context.tr('Device alerts')),
+                    ),
+                  ],
+                ),
         );
       },
     );

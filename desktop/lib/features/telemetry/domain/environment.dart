@@ -1,3 +1,6 @@
+import 'infrastructure.dart';
+export 'infrastructure.dart';
+
 enum Condition { healthy, warning, critical, unknown }
 
 const staleAfter = Duration(minutes: 5);
@@ -70,6 +73,7 @@ class Device {
   const Device(
     this.id, {
     required this.connected,
+    this.active = true,
     required this.lastSeen,
     this.metrics = const {},
     this.name = '',
@@ -77,7 +81,7 @@ class Device {
   final Set<Metric> metrics;
   final String name;
   final String id;
-  final bool connected;
+  final bool connected, active;
   final DateTime lastSeen;
 }
 
@@ -207,6 +211,8 @@ class Snapshot {
     required this.piOnline,
     required this.backendOnline,
     this.acknowledged = const {},
+    this.faults = const {},
+    this.restartedAt,
   });
 
   final List<Room> rooms;
@@ -222,7 +228,43 @@ class Snapshot {
   final bool backendOnline;
   final Set<String> acknowledged;
 
-  bool get online => piOnline && backendOnline;
+  final Set<SystemFault> faults;
+  final DateTime? restartedAt;
+  Set<SystemFault> get issues => {
+    if (!piOnline)
+      SystemFault.server
+    else if (!backendOnline)
+      SystemFault.backend,
+    ...faults,
+  };
+  String? get interruption =>
+      issues.where((f) => f.interruptsSync).firstOrNull?.label;
+  bool get online => interruption == null;
+  bool get apiReady => issues.readyForRequests;
+  String get backendStatus => !piOnline
+      ? 'Unknown'
+      : !backendOnline
+      ? 'Disconnected'
+      : apiReady
+      ? 'Connected'
+      : 'Not ready';
+  bool get remoteAvailable => issues.remoteReachable;
+  Snapshot withInfrastructure(Set<SystemFault> faults, DateTime? restartedAt) =>
+      Snapshot(
+        rooms: rooms,
+        archivedRooms: archivedRooms,
+        unassigned: unassigned,
+        revision: revision,
+        timestamps: timestamps,
+        liveTimestamps: liveTimestamps,
+        acknowledged: acknowledged,
+        piOnline: !faults.contains(SystemFault.server),
+        backendOnline:
+            !faults.contains(SystemFault.server) &&
+            !faults.contains(SystemFault.backend),
+        faults: faults,
+        restartedAt: restartedAt,
+      );
   DateTime get syncedAt => timestamps.last;
 }
 

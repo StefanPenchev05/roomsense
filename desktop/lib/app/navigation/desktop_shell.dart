@@ -1,3 +1,10 @@
+import 'package:roomsense/features/system_health/presentation/health_controller.dart';
+import 'package:roomsense/features/system_health/infrastructure/simulated_health.dart';
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
+import 'package:roomsense/features/alerts/presentation/alert_controller.dart';
+import 'package:roomsense/features/users/infrastructure/simulated_authentication.dart'
+    show demoAdministrator;
+import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,11 +36,15 @@ class DesktopShell extends StatefulWidget {
   const DesktopShell({
     super.key,
     required this.onToggleTheme,
+    required this.account,
+    required this.alertStore,
     this.repository,
     this.initialSection = Section.overview,
     this.openProfile = false,
   });
 
+  final Account account;
+  final AlertStore alertStore;
   final TelemetryRepository? repository;
 
   final VoidCallback onToggleTheme;
@@ -52,6 +63,9 @@ class DesktopShellState extends State<DesktopShell> {
   late bool _profileOpen = widget.openProfile;
   SettingsGroup _initialGroup = SettingsGroup.appearance;
 
+  late HealthController _health;
+  late AlertController _alerts;
+  AlertRequest _alertRequest = const AlertRequest();
   late TelemetryRepository _source;
   late OverviewController _overview;
   late AnalyticsController _analytics;
@@ -70,6 +84,8 @@ class DesktopShellState extends State<DesktopShell> {
     _display = context.display;
     _analytics.useDisplay(_display);
     final prefs = _display.preferences;
+    _alerts.preferences = prefs;
+    _alerts.displayName = ProfileScope.of(context).data?.info.fullName;
     final previous = _previous;
     if (prefs == previous) return;
     _previous = prefs;
@@ -136,6 +152,20 @@ class DesktopShellState extends State<DesktopShell> {
   void _startTelemetry() {
     _source = widget.repository ?? SimulatedTelemetryRepository();
     _overview = OverviewController(_source);
+    _health = HealthController(
+      _overview.feed,
+      _source is SimulatedTelemetryRepository ? SimulatedHealth() : null,
+    );
+    _alerts = AlertController(
+      _overview.feed,
+      widget.account,
+      widget.alertStore,
+      simulatedOwner: _source is SimulatedTelemetryRepository
+          ? demoAdministrator
+          : null,
+      onRecordsChanged: () =>
+          _overview.applyAlerts(_alerts.book, widget.account.id),
+    );
     _analytics = AnalyticsController(
       _overview.feed,
       refresh: _manualRefresh,
@@ -151,6 +181,8 @@ class DesktopShellState extends State<DesktopShell> {
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.repository != oldWidget.repository) {
+      _health.dispose();
+      _alerts.dispose();
       _analytics.dispose();
       _monitoring.dispose();
       _overview.dispose();
@@ -173,9 +205,7 @@ class DesktopShellState extends State<DesktopShell> {
 
   void _manualRefresh() {
     final source = _source;
-    if (source is SimulatedTelemetryRepository &&
-        (source.scenario == Scenario.offline ||
-            source.scenario == Scenario.backend)) {
+    if (source is SimulatedTelemetryRepository && source.scenario.interrupted) {
       // Manual retries restore the simulated link. Polls keep the outage active.
       setState(() => source.scenario = Scenario.live);
     }
@@ -190,6 +220,8 @@ class DesktopShellState extends State<DesktopShell> {
 
   @override
   void dispose() {
+    _health.dispose();
+    _alerts.dispose();
     _analytics.dispose();
     _monitoring.dispose();
     _overview.dispose();
@@ -231,6 +263,7 @@ class DesktopShellState extends State<DesktopShell> {
   void _select(
     Section section, {
     String? roomId,
+    AlertRequest? alerts,
     SettingsGroup group = SettingsGroup.appearance,
   }) {
     _scaffold.currentState?.closeDrawer();
@@ -238,6 +271,7 @@ class DesktopShellState extends State<DesktopShell> {
     setState(() {
       _profileOpen = false;
       _current = section;
+      if (section == Section.alerts) _alertRequest = alerts ?? AlertRequest();
       _roomId = roomId;
       _initialGroup = group;
     });
@@ -284,130 +318,176 @@ class DesktopShellState extends State<DesktopShell> {
       onSearch: search,
     );
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): search,
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): search,
+    return AlertScope(
+      notifier: _alerts,
+      request: _alertRequest,
+      open: (request) => _select(Section.alerts, alerts: request),
+      room: (id) => _select(Section.rooms, roomId: id),
+      health: () {
+        _health.select(HealthTab.overview);
+        _select(Section.health);
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          key: _scaffold,
-          drawer: useDrawer
-              ? Drawer(
-                  width: Sidebar.width,
-                  shape: const RoundedRectangleBorder(),
-                  child: sidebar(compact: false),
-                )
-              : null,
-          body: Row(
-            children: [
-              if (!narrow) sidebar(compact: rail),
-              Expanded(
-                child: Column(
-                  children: [
-                    WorkspaceToolbar(
-                      current: _profileOpen ? null : _current,
-                      simulation: source is SimulatedTelemetryRepository
-                          ? source.scenario
-                          : null,
-                      onScenarioChanged: _simulate,
-                      collapsed: rail,
-                      onMenu: () {
-                        if (useDrawer) {
-                          _scaffold.currentState!.openDrawer();
-                        } else {
-                          setState(() => _collapsed = !_collapsed);
-                        }
-                      },
-                      onToggleTheme: widget.onToggleTheme,
-                      onAlerts: () => _select(Section.alerts),
-                      onSearch: narrow ? search : null,
-                    ),
-                    Expanded(
-                      child: OverviewScope(
-                        controller: _overview,
-                        open: _open,
-                        refresh: _manualRefresh,
-                        child: MonitoringScope(
-                          controller: _monitoring,
-                          child: AnalyticsScope(
-                            notifier: _analytics,
-                            child: SettingsServices(
-                              openProfile: () =>
-                                  _openProfile(fromAccount: true),
-                              feed: _overview.feed,
-                              cachedPlots: () => _analytics.cachedPlots,
-                              clearCache: _analytics.clearPlots,
-                              resetSimulation:
-                                  source is SimulatedTelemetryRepository
-                                  ? () {
-                                      setState(source.reset);
-                                      _overview.refresh(reset: true);
-                                    }
-                                  : null,
-                              testConnection:
-                                  source is SimulatedTelemetryRepository
-                                  ? (address, timeout) async {
-                                      final feed = _overview.feed;
-                                      final error = await source.testConnection(
-                                        address,
-                                        timeout,
-                                      );
-                                      if (error == null &&
-                                          mounted &&
-                                          feed == _overview.feed) {
-                                        feed.recordConnection();
+      preferences: () =>
+          _select(Section.settings, group: SettingsGroup.notifications),
+      refresh: _manualRefresh,
+      live: (finding) {
+        if (_monitoring.paused) _monitoring.togglePause();
+        _monitoring.resetFilters();
+        if (finding.roomId != null) _monitoring.selectRooms({finding.roomId!});
+        if (finding.deviceId != null) {
+          _monitoring.selectDevice(finding.deviceId);
+        }
+        if (finding.sensor != null) _monitoring.selectSensor(finding.sensor);
+        if (finding.metric != null) {
+          _monitoring.selectMetrics({finding.metric!});
+        }
+        _select(Section.monitoring);
+      },
+      history: (record) {
+        final f = record.origin;
+        final first = _display.local(f.since);
+        final last = _display.local(record.resolved ?? record.last);
+        _analytics.select(
+          metric: f.metric,
+          rooms: {if (f.roomId != null) f.roomId!},
+          range: HistoryRange.calendar(
+            DateUtils.dateOnly(first),
+            DateUtils.dateOnly(last),
+          ),
+        );
+        _select(Section.analytics);
+      },
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): search,
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): search,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            key: _scaffold,
+            drawer: useDrawer
+                ? Drawer(
+                    width: Sidebar.width,
+                    shape: const RoundedRectangleBorder(),
+                    child: sidebar(compact: false),
+                  )
+                : null,
+            body: Row(
+              children: [
+                if (!narrow) sidebar(compact: rail),
+                Expanded(
+                  child: Column(
+                    children: [
+                      WorkspaceToolbar(
+                        current: _profileOpen ? null : _current,
+                        simulation: source is SimulatedTelemetryRepository
+                            ? source.scenario
+                            : null,
+                        onScenarioChanged: _simulate,
+                        collapsed: rail,
+                        onMenu: () {
+                          if (useDrawer) {
+                            _scaffold.currentState!.openDrawer();
+                          } else {
+                            setState(() => _collapsed = !_collapsed);
+                          }
+                        },
+                        onToggleTheme: widget.onToggleTheme,
+                        onAlerts: () => _select(
+                          Section.alerts,
+                          alerts: AlertRequest(tab: AlertTab.inbox),
+                        ),
+                        onSearch: narrow ? search : null,
+                      ),
+                      Expanded(
+                        child: OverviewScope(
+                          controller: _overview,
+                          open: _open,
+                          refresh: _manualRefresh,
+                          child: MonitoringScope(
+                            controller: _monitoring,
+                            child: AnalyticsScope(
+                              notifier: _analytics,
+                              child: SettingsServices(
+                                openProfile: () =>
+                                    _openProfile(fromAccount: true),
+                                feed: _overview.feed,
+                                cachedPlots: () => _analytics.cachedPlots,
+                                clearCache: _analytics.clearPlots,
+                                resetSimulation:
+                                    source is SimulatedTelemetryRepository
+                                    ? () {
+                                        setState(source.reset);
+                                        _overview.refresh(reset: true);
                                       }
-                                      return error;
-                                    }
-                                  : (_, _) async => context.tr(
-                                      'Connection test unavailable',
+                                    : null,
+                                testConnection:
+                                    source is SimulatedTelemetryRepository
+                                    ? (address, timeout) async {
+                                        final feed = _overview.feed;
+                                        final error = await source
+                                            .testConnection(address, timeout);
+                                        if (error == null &&
+                                            mounted &&
+                                            feed == _overview.feed) {
+                                          feed.recordConnection();
+                                        }
+                                        return error;
+                                      }
+                                    : (_, _) async => context.tr(
+                                        'Connection test unavailable',
+                                      ),
+                                child: RoomScope(
+                                  service:
+                                      source is SimulatedTelemetryRepository
+                                      ? source.management
+                                      : null,
+                                  resumeSimulation:
+                                      source is SimulatedTelemetryRepository &&
+                                          (source.scenario == Scenario.empty ||
+                                              source.scenario ==
+                                                  Scenario.noDevices)
+                                      ? () async {
+                                          setState(
+                                            () =>
+                                                source.scenario = Scenario.live,
+                                          );
+                                          await _overview.refresh(reset: true);
+                                        }
+                                      : null,
+                                  selected: _roomId,
+                                  open: (id) =>
+                                      _select(Section.rooms, roomId: id),
+                                  live: (id) {
+                                    _monitoring.selectRooms({id});
+                                    _select(Section.monitoring);
+                                  },
+                                  history: (ids) {
+                                    _analytics.select(rooms: ids);
+                                    _select(Section.analytics);
+                                  },
+                                  child: AnimatedSwitcher(
+                                    duration:
+                                        MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
+                                    child: HealthScope(
+                                      notifier: _health,
+                                      child: _page,
                                     ),
-                              child: RoomScope(
-                                service: source is SimulatedTelemetryRepository
-                                    ? source.management
-                                    : null,
-                                resumeSimulation:
-                                    source is SimulatedTelemetryRepository &&
-                                        (source.scenario == Scenario.empty ||
-                                            source.scenario ==
-                                                Scenario.noDevices)
-                                    ? () async {
-                                        setState(
-                                          () => source.scenario = Scenario.live,
-                                        );
-                                        await _overview.refresh(reset: true);
-                                      }
-                                    : null,
-                                selected: _roomId,
-                                open: (id) =>
-                                    _select(Section.rooms, roomId: id),
-                                live: (id) {
-                                  _monitoring.selectRooms({id});
-                                  _select(Section.monitoring);
-                                },
-                                history: (ids) {
-                                  _analytics.select(rooms: ids);
-                                  _select(Section.analytics);
-                                },
-                                child: AnimatedSwitcher(
-                                  duration:
-                                      MediaQuery.disableAnimationsOf(context)
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 180),
-                                  child: _page,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

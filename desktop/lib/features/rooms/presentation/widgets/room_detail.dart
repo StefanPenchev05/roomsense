@@ -1,3 +1,5 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
+import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/overview/application/overview_report.dart';
@@ -34,6 +36,11 @@ class RoomDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = RoomScope.of(context);
+    final centre = AlertScope.of(context);
+    Widget openAlerts(AlertTab tab) => LinkButton(
+      context.tr('View all'),
+      () => centre.open(AlertRequest(tab: tab, room: room.id)),
+    );
     final theme = Theme.of(context);
     final last = room.lastMeasurement;
     final alerts = report.alertsFor(room);
@@ -185,7 +192,11 @@ class RoomDetail extends StatelessWidget {
                       context.tr('No devices assigned'),
                       style: theme.textTheme.bodyMedium,
                     ),
-                  for (final device in assigned) DeviceInfo(device),
+                  for (final device in assigned)
+                    InkWell(
+                      onTap: () => showDevice(context, centre, device.id),
+                      child: DeviceInfo(device),
+                    ),
                 ], action: link('Manage assignments', 1)),
                 roomGap,
                 card('Thresholds', [
@@ -202,12 +213,17 @@ class RoomDetail extends StatelessWidget {
                       style: theme.textTheme.bodyMedium,
                     ),
                   for (final alert in alerts)
-                    item(
-                      context.tr(alert.description),
-                      '${alert.device.id} · ${context.display.timestamp(alert.since)}',
-                      alert.severity,
+                    InkWell(
+                      onTap: alert.recordId == null
+                          ? null
+                          : () => showAlert(context, centre, alert.recordId!),
+                      child: item(
+                        context.tr(alert.description),
+                        '${alert.device.id} · ${context.display.timestamp(alert.since)}',
+                        alert.severity,
+                      ),
                     ),
-                ]),
+                ], action: openAlerts(AlertTab.active)),
                 roomGap,
                 card('Alert history', [
                   if (history.isEmpty)
@@ -244,7 +260,7 @@ class RoomDetail extends StatelessWidget {
                           ),
                       ],
                     ),
-                ]),
+                ], action: openAlerts(AlertTab.history)),
               ],
             ),
           ],

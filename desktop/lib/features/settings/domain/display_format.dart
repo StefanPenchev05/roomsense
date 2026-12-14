@@ -42,6 +42,13 @@ class DisplayFormat {
         : tz.TZDateTime(zone, day.year, day.month, day.day + offset);
   }
 
+  DateTime timeOn(DateTime day, int hour, int minute) {
+    final zone = _location;
+    return zone == null
+        ? DateTime(day.year, day.month, day.day, hour, minute)
+        : tz.TZDateTime(zone, day.year, day.month, day.day, hour, minute);
+  }
+
   String unit(Metric metric) => metric == Metric.temperature
       ? preferences.get(Pref.temperature)
       : metric.unit;

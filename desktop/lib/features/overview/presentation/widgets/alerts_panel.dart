@@ -1,3 +1,5 @@
+import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
+import 'package:roomsense/features/alerts/presentation/alert_detail.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,11 +13,13 @@ class AlertsPanel extends StatelessWidget {
   const AlertsPanel({
     super.key,
     required this.alerts,
+    required this.includeSystem,
     required this.now,
     required this.onOpen,
     required this.onIncident,
   });
   final List<Incident> alerts;
+  final bool includeSystem;
   final DateTime now;
   final VoidCallback onOpen;
   final ValueChanged<Incident> onIncident;
@@ -23,20 +27,27 @@ class AlertsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final critical = alerts
-        .where((a) => a.severity == Condition.critical)
-        .length;
-    final warnings = alerts.length - critical;
+    final scope = AlertScope.of(context);
+    final extra = scope.model.book.active.where(
+      (r) => includeSystem && r.origin.roomId == null,
+    );
+    final levels = [
+      for (final a in alerts) a.severity,
+      for (final r in extra) r.severity.condition,
+    ];
+    final critical = levels.where((v) => v == Condition.critical).length;
+    final warnings = levels.where((v) => v == Condition.warning).length;
+    final info = levels.length - critical - warnings;
     return Panel(
       padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PanelTitle(
-            context.tr('Active alerts ({0})', {'0': alerts.length}),
+            context.tr('Active alerts ({0})', {'0': levels.length}),
             trailing: LinkButton(context.tr('View all'), onOpen),
           ),
-          if (alerts.isEmpty)
+          if (levels.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 38),
               child: Center(
@@ -63,6 +74,11 @@ class AlertsPanel extends StatelessWidget {
               runSpacing: 4,
               children: [
                 for (final (label, condition) in [
+                  if (info > 0)
+                    (
+                      context.tr('{0} informational', {'0': info}),
+                      Condition.unknown,
+                    ),
                   (
                     context.tr('{0} critical', {'0': critical}),
                     Condition.critical,
@@ -86,10 +102,36 @@ class AlertsPanel extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 9),
+            for (final r in extra) ...[
+              InkWell(
+                onTap: () => showAlert(context, scope, r.id),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      Dot(r.severity.condition),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          [
+                            context.tr(r.origin.title),
+                            ?r.origin.deviceId,
+                          ].join(' · '),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (alerts.isNotEmpty) const Divider(),
+            ],
             for (final alert in alerts) ...[
               if (alert != alerts.first) const Divider(),
               InkWell(
-                onTap: () => onIncident(alert),
+                onTap: alert.recordId == null
+                    ? () => onIncident(alert)
+                    : () => showAlert(context, scope, alert.recordId!),
                 borderRadius: BorderRadius.circular(9),
                 child: IncidentRow(alert: alert, now: now),
               ),
@@ -121,7 +163,7 @@ class IncidentRow extends StatelessWidget {
         : context.tr('Unacknowledged');
     return Tooltip(
       message:
-          '${context.tr(state.label)} · $ack\n${context.display.timestamp(alert.since)}',
+          '${context.tr(state == Condition.unknown ? 'Information' : state.label)} · $ack\n${context.display.timestamp(alert.since)}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
@@ -137,8 +179,12 @@ class IncidentRow extends StatelessWidget {
               child: Icon(
                 state == Condition.critical
                     ? LucideIcons.circleAlert
+                    : state == Condition.unknown
+                    ? LucideIcons.info
                     : LucideIcons.triangleAlert,
-                semanticLabel: context.tr(state.label),
+                semanticLabel: context.tr(
+                  state == Condition.unknown ? 'Information' : state.label,
+                ),
                 size: 17,
                 color: state.ink(context),
               ),
@@ -178,7 +224,7 @@ class IncidentRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   if (expanded)
                     Text(
-                      '${context.tr(state.label)} · ${context.display.timestamp(alert.since)}',
+                      '${context.tr(state == Condition.unknown ? 'Information' : state.label)} · ${context.display.timestamp(alert.since)}',
                       style: theme.textTheme.bodySmall,
                     ),
                   Row(

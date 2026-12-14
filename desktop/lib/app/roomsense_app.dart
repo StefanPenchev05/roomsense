@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:roomsense/features/alerts/domain/alerts.dart';
+import 'package:roomsense/features/alerts/infrastructure/alert_store.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/features/settings/presentation/settings_controller.dart';
 import 'package:roomsense/features/settings/presentation/settings_scope.dart';
@@ -29,6 +32,7 @@ class RoomSenseApp extends StatefulWidget {
     required this.authentication,
     required this.profileStore,
     this.overviewRepository,
+    this.alertStore,
     this.settings,
     this.clock = DateTime.now,
   });
@@ -38,6 +42,7 @@ class RoomSenseApp extends StatefulWidget {
     ProfileStore? profileStore,
     LocalAuthStore? authStore,
     RoomStore? roomStore,
+    AlertStore? alertStore,
     bool slowStart = false,
   }) {
     final auth = SimulatedAuthentication(
@@ -47,6 +52,7 @@ class RoomSenseApp extends StatefulWidget {
     );
     return RoomSenseApp(
       authentication: auth,
+      alertStore: alertStore,
       settings: settings,
       profileStore: slowStart ? SlowProfileStore(auth.profiles) : auth.profiles,
       overviewRepository: SimulatedTelemetryRepository(roomStore: roomStore)
@@ -55,6 +61,7 @@ class RoomSenseApp extends StatefulWidget {
   }
 
   final ProfileStore profileStore;
+  final AlertStore? alertStore;
   final AuthenticationRepository authentication;
   final DateTime Function() clock;
   final TelemetryRepository? overviewRepository;
@@ -67,6 +74,7 @@ class RoomSenseApp extends StatefulWidget {
 class _RoomSenseAppState extends State<RoomSenseApp>
     with WidgetsBindingObserver {
   final _local = SettingsController();
+  final _alerts = MemoryAlertStore();
   SettingsController get _settings => widget.settings ?? _local;
   ProfileController? _profile;
   UserSession? _session;
@@ -252,6 +260,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     final section = _section(destination);
     return DesktopShell(
       key: _workspace,
+      account: _grant!.account,
+      alertStore: widget.alertStore ?? _alerts,
       initialSection: section ?? Section.overview,
       openProfile: destination == '/profile',
       repository: widget.overviewRepository,

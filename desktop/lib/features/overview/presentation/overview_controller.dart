@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:roomsense/features/alerts/domain/alerts.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 import 'package:roomsense/features/telemetry/presentation/telemetry_feed.dart';
 
@@ -14,6 +15,8 @@ class OverviewController extends ChangeNotifier {
   }
   final TelemetryFeed feed;
   OverviewReport? report;
+  AlertBook? _book;
+  String? _user;
   Metric metric = Metric.temperature;
   Period period = Period.sixHours;
   String? _roomId;
@@ -29,11 +32,30 @@ class OverviewController extends ChangeNotifier {
     if (data == null) {
       report = null;
     } else if (!loading) {
-      report = OverviewReport(data, feed.observedAt);
+      report = OverviewReport(
+        data,
+        feed.observedAt,
+        active: _book?.active,
+        user: _user,
+      );
       if (room == null || data.rooms.every((r) => r.devices.isEmpty)) {
         _roomId = null;
       }
     }
+    notifyListeners();
+  }
+
+  void applyAlerts(AlertBook book, String user) {
+    _book = book;
+    _user = user;
+    final snapshot = feed.snapshot;
+    if (snapshot == null) return;
+    report = OverviewReport(
+      snapshot,
+      feed.observedAt,
+      active: book.active,
+      user: user,
+    );
     notifyListeners();
   }
 
