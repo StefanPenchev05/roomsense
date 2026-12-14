@@ -1,6 +1,8 @@
 import 'package:roomsense/features/devices/domain/device_spec.dart';
 import 'package:roomsense/features/telemetry/domain/environment.dart';
 
+import 'classroom.dart';
+
 enum RoomKind {
   meeting('Meeting room'),
   office('Office'),
@@ -98,9 +100,13 @@ abstract interface class RoomStore {
 }
 
 class RoomDirectory {
-  RoomDirectory(Map<String, RoomInfo> rooms, Map<String, String> owners)
-    : entries = {...rooms},
-      assignments = {...owners};
+  RoomDirectory(
+    Map<String, RoomInfo> rooms,
+    Map<String, String> owners, {
+    this.classrooms = const {},
+  }) : entries = {...rooms},
+       assignments = {...owners};
+  final Map<String, Classroom> classrooms;
   final Map<String, RoomInfo> entries;
   final Map<String, String?> assignments;
   final archived = <String>{};

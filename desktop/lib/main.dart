@@ -9,6 +9,7 @@ import 'features/rooms/infrastructure/local_room_store.dart';
 import 'features/settings/infrastructure/local_preferences.dart';
 import 'features/settings/presentation/settings_controller.dart';
 import 'features/teaching/infrastructure/teaching_store.dart';
+import 'features/recommendations/infrastructure/recommendation_store.dart';
 import 'features/users/infrastructure/local_profile_store.dart';
 import 'features/users/infrastructure/local_auth_store.dart';
 
@@ -27,6 +28,7 @@ void main() {
       authStore: LocalAuthStore(),
       roomStore: LocalRoomStore(),
       teachingStore: LocalTeachingStore(),
+      recommendationStore: LocalRecommendationStore(),
       alertStore: LocalAlertStore(),
     ),
   );

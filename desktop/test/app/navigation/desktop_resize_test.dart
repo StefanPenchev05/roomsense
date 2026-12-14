@@ -13,6 +13,7 @@ void main() {
     Section.monitoring,
     Section.analytics,
     Section.teaching,
+    Section.recommendations,
     Section.rooms,
     Section.devices,
     Section.alerts,

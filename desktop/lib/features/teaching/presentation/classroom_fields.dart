@@ -15,8 +15,10 @@ class ClassroomFields extends StatefulWidget {
     required this.changed,
     required this.number,
     required this.clock,
+    this.request = false,
   });
   final ProfileDraft draft;
+  final bool request;
   final Set<String> locations;
   final VoidCallback changed;
   final Widget Function(Target target) number;
@@ -127,25 +129,32 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
           ],
         ),
         const SizedBox(height: 10),
-        SwitchListTile.adaptive(
-          key: const ValueKey('confirmed-availability'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            context.tr('Require confirmed availability'),
-            style: theme.textTheme.titleSmall,
-          ),
-          subtitle: Text(
+        if (widget.request)
+          Text(
             context.tr(
-              'Exclude rooms with unknown availability for the full session.',
+              'Only confirmed periods are ranked. Changes apply to this request only.',
             ),
-            style: theme.textTheme.bodySmall,
+          )
+        else
+          SwitchListTile.adaptive(
+            key: const ValueKey('confirmed-availability'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              context.tr('Require confirmed availability'),
+              style: theme.textTheme.titleSmall,
+            ),
+            subtitle: Text(
+              context.tr(
+                'Exclude rooms with unknown availability for the full session.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            value: draft.requireAvailability,
+            onChanged: (v) {
+              draft.requireAvailability = v;
+              widget.changed();
+            },
           ),
-          value: draft.requireAvailability,
-          onChanged: (v) {
-            draft.requireAvailability = v;
-            widget.changed();
-          },
-        ),
         label('Teaching date and time'),
         Wrap(
           spacing: 10,
@@ -162,7 +171,7 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
                     : '${display.date(start)} · ${display.clock(start)}',
               ),
             ),
-            if (start != null)
+            if (start != null && !widget.request)
               TextButton(
                 onPressed: () {
                   draft.startsAt = null;
@@ -177,7 +186,11 @@ class _ClassroomFieldsState extends State<ClassroomFields> {
         const SizedBox(height: 8),
         if (start == null)
           Text(
-            context.tr('Leave the time open for a reusable profile.'),
+            context.tr(
+              widget.request
+                  ? 'Select a future period including setup time.'
+                  : 'Leave the time open for a reusable profile.',
+            ),
             style: theme.textTheme.bodySmall,
           )
         else ...[

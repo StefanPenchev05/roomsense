@@ -27,6 +27,11 @@ import 'package:roomsense/features/users/presentation/profile_controller.dart';
 import 'package:roomsense/shared/presentation/strings.dart';
 import 'package:roomsense/features/users/presentation/session_scope.dart';
 
+import 'package:roomsense/features/recommendations/domain/recommendation.dart';
+import 'package:roomsense/features/recommendations/application/recommendation_session.dart';
+import 'package:roomsense/features/recommendations/infrastructure/recommendation_store.dart';
+import 'package:roomsense/features/recommendations/presentation/recommendation_scope.dart';
+
 import 'navigation/desktop_shell.dart';
 import 'navigation/section.dart';
 import 'navigation/macos_menu.dart';
@@ -40,6 +45,7 @@ class RoomSenseApp extends StatefulWidget {
     this.overviewRepository,
     this.alertStore,
     this.teachingStore,
+    this.recommendationStore,
     this.slowStart = false,
     this.settings,
     this.clock = DateTime.now,
@@ -51,6 +57,7 @@ class RoomSenseApp extends StatefulWidget {
     LocalAuthStore? authStore,
     RoomStore? roomStore,
     TeachingStore? teachingStore,
+    RecommendationStore? recommendationStore,
     AlertStore? alertStore,
     bool slowStart = false,
   }) {
@@ -63,6 +70,7 @@ class RoomSenseApp extends StatefulWidget {
       authentication: auth,
       alertStore: alertStore,
       teachingStore: teachingStore,
+      recommendationStore: recommendationStore,
       slowStart: slowStart,
       settings: settings,
       profileStore: slowStart ? SlowProfileStore(auth.profiles) : auth.profiles,
@@ -72,6 +80,7 @@ class RoomSenseApp extends StatefulWidget {
   }
 
   final TeachingStore? teachingStore;
+  final RecommendationStore? recommendationStore;
   final bool slowStart;
   final ProfileStore profileStore;
   final AlertStore? alertStore;
@@ -90,6 +99,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
   final _alerts = MemoryAlertStore();
   final _teachingStore = MemoryTeachingStore();
   TeachingSession? _teaching;
+  final _recommendationStore = MemoryRecommendationStore();
+  RecommendationSession? _recommendations;
   SettingsController get _settings => widget.settings ?? _local;
   ProfileController? _profile;
   UserSession? _session;
@@ -189,6 +200,11 @@ class _RoomSenseAppState extends State<RoomSenseApp>
       _grant = grant;
       _restoring = false;
       _session = session;
+      _recommendations = RecommendationSession(
+        grant,
+        widget.recommendationStore ?? _recommendationStore,
+        clock: widget.clock,
+      );
       _teaching = TeachingSession(
         grant,
         widget.teachingStore ?? _teachingStore,
@@ -230,6 +246,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     _settings.authorize = (_) => false;
     _profile?.dispose();
     _profile = null;
+    _recommendations?.close();
+    _recommendations = null;
     _teaching?.close();
     _teaching = null;
     _session = null;
@@ -253,7 +271,8 @@ class _RoomSenseAppState extends State<RoomSenseApp>
     super.didUpdateWidget(oldWidget);
     if (widget.authentication != oldWidget.authentication ||
         widget.profileStore != oldWidget.profileStore ||
-        widget.teachingStore != oldWidget.teachingStore) {
+        widget.teachingStore != oldWidget.teachingStore ||
+        widget.recommendationStore != oldWidget.recommendationStore) {
       _clear();
       _restoring = true;
       _restore();
@@ -416,7 +435,10 @@ class _RoomSenseAppState extends State<RoomSenseApp>
                                       notifier: _profile,
                                       child: TeachingScope(
                                         session: _teaching!,
-                                        child: navigator!,
+                                        child: RecommendationScope(
+                                          session: _recommendations!,
+                                          child: navigator!,
+                                        ),
                                       ),
                                     ),
                                   ),

@@ -324,7 +324,8 @@ class DesktopShellState extends State<DesktopShell> {
     if (ModalRoute.isCurrentOf(context) != true) {
       if (_profileOpen ||
           _current == Section.rooms ||
-          _current == Section.teaching) {
+          _current == Section.teaching ||
+          _current == Section.recommendations) {
         Navigator.of(context).maybePop();
         return;
       }

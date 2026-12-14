@@ -32,7 +32,7 @@ class PriorityChart extends StatelessWidget {
                 ),
               ),
               Text(
-                context.display.percent(100 * preview.weights[m]!),
+                context.display.percent(preview.tenths[m]! / 10),
                 style: theme.textTheme.titleSmall,
               ),
             ],
