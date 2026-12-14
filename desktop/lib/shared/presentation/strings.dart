@@ -190,6 +190,7 @@ const _fr = <String, String>{
   'Switch to light mode': 'Activer le mode clair',
   'Switch to dark mode': 'Activer le mode sombre',
   'Open alerts': 'Ouvrir les alertes',
+  '{0} resolved alerts': '{0} alertes résolues',
   '{0} unread notifications': '{0} notifications non lues',
   'Close search': 'Fermer la recherche',
   'No matching sections': 'Aucune section trouvée',

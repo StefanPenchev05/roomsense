@@ -112,9 +112,23 @@ class _WorkspaceState extends State<_Workspace> {
                         spacing: 8,
                         children: [
                           IconButton.outlined(
-                            tooltip: context.tr('Refresh readings'),
+                            tooltip: context.tr(
+                              feed.loading
+                                  ? 'Syncing measurements…'
+                                  : 'Refresh readings',
+                            ),
                             onPressed: feed.loading ? null : scope.refresh,
-                            icon: const Icon(LucideIcons.refreshCw, size: 16),
+                            icon: feed.loading && !model.pending
+                                ? MediaQuery.disableAnimationsOf(context) ||
+                                          MediaQuery.highContrastOf(context)
+                                      ? const Icon(LucideIcons.clock3, size: 16)
+                                      : const SizedBox.square(
+                                          dimension: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                : const Icon(LucideIcons.refreshCw, size: 16),
                           ),
                           OutlinedButton.icon(
                             onPressed: scope.preferences,
@@ -135,6 +149,19 @@ class _WorkspaceState extends State<_Workspace> {
                         for (final t in AlertTab.values)
                           Semantics(
                             selected: t == tab,
+                            label: model.pending
+                                ? null
+                                : switch (t) {
+                                    AlertTab.inbox => context.tr(
+                                      '{0} unread notifications',
+                                      {'0': model.unread},
+                                    ),
+                                    AlertTab.history => context.tr(
+                                      '{0} resolved alerts',
+                                      {'0': counts[t.index]},
+                                    ),
+                                    _ => null,
+                                  },
                             child: TextButton.icon(
                               key: ValueKey(t),
                               style: TextButton.styleFrom(
@@ -181,14 +208,6 @@ class _WorkspaceState extends State<_Workspace> {
                     ),
                   if (issue != null)
                     notice(issue, feed.loading ? null : scope.refresh),
-                  if (feed.loading && !model.pending)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        context.tr('Syncing measurements…'),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
                   LoadingRegion(
                     loading: model.pending,
                     label: 'Loading alerts…',

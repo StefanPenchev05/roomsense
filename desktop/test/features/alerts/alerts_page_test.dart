@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:roomsense/app/navigation/desktop_shell.dart';
 import 'package:roomsense/app/navigation/section.dart';
+import 'package:roomsense/app/roomsense_app.dart';
+import 'package:roomsense/features/alerts/infrastructure/alert_store.dart';
 import 'package:roomsense/features/alerts/presentation/alert_scope.dart';
 import 'package:roomsense/features/alerts/presentation/alert_controller.dart';
 import 'package:roomsense/features/alerts/presentation/alerts_page.dart';
@@ -61,6 +63,57 @@ Future<SimulatedTelemetryRepository> launch(
 }
 
 void main() {
+  testWidgets(
+    'restored sessions share incident history but keep read states and acknowledgements separate',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1280, 900);
+      addTearDown(t.view.reset);
+      final store = MemoryAlertStore();
+      Future<AlertController> restore(bool viewer) async {
+        await t.pumpWidget(const SizedBox());
+        await t.pumpAndSettle();
+        final app = await signedInApp(viewer: viewer);
+        await t.pumpWidget(
+          RoomSenseApp(
+            authentication: app.authentication,
+            profileStore: app.profileStore,
+            overviewRepository: app.overviewRepository,
+            alertStore: store,
+          ),
+        );
+        await t.pumpAndSettle();
+        await section(t, Section.alerts);
+        return scope(t).model;
+      }
+
+      final first = await restore(false);
+      final id = first.book.active.first.id;
+      await first.acknowledge([id]);
+      await first.updateNotices(first.inbox, read: true);
+      await first.setRules([
+        ...first.book.rules,
+        AlertRule(AlertType.failed, deviceId: 'RS-01', delay: 45),
+      ]);
+      final second = await restore(true);
+      expect(second.unread, 3);
+      expect(second.book.active, hasLength(3));
+      expect(second.book.rules.last.delay, 45);
+      expect(
+        second.book.find(id)!.acknowledgements.containsKey(second.user),
+        isFalse,
+      );
+      await second.updateNotices(second.inbox, remove: true);
+      final back = await restore(false);
+      expect(back.inbox, hasLength(3));
+      expect(back.unread, 0);
+      expect(
+        back.book.find(id)!.acknowledgements[back.user]?.name,
+        'Alex Morgan',
+      );
+    },
+  );
+
   testWidgets(
     'bell, reading, removal and bulk acknowledgement are independent',
     (t) async {
@@ -279,6 +332,7 @@ void main() {
     'compact French, reduced motion and dark mode support all tabs and dialogs',
     (t) async {
       final settings = SettingsController()
+        ..set(Pref.size, 130)
         ..set(Pref.language, 'fr')
         ..set(Pref.reduceMotion, true)
         ..set(Pref.theme, 'dark');

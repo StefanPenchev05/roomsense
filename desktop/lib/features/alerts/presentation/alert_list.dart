@@ -362,6 +362,8 @@ class _AlertRow extends StatelessWidget {
                   context.tr(
                     !r.active
                         ? 'Resolved'
+                        : r.resolvingSince != null
+                        ? 'Recovering'
                         : ack
                         ? 'Acknowledged'
                         : 'Unacknowledged',

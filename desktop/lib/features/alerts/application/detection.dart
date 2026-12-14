@@ -186,8 +186,9 @@ priorViolations(Snapshot data) sync* {
           final level = room.evaluate(metric, v, times[i]) == Condition.critical
               ? Severity.critical
               : Severity.warning;
-          if (previous != null && level != previous)
+          if (previous != null && level != previous) {
             changes.add((time: times[i], severity: level));
+          }
           previous = level;
         }
       }
