@@ -32,8 +32,8 @@ class Sidebar extends StatelessWidget {
     final height =
         MediaQuery.heightOf(context) /
         MediaQuery.textScalerOf(context).scale(1);
-    final short = height < 840;
-    final tight = height < 735;
+    final short = height < 888;
+    final tight = height < 835;
 
     return Material(
       color: colors.surfaceContainerLow,

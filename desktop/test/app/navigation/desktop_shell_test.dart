@@ -40,6 +40,8 @@ void expectPage(WidgetTester tester, Section section) {
   } else if (section == Section.users) {
     expect(find.text('Add user'), findsOneWidget);
     expect(find.text('Audit history'), findsOneWidget);
+  } else if (section == Section.recommendations) {
+    expect(find.text('No saved profiles yet'), findsOneWidget);
   } else if (section == Section.teaching) {
     expect(find.text('New profile'), findsOneWidget);
   } else if (section == Section.settings) {
@@ -54,7 +56,7 @@ void expectPage(WidgetTester tester, Section section) {
 
 void main() {
   testWidgets(
-    'the macOS View menu reuses search and the same ten destinations',
+    'the macOS View menu reuses search and the same eleven destinations',
     (tester) async {
       await launch(tester);
       final menuBar = tester.widget<PlatformMenuBar>(
@@ -134,7 +136,7 @@ void main() {
     (tester) async {
       await launch(tester);
       expectPage(tester, Section.overview);
-      expect(Section.values, hasLength(10));
+      expect(Section.values, hasLength(11));
       for (final page in Section.values) {
         final item = find.descendant(
           of: find.byType(Sidebar),

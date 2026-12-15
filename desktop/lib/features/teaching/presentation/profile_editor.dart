@@ -23,6 +23,7 @@ class ProfileEditor extends StatefulWidget {
     required this.duplicate,
     required this.initialTab,
     required this.locations,
+    this.onApply,
   });
   final TeachingSession session;
   final TeachingBook book;
@@ -30,6 +31,7 @@ class ProfileEditor extends StatefulWidget {
   final bool duplicate;
   final int initialTab;
   final Set<String> locations;
+  final ValueChanged<TeachingProfile>? onApply;
   @override
   State<ProfileEditor> createState() => _ProfileEditorState();
 }
@@ -41,6 +43,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   String? failure;
   int revision = 0;
   final scroll = ScrollController();
+  bool get temporary => widget.onApply != null;
   bool get creating =>
       widget.duplicate ||
       widget.source == null ||
@@ -48,7 +51,10 @@ class _ProfileEditorState extends State<ProfileEditor> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (ready) return;
+    if (!ready) _initializeDraft();
+  }
+
+  void _initializeDraft() {
     ready = true;
     final id = widget.book.nextId;
     final base = widget.source ?? TeachingProfile(id: id, name: '');
@@ -65,7 +71,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     draft = ProfileDraft(
       base,
       context.display,
-      id: creating ? id : base.id,
+      id: creating && !temporary ? id : base.id,
       name: name,
     );
   }
@@ -102,18 +108,32 @@ class _ProfileEditorState extends State<ProfileEditor> {
   Future<void> _save() async {
     if (saving) return;
     final badComfort =
-        draft.nameError(widget.book) != null ||
+        (!temporary && draft.nameError(widget.book) != null) ||
         Target.values.any((t) => !t.whole && draft.error(t) != null);
     final badClass =
         Target.values.any((t) => t.whole && draft.error(t) != null) ||
         draft.startsAt != null &&
             !draft.startsAt!.isAfter(widget.session.clock());
+    if (temporary &&
+        (draft.startsAt == null ||
+            draft.startsAt!
+                .subtract(Duration(minutes: draft.setup))
+                .isBefore(widget.session.clock()))) {
+      setState(() => failure = 'Select a future period including setup time.');
+      _switch(1);
+      return;
+    }
     if (badComfort || badClass) {
       setState(() {
         attempted = true;
         failure = 'Check the highlighted fields.';
       });
       _switch(badComfort ? 0 : 1);
+      return;
+    }
+    if (temporary) {
+      widget.onApply!(draft.build());
+      Navigator.pop(context, true);
       return;
     }
     setState(() {
@@ -182,32 +202,34 @@ class _ProfileEditorState extends State<ProfileEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          key: const ValueKey('teaching-name'),
-          initialValue: draft.name,
-          autofocus: creating && draft.name.isEmpty,
-          maxLength: 60,
-          decoration: _decoration(
-            'Profile name',
-            error: attempted || dirty ? draft.nameError(widget.book) : null,
+        if (!temporary) ...[
+          TextFormField(
+            key: const ValueKey('teaching-name'),
+            initialValue: draft.name,
+            autofocus: creating && draft.name.isEmpty,
+            maxLength: 60,
+            decoration: _decoration(
+              'Profile name',
+              error: attempted || dirty ? draft.nameError(widget.book) : null,
+            ),
+            onChanged: (v) {
+              draft.name = v;
+              _changed();
+            },
           ),
-          onChanged: (v) {
-            draft.name = v;
-            _changed();
-          },
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          key: const ValueKey('teaching-description'),
-          initialValue: draft.description,
-          maxLength: 240,
-          maxLines: 2,
-          decoration: _decoration('Description (optional)'),
-          onChanged: (v) {
-            draft.description = v;
-            _changed();
-          },
-        ),
+          const SizedBox(height: 8),
+          TextFormField(
+            key: const ValueKey('teaching-description'),
+            initialValue: draft.description,
+            maxLength: 240,
+            maxLines: 2,
+            decoration: _decoration('Description (optional)'),
+            onChanged: (v) {
+              draft.description = v;
+              _changed();
+            },
+          ),
+        ],
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -324,7 +346,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
           children: [
             Text(
               context.tr(
-                widget.duplicate
+                temporary
+                    ? 'Adjust this request'
+                    : widget.duplicate
                     ? 'Duplicate profile'
                     : creating
                     ? 'New teaching profile'
@@ -377,8 +401,16 @@ class _ProfileEditorState extends State<ProfileEditor> {
           spacing: 6,
           children: [
             TextButton(
-              onPressed: _restore,
-              child: Text(context.tr('Restore defaults')),
+              onPressed: temporary
+                  ? () {
+                      _initializeDraft();
+                      revision++;
+                      _changed();
+                    }
+                  : _restore,
+              child: Text(
+                context.tr(temporary ? 'Undo changes' : 'Restore defaults'),
+              ),
             ),
             Wrap(
               spacing: 8,
@@ -391,7 +423,15 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 FilledButton(
                   key: const ValueKey('save-teaching'),
                   onPressed: saving ? null : _save,
-                  child: Text(context.tr(saving ? 'Saving…' : 'Save profile')),
+                  child: Text(
+                    context.tr(
+                      temporary
+                          ? 'Apply to request'
+                          : saving
+                          ? 'Saving…'
+                          : 'Save profile',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -409,6 +449,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
           changed: _changed,
           number: _number,
           clock: widget.session.clock,
+          request: temporary,
         ),
         _ => _priorities(),
       },

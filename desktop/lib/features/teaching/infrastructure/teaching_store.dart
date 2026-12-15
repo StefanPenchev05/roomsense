@@ -45,7 +45,8 @@ class LocalTeachingStore implements TeachingStore {
         defaultId: data['default'],
         nextId: data['next'],
         profiles: [
-          for (final row in data['profiles'] as List) _decode(row as Map),
+          for (final row in data['profiles'] as List)
+            TeachingProfileCodec.decode(row as Map),
         ],
       );
       if (!result.valid) {
@@ -59,7 +60,39 @@ class LocalTeachingStore implements TeachingStore {
     }
   }
 
-  TeachingProfile _decode(Map row) {
+  @override
+  Future<void> write(
+    TeachingBook data, {
+    required void Function() checkAccess,
+  }) async {
+    if (!data.valid) throw const FormatException('Invalid teaching profiles');
+    final file = await _file(data.owner);
+    await file.parent.create(recursive: true);
+    final content = jsonEncode({
+      'version': 1,
+      'owner': data.owner,
+      'active': data.activeId,
+      'default': data.defaultId,
+      'next': data.nextId,
+      'profiles': [
+        for (final p in data.profiles) TeachingProfileCodec.encode(p),
+      ],
+    });
+    final temp = File(
+      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await temp.writeAsString(content, flush: true);
+      checkAccess();
+      await temp.rename(file.path);
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  }
+}
+
+abstract final class TeachingProfileCodec {
+  static TeachingProfile decode(Map row) {
     final values = row['targets'] as Map;
     final comparisons = row['comparisons'] as Map;
     return TeachingProfile(
@@ -91,50 +124,21 @@ class LocalTeachingStore implements TeachingStore {
     );
   }
 
-  @override
-  Future<void> write(
-    TeachingBook data, {
-    required void Function() checkAccess,
-  }) async {
-    if (!data.valid) throw const FormatException('Invalid teaching profiles');
-    final file = await _file(data.owner);
-    await file.parent.create(recursive: true);
-    final content = jsonEncode({
-      'version': 1,
-      'owner': data.owner,
-      'active': data.activeId,
-      'default': data.defaultId,
-      'next': data.nextId,
-      'profiles': [
-        for (final p in data.profiles)
-          {
-            'id': p.id,
-            'name': p.name,
-            'description': p.description,
-            'targets': {for (final t in Target.values) t.name: p.targets[t]},
-            'flexibility': p.flexibility.name,
-            'locations': p.locations,
-            'required': p.requiredFacilities.map((f) => f.name).toList(),
-            'preferred': p.preferredFacilities.map((f) => f.name).toList(),
-            'accessibility': p.accessibility.map((f) => f.name).toList(),
-            'start': p.startsAt?.toIso8601String(),
-            'setup': p.setupMinutes,
-            'requireAvailability': p.requireAvailability,
-            'comparisons': {
-              for (final e in p.priorities.choices.entries) e.key.name: e.value,
-            },
-          },
-      ],
-    });
-    final temp = File(
-      '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
-    );
-    try {
-      await temp.writeAsString(content, flush: true);
-      checkAccess();
-      await temp.rename(file.path);
-    } finally {
-      if (await temp.exists()) await temp.delete();
-    }
-  }
+  static Map<String, dynamic> encode(TeachingProfile p) => {
+    'id': p.id,
+    'name': p.name,
+    'description': p.description,
+    'targets': {for (final t in Target.values) t.name: p.targets[t]},
+    'flexibility': p.flexibility.name,
+    'locations': p.locations,
+    'required': p.requiredFacilities.map((f) => f.name).toList(),
+    'preferred': p.preferredFacilities.map((f) => f.name).toList(),
+    'accessibility': p.accessibility.map((f) => f.name).toList(),
+    'start': p.startsAt?.toIso8601String(),
+    'setup': p.setupMinutes,
+    'requireAvailability': p.requireAvailability,
+    'comparisons': {
+      for (final e in p.priorities.choices.entries) e.key.name: e.value,
+    },
+  };
 }

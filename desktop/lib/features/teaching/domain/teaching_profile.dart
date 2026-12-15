@@ -1,3 +1,7 @@
+import 'package:roomsense/features/rooms/domain/classroom.dart';
+export 'package:roomsense/features/rooms/domain/classroom.dart'
+    show Facility, Accessibility;
+
 import 'priorities.dart';
 
 enum Flexibility {
@@ -6,27 +10,6 @@ enum Flexibility {
   flexible('Flexible');
 
   const Flexibility(this.label);
-  final String label;
-}
-
-enum Facility {
-  projector('Projector'),
-  board('Whiteboard'),
-  computers('Computers'),
-  power('Power outlets'),
-  video('Video conferencing'),
-  tables('Movable tables');
-
-  const Facility(this.label);
-  final String label;
-}
-
-enum Accessibility {
-  stepFree('Step-free access'),
-  desks('Accessible desks'),
-  hearing('Hearing loop');
-
-  const Accessibility(this.label);
   final String label;
 }
 

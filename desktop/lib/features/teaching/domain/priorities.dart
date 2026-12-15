@@ -84,6 +84,26 @@ class PriorityPreview {
     }
   }
   late final Map<Metric, double> weights;
+
+  /// Largest remainders keep displayed weights at exactly 100.0%.
+  late final Map<Metric, int> tenths = _apportion();
+  Map<Metric, int> _apportion() {
+    final parts = {
+      for (final m in Metric.values) m: (1000 * weights[m]!).floor(),
+    };
+    double remainder(Metric m) => 1000 * weights[m]! - parts[m]!;
+    final order = Metric.values.toList()
+      ..sort((a, b) {
+        final result = remainder(b).compareTo(remainder(a));
+        return result == 0 ? a.index.compareTo(b.index) : result;
+      });
+    final extra = 1000 - parts.values.reduce((a, b) => a + b);
+    for (final m in order.take(extra)) {
+      parts[m] = parts[m]! + 1;
+    }
+    return Map.unmodifiable(parts);
+  }
+
   late final double consistencyRatio;
   bool get consistent => consistencyRatio <= .10;
   Set<Metric> conflict = const {};

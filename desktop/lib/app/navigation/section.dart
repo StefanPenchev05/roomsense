@@ -13,6 +13,8 @@ import 'package:roomsense/features/system_health/presentation/system_health_page
 import 'package:roomsense/features/teaching/presentation/teacher_page.dart';
 import 'package:roomsense/features/users/presentation/users_page.dart';
 
+import 'package:roomsense/features/recommendations/presentation/recommendation_page.dart';
+
 enum SectionGroup {
   workspace('Workspace'),
   management('Management'),
@@ -52,6 +54,14 @@ enum Section {
     TeacherPage.title,
     TeacherPage(),
     keywords: 'teaching classroom comfort priorities AHP cours salle',
+  ),
+  recommendations(
+    SectionGroup.workspace,
+    LucideIcons.listChecks,
+    'Recommendations',
+    RecommendationPage.title,
+    RecommendationPage(),
+    keywords: 'decision tree room classroom match comparison AHP arbre décision salle',
   ),
   rooms(
     SectionGroup.management,
@@ -122,7 +132,7 @@ enum Section {
     alerts => Permission.alerts,
     health => Permission.health,
     users => Permission.users,
-    teaching || settings => Permission.preferences,
+    recommendations || teaching || settings => Permission.preferences,
   };
   bool visible(BuildContext context) => context.can(permission);
 

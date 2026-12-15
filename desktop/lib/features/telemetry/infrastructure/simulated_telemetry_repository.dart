@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:roomsense/features/rooms/domain/classroom.dart';
+
 import 'package:roomsense/features/rooms/application/room_service.dart';
 import 'package:roomsense/features/rooms/application/room_projection.dart';
 import 'package:roomsense/features/rooms/domain/room_directory.dart';
@@ -134,6 +136,58 @@ class SimulatedTelemetryRepository implements TelemetryRepository {
     {
       for (var i = 0; i < _seedRooms.length * 2; i++)
         _deviceId(i): 'room-${i ~/ 2 + 1}',
+    },
+    classrooms: const {
+      'room-1': Classroom(
+        seats: 42,
+        schedule: Schedule.middayClosure,
+        facilities: {
+          Facility.projector,
+          Facility.board,
+          Facility.video,
+          Facility.power,
+        },
+        access: {Accessibility.stepFree, Accessibility.hearing},
+      ),
+      'room-2': Classroom(
+        seats: 24,
+        schedule: Schedule.unknown,
+        facilities: {Facility.power, Facility.computers},
+        access: {Accessibility.stepFree},
+      ),
+      'room-3': Classroom(
+        seats: 32,
+        schedule: Schedule.open,
+        facilities: {
+          Facility.projector,
+          Facility.board,
+          Facility.power,
+          Facility.computers,
+        },
+        access: {Accessibility.desks, Accessibility.stepFree},
+      ),
+      'room-4': Classroom(
+        seats: 26,
+        schedule: Schedule.middayClosure,
+        facilities: {Facility.board, Facility.tables, Facility.power},
+        access: {Accessibility.stepFree},
+      ),
+      'room-5': Classroom(
+        seats: 56,
+        schedule: Schedule.open,
+        facilities: {
+          Facility.board,
+          Facility.tables,
+          Facility.power,
+          Facility.projector,
+        },
+        access: {
+          Accessibility.stepFree,
+          Accessibility.desks,
+          Accessibility.hearing,
+        },
+      ),
+      'room-6': Classroom(seats: 12, schedule: Schedule.closed),
     },
   );
   static const _base = [

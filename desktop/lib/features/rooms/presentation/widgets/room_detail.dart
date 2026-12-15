@@ -146,6 +146,22 @@ class RoomDetail extends StatelessWidget {
                   StatusBadge(report.status(room)),
                 ],
               ),
+              if (scope.service?.directory.classrooms[room.id]
+                  case final inventory?) ...[
+                roomGap,
+                Text(
+                  [
+                    context.tr('Simulated classroom'),
+                    if (inventory.seats != null)
+                      context.tr('{0} seats', {'0': inventory.seats!}),
+                    for (final f in inventory.facilities ?? const <Never>{})
+                      context.tr(f.label),
+                    for (final a in inventory.access ?? const <Never>{})
+                      context.tr(a.label),
+                  ].join(' · '),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
               if (info?.description.isNotEmpty == true) ...[
                 roomGap,
                 Text(info!.description, style: theme.textTheme.bodyMedium),
