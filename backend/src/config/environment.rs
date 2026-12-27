@@ -1,4 +1,4 @@
-use std::{error::Error, fmt, str::FromStr};
+use std::{fmt, str::FromStr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Environment {
@@ -19,16 +19,10 @@ impl fmt::Display for Environment {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Returned when an environment string is not one of the supported values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("invalid environment: expected \"development\", \"test\", or \"production\"")]
 pub struct InvalidEnvironment;
-
-impl fmt::Display for InvalidEnvironment {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("invalid environment: expected \"development\", \"test\", or \"production\"")
-    }
-}
-
-impl Error for InvalidEnvironment {}
 
 impl FromStr for Environment {
     type Err = InvalidEnvironment;

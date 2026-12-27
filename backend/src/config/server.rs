@@ -1,6 +1,4 @@
 use std::{
-    error::Error,
-    fmt,
     net::{AddrParseError, IpAddr},
     num::ParseIntError,
 };
@@ -10,34 +8,19 @@ pub struct ServerConfig {
     port: u16,
 }
 
-#[derive(Debug)]
+// `#[from]` lets parse errors convert into these variants through `?`.
+#[derive(Debug, thiserror::Error)]
 pub enum ServerConfigError {
-    InvalidHost(AddrParseError),
-    InvalidPort(ParseIntError),
-}
-
-impl fmt::Display for ServerConfigError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidHost(error) => write!(f, "invalid server host: {error}"),
-            Self::InvalidPort(error) => write!(f, "invalid server port: {error}"),
-        }
-    }
-}
-
-impl Error for ServerConfigError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::InvalidHost(error) => Some(error),
-            Self::InvalidPort(error) => Some(error),
-        }
-    }
+    #[error("invalid server host: {0}")]
+    InvalidHost(#[from] AddrParseError),
+    #[error("invalid server port: {0}")]
+    InvalidPort(#[from] ParseIntError),
 }
 
 impl ServerConfig {
     pub fn parse(host: &str, port: &str) -> Result<Self, ServerConfigError> {
-        let host = host.parse().map_err(ServerConfigError::InvalidHost)?;
-        let port = port.parse().map_err(ServerConfigError::InvalidPort)?;
+        let host = host.parse::<IpAddr>()?;
+        let port = port.parse::<u16>()?;
 
         Ok(Self { host, port })
     }
