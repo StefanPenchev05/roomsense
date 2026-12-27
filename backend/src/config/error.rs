@@ -9,6 +9,7 @@ pub enum ConfigError {
         name: &'static str,
         source: env::VarError,
     },
+    EmptyAppName,
     Environment(InvalidEnvironment),
     Server(ServerConfigError),
 }
@@ -20,6 +21,7 @@ impl fmt::Display for ConfigError {
             Self::MissingVariable { name, source } => {
                 write!(f, "failed to read {name}: {source}")
             }
+            Self::EmptyAppName => f.write_str("ROOMSENSE_APP_NAME must not be empty"),
             Self::Environment(error) => write!(f, "environment configuration: {error}"),
             Self::Server(error) => write!(f, "server configuration: {error}"),
         }
@@ -31,6 +33,7 @@ impl Error for ConfigError {
         match self {
             Self::Dotenv(error) => Some(error),
             Self::MissingVariable { source, .. } => Some(source),
+            Self::EmptyAppName => None,
             Self::Environment(error) => Some(error),
             Self::Server(error) => Some(error),
         }

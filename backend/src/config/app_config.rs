@@ -1,6 +1,6 @@
 use std::env;
 
-use super::{ ConfigError, Environment, ServerConfig };
+use super::{ConfigError, Environment, ServerConfig};
 
 pub struct AppConfig {
     app_name: String,
@@ -14,7 +14,9 @@ fn required_var(name: &'static str) -> Result<String, ConfigError> {
 
 impl AppConfig {
     pub fn load() -> Result<Self, ConfigError> {
-        if let Err(error) = dotenvy::dotenv() && !error.not_found() {
+        if let Err(error) = dotenvy::dotenv()
+            && !error.not_found()
+        {
             return Err(ConfigError::Dotenv(error));
         }
 
@@ -30,8 +32,12 @@ impl AppConfig {
         app_name: &str,
         environment: &str,
         host: &str,
-        port: &str
+        port: &str,
     ) -> Result<Self, ConfigError> {
+        if app_name.trim().is_empty() {
+            return Err(ConfigError::EmptyAppName);
+        }
+
         let environment = environment.parse::<Environment>()?;
         let server = ServerConfig::parse(host, port)?;
 
