@@ -1,13 +1,19 @@
+use axum::extract::State;
+use axum::middleware::from_fn_with_state;
 use axum::{Router, routing::get};
 
-use crate::api::health::health_handler;
+use crate::api;
+use crate::middleware::request_logging::request_logging;
+use crate::state::AppState;
 
-pub fn build_router() -> Router {
+pub fn build_router(app_state: AppState) -> Router {
     Router::new()
         .route("/", get(root))
-        .route("/api/v1/health/live", get(health_handler))
+        .nest("/api/v1", api::routes())
+        .layer(from_fn_with_state(app_state.clone(), request_logging))
+        .with_state(app_state)
 }
 
-async fn root() -> &'static str {
-    "RoomSense Backend"
+async fn root(State(state): State<AppState>) -> String {
+    state.app_name.to_string()
 }
