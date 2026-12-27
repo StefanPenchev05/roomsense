@@ -1,24 +1,28 @@
 use std::{
-    sync::{Arc, atomic::AtomicU64},
+    net::SocketAddr,
+    sync::{atomic::AtomicU64, Arc},
     time::Instant,
 };
 
-use roomsense_backned::{app::build_router, state::AppState};
-
-use tokio::net::TcpListener;
+use roomsense_backned::{
+    app::build_router,
+    config::AppConfig,
+    state::AppState,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let listener = TcpListener::bind("127.0.0.1:5000").await?;
-
-    println!("Listening on http://127.0.0.1:5000");
+    let config = Arc::new(AppConfig::load()?);
+    let address = SocketAddr::new(config.server().host(), config.server().port());
+    let listener = tokio::net::TcpListener::bind(address).await?;
 
     let state = AppState {
-        app_name: Arc::from("RoomSense"),
+        config,
         started_at: Instant::now(),
-        request_count: Arc::from(AtomicU64::new(0u64)),
+        request_count: Arc::new(AtomicU64::new(0)),
     };
 
+    println!("Listening on http://{address}");
     axum::serve(listener, build_router(state)).await?;
 
     Ok(())

@@ -3,9 +3,11 @@ use std::{
     time::Instant,
 };
 
+use crate::config::AppConfig;
+
 #[derive(Clone)]
 pub struct AppState {
-    pub app_name: Arc<str>,
+    pub config: Arc<AppConfig>,
     pub started_at: Instant,
     pub request_count: Arc<AtomicU64>,
 }

@@ -15,5 +15,5 @@ pub fn build_router(app_state: AppState) -> Router {
 }
 
 async fn root(State(state): State<AppState>) -> String {
-    state.app_name.to_string()
+    state.config.app_name().to_owned()
 }
