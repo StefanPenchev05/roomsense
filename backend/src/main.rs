@@ -1,5 +1,4 @@
 use std::{
-    net::SocketAddr,
     sync::{Arc, atomic::AtomicU64},
     time::Instant,
 };
@@ -9,7 +8,7 @@ use roomsense_backned::{app::build_router, config::AppConfig, state::AppState};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Arc::new(AppConfig::load()?);
-    let address = SocketAddr::new(config.server().host(), config.server().port());
+    let address = config.server().socket_address();
     let listener = tokio::net::TcpListener::bind(address).await?;
 
     let state = AppState {

@@ -7,10 +7,15 @@ use super::{InvalidEnvironment, ServerConfigError};
 pub enum ConfigError {
     #[error("failed to load .env file: {0}")]
     Dotenv(#[from] dotenvy::Error),
-    #[error("failed to read {name}: {source}")]
+    #[error("required environment variable {name} is missing")]
     MissingVariable {
-        name: &'static str,
         // Preserve the environment lookup failure in the error source chain.
+        name: &'static str,
+    },
+
+    #[error("environment variable {name} is not valid Unicode")]
+    InvalidUnicode {
+        name: &'static str,
         #[source]
         source: env::VarError,
     },

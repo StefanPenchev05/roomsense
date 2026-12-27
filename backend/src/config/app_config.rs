@@ -9,7 +9,13 @@ pub struct AppConfig {
 }
 
 fn required_var(name: &'static str) -> Result<String, ConfigError> {
-    env::var(name).map_err(|source| ConfigError::MissingVariable { name, source })
+    match env::var(name) {
+        Ok(value) => Ok(value),
+        Err(env::VarError::NotPresent) => Err(ConfigError::MissingVariable { name }),
+        Err(source @ env::VarError::NotUnicode(_)) => {
+            Err(ConfigError::InvalidUnicode { name, source })
+        }
+    }
 }
 
 impl AppConfig {
