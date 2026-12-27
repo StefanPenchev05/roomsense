@@ -5,7 +5,7 @@ use crate::state::AppState;
 
 #[derive(Serialize)]
 pub struct HealthResponse {
-    status: u16,
+    status: &'static str,
 }
 
 pub fn health_router() -> Router<AppState> {
@@ -13,5 +13,5 @@ pub fn health_router() -> Router<AppState> {
 }
 
 async fn health_handler() -> Json<HealthResponse> {
-    Json(HealthResponse { status: 200 })
+    Json(HealthResponse { status: "ok" })
 }

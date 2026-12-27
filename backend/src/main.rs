@@ -1,14 +1,10 @@
 use std::{
     net::SocketAddr,
-    sync::{atomic::AtomicU64, Arc},
+    sync::{Arc, atomic::AtomicU64},
     time::Instant,
 };
 
-use roomsense_backned::{
-    app::build_router,
-    config::AppConfig,
-    state::AppState,
-};
+use roomsense_backned::{app::build_router, config::AppConfig, state::AppState};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

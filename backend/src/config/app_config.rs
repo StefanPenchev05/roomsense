@@ -14,20 +14,29 @@ fn required_var(name: &'static str) -> Result<String, ConfigError> {
 
 impl AppConfig {
     pub fn load() -> Result<Self, ConfigError> {
-        if let Err(error) = dotenvy::dotenv() {
-            if !error.not_found() {
-                return Err(ConfigError::Dotenv(error));
-            }
+        if let Err(error) = dotenvy::dotenv() && !error.not_found() {
+            return Err(ConfigError::Dotenv(error));
         }
 
         let app_name = required_var("ROOMSENSE_APP_NAME")?;
-        let environment = required_var("ROOMSENSE_ENVIRONMENT")?.parse::<Environment>()?;
+        let environment = required_var("ROOMSENSE_ENVIRONMENT")?;
         let host = required_var("ROOMSENSE_SERVER_HOST")?;
         let port = required_var("ROOMSENSE_SERVER_PORT")?;
-        let server = ServerConfig::parse(&host, &port)?;
+
+        Self::from_values(&app_name, &environment, &host, &port)
+    }
+
+    pub fn from_values(
+        app_name: &str,
+        environment: &str,
+        host: &str,
+        port: &str
+    ) -> Result<Self, ConfigError> {
+        let environment = environment.parse::<Environment>()?;
+        let server = ServerConfig::parse(host, port)?;
 
         Ok(Self {
-            app_name,
+            app_name: app_name.to_owned(),
             environment,
             server,
         })

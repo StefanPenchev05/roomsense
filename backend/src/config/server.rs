@@ -1,4 +1,9 @@
-use std::{ error::Error, fmt, net::{ AddrParseError, IpAddr }, num::ParseIntError };
+use std::{
+    error::Error,
+    fmt,
+    net::{AddrParseError, IpAddr},
+    num::ParseIntError,
+};
 
 pub struct ServerConfig {
     host: IpAddr,

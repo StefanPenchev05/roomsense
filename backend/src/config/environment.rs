@@ -1,4 +1,4 @@
-use std::{ error::Error, fmt, str::FromStr };
+use std::{error::Error, fmt, str::FromStr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Environment {
