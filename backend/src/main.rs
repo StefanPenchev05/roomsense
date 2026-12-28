@@ -4,7 +4,7 @@ use std::{
     time::Instant,
 };
 
-use roomsense_backned::{
+use roomsense_backend::{
     app::build_router, config::AppConfig, observability::init_tracing, state::AppState,
 };
 
