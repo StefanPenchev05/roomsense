@@ -1,4 +1,5 @@
 use std::{
+    process::ExitCode,
     sync::{Arc, atomic::AtomicU64},
     time::Instant,
 };
@@ -8,9 +9,32 @@ use roomsense_backned::{
 };
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let config = Arc::new(AppConfig::load()?);
-    init_tracing(config.logging())?;
+async fn main() -> ExitCode {
+    let config = match AppConfig::load() {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("configuration failed: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if let Err(error) = init_tracing(config.logging()) {
+        eprintln!("tracing initialization failed: {error}");
+        return ExitCode::FAILURE;
+    }
+
+    match run_server(Arc::new(config)).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            tracing::error!(%error, "server failed");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run_server(
+    config: Arc<AppConfig>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let address = config.server().socket_address();
     let listener = tokio::net::TcpListener::bind(address).await?;
 
