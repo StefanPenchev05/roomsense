@@ -26,9 +26,13 @@ pub async fn request_logging(
     let response = next.run(request).await;
     let duration = process_duration(started_time);
 
-    println!(
-        "#{request_number} {method} {path} {} {duration}",
-        response.status()
+    tracing::info!(
+        request_number,
+        method = %method,
+        path = %path,
+        status = %response.status(),
+        duration = %duration,
+        "request completed"
     );
     response
 }

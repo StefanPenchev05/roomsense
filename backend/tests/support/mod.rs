@@ -8,7 +8,7 @@ use roomsense_backned::{app::build_router, config::AppConfig, state::AppState};
 
 pub fn test_app() -> (Router, Arc<AtomicU64>) {
     let config = Arc::new(
-        AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000")
+        AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "pretty")
             .expect("valid test app config"),
     );
     let request_count = Arc::new(AtomicU64::new(0));

@@ -18,7 +18,14 @@ fn environment_values_parse_and_display() {
 
 #[test]
 fn invalid_environment_returns_config_error_with_context() {
-    let Err(error) = AppConfig::from_values("RoomSense", "staging", "127.0.0.1", "5000") else {
+    let Err(error) = AppConfig::from_values(
+        "RoomSense",
+        "staging",
+        "127.0.0.1",
+        "5000",
+        "info",
+        "pretty",
+    ) else {
         panic!("unknown environment should fail");
     };
 
@@ -29,7 +36,9 @@ fn invalid_environment_returns_config_error_with_context() {
 #[test]
 fn app_name_must_not_be_empty_or_whitespace() {
     for app_name in ["", " ", "\t\n"] {
-        let Err(error) = AppConfig::from_values(app_name, "test", "127.0.0.1", "5000") else {
+        let Err(error) =
+            AppConfig::from_values(app_name, "test", "127.0.0.1", "5000", "info", "pretty")
+        else {
             panic!("empty app name should fail");
         };
 
@@ -40,7 +49,9 @@ fn app_name_must_not_be_empty_or_whitespace() {
 
 #[test]
 fn invalid_server_config_is_wrapped_with_context() {
-    let Err(error) = AppConfig::from_values("RoomSense", "test", "not-an-ip", "5000") else {
+    let Err(error) =
+        AppConfig::from_values("RoomSense", "test", "not-an-ip", "5000", "info", "pretty")
+    else {
         panic!("invalid server host should fail");
     };
 
@@ -81,8 +92,8 @@ fn invalid_server_port_is_reported() {
 
 #[test]
 fn app_config_combines_parsed_values() {
-    let config =
-        AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000").expect("valid app config");
+    let config = AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "pretty")
+        .expect("valid app config");
 
     assert_eq!(config.app_name(), "RoomSense");
     assert_eq!(config.environment(), Environment::Test);
