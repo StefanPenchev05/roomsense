@@ -1,6 +1,6 @@
 use std::env;
 
-use super::{InvalidEnvironment, ServerConfigError};
+use super::{InvalidEnvironment, LoggingConfigError, ServerConfigError};
 
 // `thiserror` derives `Display` and `Error`; `#[from]` variants also support `?`.
 #[derive(Debug, thiserror::Error)]
@@ -25,4 +25,6 @@ pub enum ConfigError {
     Environment(#[from] InvalidEnvironment),
     #[error("server configuration: {0}")]
     Server(#[from] ServerConfigError),
+    #[error("logging configuration: {0}")]
+    Logging(#[from] LoggingConfigError),
 }

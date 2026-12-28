@@ -1,11 +1,14 @@
 use std::env;
 
+use crate::config::LoggingConfig;
+
 use super::{ConfigError, Environment, ServerConfig};
 
 pub struct AppConfig {
     app_name: String,
     environment: Environment,
     server: ServerConfig,
+    logging: LoggingConfig,
 }
 
 fn required_var(name: &'static str) -> Result<String, ConfigError> {
@@ -30,8 +33,17 @@ impl AppConfig {
         let environment = required_var("ROOMSENSE_ENVIRONMENT")?;
         let host = required_var("ROOMSENSE_SERVER_HOST")?;
         let port = required_var("ROOMSENSE_SERVER_PORT")?;
+        let log_filter = required_var("ROOMSENSE_LOG_FILTER")?;
+        let log_format = required_var("ROOMSENSE_LOG_FORMAT")?;
 
-        Self::from_values(&app_name, &environment, &host, &port)
+        Self::from_values(
+            &app_name,
+            &environment,
+            &host,
+            &port,
+            &log_filter,
+            &log_format,
+        )
     }
 
     pub fn from_values(
@@ -39,6 +51,8 @@ impl AppConfig {
         environment: &str,
         host: &str,
         port: &str,
+        log_filter: &str,
+        log_format: &str,
     ) -> Result<Self, ConfigError> {
         if app_name.trim().is_empty() {
             return Err(ConfigError::EmptyAppName);
@@ -47,10 +61,13 @@ impl AppConfig {
         let environment = environment.parse::<Environment>()?;
         let server = ServerConfig::parse(host, port)?;
 
+        let logging = LoggingConfig::from_values(log_filter, log_format)?;
+
         Ok(Self {
             app_name: app_name.to_owned(),
             environment,
             server,
+            logging,
         })
     }
 
@@ -64,5 +81,9 @@ impl AppConfig {
 
     pub fn server(&self) -> &ServerConfig {
         &self.server
+    }
+
+    pub fn logging(&self) -> &LoggingConfig {
+        &self.logging
     }
 }
