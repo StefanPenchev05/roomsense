@@ -4,7 +4,7 @@ use std::{
 };
 
 use axum::Router;
-use roomsense_backned::{app::build_router, config::AppConfig, state::AppState};
+use roomsense_backend::{app::build_router, config::AppConfig, state::AppState};
 
 pub fn test_app() -> (Router, Arc<AtomicU64>) {
     let config = Arc::new(

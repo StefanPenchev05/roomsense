@@ -1,4 +1,4 @@
-use roomsense_backned::config::{
+use roomsense_backend::config::{
     AppConfig, ConfigError, Environment, ServerConfig, ServerConfigError,
 };
 

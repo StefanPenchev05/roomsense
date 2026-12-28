@@ -46,6 +46,7 @@ async fn run_server(
 
     tracing::info!(
         application = %state.config.app_name(),
+        version = env!("CARGO_PKG_VERSION"),
         environment = %&state.config.environment(),
         %address,
         "Server is listening"
