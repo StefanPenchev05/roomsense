@@ -1,38 +1,55 @@
-use std::{sync::atomic::Ordering, time::Instant};
-
-use axum::{
-    extract::{Request, State},
-    middleware::Next,
-    response::Response,
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering::Relaxed},
+    },
+    time::Duration,
 };
 
-use crate::state::AppState;
+use tower_http::{classify::ServerErrorsFailureClass, trace::TraceLayer};
+use tracing::Span;
 
-fn process_duration(started_time: Instant) -> String {
-    format!("{:?}", started_time.elapsed())
-}
+pub fn with_request_logging<S>(
+    router: axum::Router<S>,
+    request_count: Arc<AtomicU64>,
+) -> axum::Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    router.layer(
+        TraceLayer::new_for_http()
+            .make_span_with(move |request: &axum::http::Request<_>| {
+                let request_number = request_count.fetch_add(1, Relaxed) + 1;
 
-pub async fn request_logging(
-    State(state): State<AppState>,
-    request: Request,
-    next: Next,
-) -> Response {
-    let request_number = state.request_count.fetch_add(1, Ordering::Relaxed) + 1;
-
-    let method = request.method().clone();
-    let path = request.uri().path().to_owned();
-    let started_time = Instant::now();
-
-    let response = next.run(request).await;
-    let duration = process_duration(started_time);
-
-    tracing::info!(
-        request_number,
-        method = %method,
-        path = %path,
-        status = %response.status(),
-        duration = %duration,
-        "request completed"
-    );
-    response
+                tracing::info_span!(
+                    "http_request",
+                    request_number,
+                    method = %request.method(),
+                    path = %request.uri().path(),
+                )
+            })
+            .on_request(|_request: &axum::http::Request<_>, span: &Span| {
+                tracing::info!(parent: span, "request started");
+            })
+            .on_response(
+                |response: &axum::http::Response<_>, latency: Duration, span: &Span| {
+                    tracing::info!(
+                        parent: span,
+                        status = %response.status(),
+                        latency = ?latency,
+                        "request completed"
+                    );
+                },
+            )
+            .on_failure(
+                |failure: ServerErrorsFailureClass, latency: Duration, span: &Span| {
+                    tracing::error!(
+                        parent: span,
+                        failure = ?failure,
+                        latency = ?latency,
+                        "request failed"
+                    );
+                },
+            ),
+    )
 }
