@@ -1,3 +1,4 @@
+import { Demos } from './demos/Demos'
 import { useState, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Header } from './components/Header'
@@ -45,6 +46,7 @@ export function App() {
               <>
                 <Hero />
                 <Story />
+                <Demos />
               </>
             }
           />
