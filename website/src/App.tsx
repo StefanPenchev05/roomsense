@@ -1,3 +1,7 @@
+import { People } from './pages/Team'
+import { Download } from './pages/Download'
+import { Information } from './pages/Information'
+import { Closing, Footer } from './components/Footer'
 import { Technology } from './sections/Technology'
 import { Tools, Audience } from './sections/Tools'
 import { Product } from './pages/Product'
@@ -47,7 +51,7 @@ export function App() {
           <Route path="/technology" element={<Engineering />} />
           <Route path="/product" element={<Product />} />
           <Route
-            path="*"
+            path="/"
             element={
               <>
                 <Hero />
@@ -56,11 +60,18 @@ export function App() {
                 <Tools />
                 <Technology />
                 <Audience />
+                <People />
+                <Closing />
               </>
             }
           />
+          <Route path="/team" element={<People full />} />
+          <Route path="/download" element={<Download />} />
+          <Route path="/privacy" element={<Information privacy />} />
+          <Route path="*" element={<Information />} />
         </Routes>
       </main>
+      <Footer />
     </Locale.Provider>
   )
 }

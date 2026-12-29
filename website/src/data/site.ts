@@ -1,4 +1,3 @@
-export const repository = 'https://github.com/StefanPenchev05/roomsense'
 export function publication(url: string) {
   const base = new URL(url)
   if (!base.pathname.endsWith('/')) base.pathname += '/'

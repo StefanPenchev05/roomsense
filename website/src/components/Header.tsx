@@ -1,3 +1,5 @@
+import { available } from '../data/releases'
+import { pages } from '../i18n/pages'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Download, Globe2, Menu, X } from 'lucide-react'
@@ -6,7 +8,7 @@ import { Brand } from './Brand'
 
 export const paths = ['/product/', '/#features', '/#how', '/technology/', '/team/', '/download/']
 export function Header({ switchLanguage }: { switchLanguage: () => void }) {
-  const { t, french } = useText()
+  const { t, french, lang } = useText()
   const { pathname, hash } = useLocation()
   const [open, setOpen] = useState(false)
   const [compact, setCompact] = useState(false)
@@ -21,10 +23,13 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
     <Link
       key={path}
       to={path}
-      aria-current={path === pathname + hash ? 'page' : undefined}
+      aria-current={
+        path === (pathname.endsWith('/') ? pathname : pathname + '/') + hash ? 'page' : undefined
+      }
       onClick={() => setOpen(false)}
     >
       {t.nav[i]}
+      {i === 5 && !available && <small className="ml-3 text-muted">{pages[lang].status}</small>}
     </Link>
   )
   return (
@@ -53,7 +58,13 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
             <Globe2 size={16} />
             {french ? 'FR' : 'EN'}
           </button>
-          <Link to="/download/" onClick={() => setOpen(false)} className="download">
+          <Link
+            to="/download/"
+            onClick={() => setOpen(false)}
+            className="download"
+            title={available ? t.nav[5] : pages[lang].status}
+            aria-current={pathname.startsWith('/download') ? 'page' : undefined}
+          >
             <Download size={16} strokeWidth={2.2} />
             {t.nav[5]}
           </Link>

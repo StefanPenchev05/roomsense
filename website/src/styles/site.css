@@ -316,3 +316,110 @@
 .page-head p {
   margin-top: 28px;
 }
+.person,
+.foot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr;
+  align-items: center;
+  gap: 8%;
+}
+.person + .person {
+  margin-top: 54px;
+}
+.monogram,
+.person img {
+  aspect-ratio: 1.35;
+  object-fit: cover;
+  border-radius: 20px;
+}
+.monogram,
+.download-page {
+  background:
+    radial-gradient(ellipse at 50% 20%, #193875, transparent 65%),
+    linear-gradient(125deg, #0b1223, #0d1930);
+  text-align: center;
+}
+.monogram {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.monogram span {
+  font-size: clamp(72px, 8vw, 140px);
+  letter-spacing: -0.08em;
+  font-weight: 600;
+  background: linear-gradient(170deg, white, #5083ff);
+  background-clip: text;
+  color: transparent;
+}
+.monogram small {
+  position: absolute;
+  bottom: 8%;
+  color: var(--color-subtle);
+}
+.download-page {
+  min-height: 84svh;
+  display: grid;
+  place-items: center;
+  padding: 155px 0 110px;
+  background: radial-gradient(ellipse at 50% 25%, #122e62, transparent 55%), var(--color-night);
+}
+.download-page h1 {
+  font-size: clamp(2.75rem, 6vw, 6.4rem);
+}
+.download-page img {
+  filter: drop-shadow(0 10px 24px #315df564);
+}
+.closing {
+  text-align: center;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(100px, 12vw, 200px) 4%;
+}
+.closing img {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.58;
+  mask-image: linear-gradient(transparent, black 35%, black 68%, transparent);
+}
+.closing h2 {
+  max-width: 18ch;
+  margin: auto;
+}
+.foot-grid {
+  grid-template-columns: 2.4fr 1fr 1fr 1fr;
+  align-items: start;
+  gap: 6%;
+  padding-block: 64px;
+  border-top: 1px solid var(--color-line);
+}
+.foot-grid > div:not(:first-child) a {
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-subtle);
+}
+.foot-grid a:hover {
+  color: var(--color-primary) !important;
+}
+@media (max-width: 850px) {
+  .person {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .foot-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 12px;
+  }
+  .foot-grid > div:first-child,
+  .foot-grid > div:last-child {
+    grid-column: span 2;
+  }
+}
