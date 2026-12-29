@@ -71,6 +71,14 @@ impl ApiError {
     }
 }
 
+pub async fn not_found_fallback() -> ApiError {
+    ApiError::NotFound
+}
+
+pub async fn method_not_allowed_fallback() -> ApiError {
+    ApiError::MethodNotAllowed
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let status = self.status_code();
