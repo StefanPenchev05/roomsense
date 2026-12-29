@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client'
-import { Brand } from './components/Brand'
+import { BrowserRouter } from 'react-router'
 import './styles/base.css'
+import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(
-  <main className="grid min-h-svh place-items-center text-4xl">
-    <Brand />
-  </main>,
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <App />
+  </BrowserRouter>,
 )
