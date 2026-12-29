@@ -1,3 +1,32 @@
+//! API errors returned by handlers and router fallbacks.
+//!
+//! Return an [`ApiError`] directly or use it as the error type in a handler's
+//! `Result`. Axum converts it into the corresponding HTTP status and a JSON
+//! response shaped like `{"error":{"code":"...","message":"..."}}`.
+//!
+//! ```rust
+//! use axum::Json;
+//! use roomsense_backend::api::error::ApiError;
+//!
+//! async fn create_widget() -> Result<Json<&'static str>, ApiError> {
+//!     Err(ApiError::BadRequest)
+//! }
+//! ```
+//!
+//! Register the fallback handlers after routes. Each nested router needs its
+//! own fallback so unmatched paths and unsupported methods inside that router
+//! use the same JSON error format.
+//!
+//! ```ignore
+//! Router::new()
+//!     .route("/", get(handler))
+//!     .fallback(not_found_fallback)
+//!     .method_not_allowed_fallback(method_not_allowed_fallback);
+//! ```
+//!
+//! Keep detailed internal causes in server logs; public messages must remain
+//! safe to return to clients.
+
 use serde::Serialize;
 use std::borrow::Cow;
 
@@ -7,6 +36,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
+/// A safe, client-facing API error mapped to an HTTP status and JSON body.
 #[derive(Debug)]
 pub enum ApiError {
     BadRequest,
@@ -19,6 +49,7 @@ pub enum ApiError {
     ServiceUnavailable,
 }
 
+/// Stable JSON envelope used by API errors and router fallbacks.
 #[derive(Serialize)]
 struct ErrorResponse {
     error: ErrorBody,
@@ -31,6 +62,7 @@ struct ErrorBody {
 }
 
 impl ApiError {
+    /// Return the HTTP status associated with this error.
     pub fn status_code(&self) -> StatusCode {
         match self {
             Self::BadRequest => StatusCode::BAD_REQUEST,
@@ -44,6 +76,7 @@ impl ApiError {
         }
     }
 
+    /// Return the stable machine-readable code included in the JSON response.
     pub fn error_code(&self) -> &'static str {
         match self {
             Self::BadRequest => "BAD_REQUEST",
@@ -57,6 +90,7 @@ impl ApiError {
         }
     }
 
+    /// Return a safe message for clients; do not include internal error details.
     pub fn public_message(&self) -> &'static str {
         match self {
             Self::BadRequest => "The request was invalid.",
@@ -71,10 +105,12 @@ impl ApiError {
     }
 }
 
+/// Use with [`axum::Router::fallback`] for paths that do not match a route.
 pub async fn not_found_fallback() -> ApiError {
     ApiError::NotFound
 }
 
+/// Use with [`axum::Router::method_not_allowed_fallback`] for unsupported methods.
 pub async fn method_not_allowed_fallback() -> ApiError {
     ApiError::MethodNotAllowed
 }
@@ -85,6 +121,7 @@ impl IntoResponse for ApiError {
         let code = self.error_code();
         let message = self.public_message();
 
+        // Log server-side failures without exposing internal diagnostics in the response.
         match self {
             Self::Internal => tracing::error!(error_code = %code, "internal API error"),
             Self::ServiceUnavailable => {
