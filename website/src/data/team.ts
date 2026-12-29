@@ -19,6 +19,7 @@ export const team: Member[] = [
   },
   {
     name: 'Polina Tapal',
+    portrait: 'team/polina-tapal.webp',
     profile: {
       en: { role: 'Arduino developer' },
       fr: { role: 'Développeuse Arduino' },
@@ -26,6 +27,7 @@ export const team: Member[] = [
   },
   {
     name: 'Tudor Pristav',
+    portrait: 'team/tudor-pristav.webp',
     profile: {
       en: { role: 'Software developer' },
       fr: { role: 'Développeur logiciel' },
@@ -33,6 +35,7 @@ export const team: Member[] = [
   },
   {
     name: 'Anastasiia Shkamerda',
+    portrait: 'team/anastasiia-shkamerda.webp',
     profile: {
       en: { role: 'UX/UI designer & frontend developer' },
       fr: { role: 'Designer UX/UI et développeuse front-end' },
@@ -40,6 +43,7 @@ export const team: Member[] = [
   },
   {
     name: 'Nikita Tronciu',
+    portrait: 'team/nikita-tronciu.webp',
     profile: {
       en: { role: 'Marketing & frontend development' },
       fr: { role: 'Marketing et développement front-end' },
@@ -47,6 +51,7 @@ export const team: Member[] = [
   },
   {
     name: 'Nicolle Blanco',
+    portrait: 'team/nicolle-blanco.webp',
     profile: {
       en: { role: 'Marketing & UX/UI design' },
       fr: { role: 'Marketing et design UX/UI' },
@@ -54,6 +59,7 @@ export const team: Member[] = [
   },
   {
     name: 'Stefan Penchev',
+    portrait: 'team/stefan-penchev.webp',
     profile: {
       en: { role: 'Software engineer · Backend & DevOps' },
       fr: { role: 'Ingénieur logiciel · Back-end et DevOps' },

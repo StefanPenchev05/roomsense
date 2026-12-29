@@ -1,5 +1,7 @@
 # Art direction and asset provenance
 
+The six portraits in `public/team/` are square WebP thumbnails of photos supplied by the RoomSense team. The original files and embedded metadata stay out of the website.
+
 The logo is the existing vector mark in `desktop/branding`. The WOFF2 is a Latin, punctuation and subscript subset of `desktop/assets/fonts/Inter.ttf` made with fonttools. Its licence travels with the site. The preview is live HTML and SVG based on the Flutter source. The social card at `public/social.jpg` is a 1200 × 630 browser capture with controls hidden and spacing adjusted.
 
 The built-in imagegen tool supplied the following illustrative artwork. All selected files are in `website/public`, converted to WebP with cwebp. The wide classroom, seminar, lab and hardware images also have smaller `-sm` variants. The prompt names below correspond to the final files. Hardware is a conceptual illustration of two common boards. Connector positions, reference board models and visual details are illustrative only. No generated people appear on this site.

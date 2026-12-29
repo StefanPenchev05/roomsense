@@ -26,7 +26,7 @@ export function People({ full = false }: { full?: boolean }) {
                 {person.portrait ? (
                   <img src={asset(person.portrait)} alt={person.name} loading="lazy" />
                 ) : (
-                  <div className="monogram" aria-hidden="true">
+                  <div className="monogram" aria-hidden="true" title={s.portrait}>
                     <span>
                       {person.name
                         .split(' ')
@@ -62,9 +62,6 @@ export function People({ full = false }: { full?: boolean }) {
             )
           })}
           <div className="team-more">
-            {team.some((person) => !person.portrait) && (
-              <p className="text-sm text-muted">{s.portrait}</p>
-            )}
             {full ? (
               <a className="text-link" href={repository}>
                 {s.project}

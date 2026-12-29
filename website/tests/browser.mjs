@@ -42,6 +42,17 @@ async function checkTeam(p, lang) {
     await people.locator('.monogram').count(),
     team.filter((member) => !member.portrait).length,
   )
+  await p.locator('.roster').scrollIntoViewIfNeeded()
+  const portraits = await people.locator('img').evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => image.decode()))
+    return images.map((image) => [image.alt, image.getAttribute('src')])
+  })
+  assert.deepEqual(
+    portraits,
+    team
+      .filter((member) => member.portrait)
+      .map((member) => [member.name, site.pathname + member.portrait]),
+  )
   await checkWidth(p)
 }
 try {
