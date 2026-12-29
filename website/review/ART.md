@@ -1,6 +1,6 @@
 # Art direction and asset provenance
 
-The six portraits in `public/team/` are square WebP thumbnails of photos supplied by the RoomSense team. The original files and embedded metadata stay out of the website.
+The seven portraits in `public/team/` are square WebP thumbnails of photos supplied by the RoomSense team. The original files and embedded metadata stay out of the website.
 
 The logo is the existing vector mark in `desktop/branding`. The WOFF2 is a Latin, punctuation and subscript subset of `desktop/assets/fonts/Inter.ttf` made with fonttools. Its licence travels with the site. The preview is live HTML and SVG based on the Flutter source. The social card at `public/social.jpg` is a 1200 × 630 browser capture with controls hidden and spacing adjusted.
 

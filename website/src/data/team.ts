@@ -31,6 +31,7 @@ export const team: Member[] = [
   },
   {
     name: 'Vanislav Velikov',
+    portrait: 'team/vanislav-velikov.webp',
     profile: {
       en: {
         role: 'Arduino developer',
