@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+@font-face {
+  font-family: Inter;
+  src: url('/inter.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-night: #060910;
+  --color-ink: #f3f5fc;
+  --color-subtle: #c1cbde;
+  --color-muted: #9aaac4;
+  --color-surface: #151922;
+  --color-panel: #202633;
+  --color-sidebar: #10141d;
+  --color-line: #2d3545;
+  --color-brand: #315df5;
+  --color-primary: #92b2ff;
+  --color-selected: #233963;
+  --color-temperature: #3876fa;
+  --color-humidity: #12ac9c;
+  --color-co2: #9060e9;
+  --color-noise: #f29739;
+  --color-healthy: #18b68a;
+  --color-warning: #f6ab38;
+  --color-critical: #f45d67;
+}
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-padding-top: 84px;
+    background: var(--color-night);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 4px;
+  }
+  button,
+  a,
+  summary,
+  input[type='range'],
+  select {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button,
+  a {
+    transition:
+      background 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      transform 0.15s;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.05em;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 6.6vw, 6.75rem);
+  }
+  h2 {
+    font-size: clamp(2.1rem, 4.35vw, 4.25rem);
+  }
+  h3 {
+    font-size: clamp(1.3rem, 2vw, 1.8rem);
+    letter-spacing: -0.035em;
+  }
+  p {
+    line-height: 1.6;
+    color: var(--color-subtle);
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-selected);
+  }
+}
+@utility wrap-site {
+  width: min(89%, 1232px);
+  margin-inline: auto;
+}
+@utility space-site {
+  padding-block: clamp(4.5rem, 9vw, 9rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
