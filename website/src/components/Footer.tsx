@@ -10,7 +10,7 @@ export function Closing() {
   const { lang, t } = useText()
   return (
     <section className="closing">
-      <img loading="lazy" src={asset('hall.webp')} alt="" />
+      <img width="1862" height="845" loading="lazy" src={asset('hall.webp')} alt="" />
       <h2>{pages[lang].close}</h2>
       <Link to={available ? '/download/' : '/#ranking'} className="btn primary mt-8">
         {available ? t.nav[5] : t.explore}

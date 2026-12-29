@@ -9,13 +9,23 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="scene" aria-hidden="true">
-        <img
-          src={asset('hall.webp')}
-          srcSet={asset('hall-sm.webp') + ' 900w, ' + asset('hall.webp') + ' 1862w'}
-          sizes="100vw"
-          fetchPriority="high"
-          alt=""
-        />
+        <picture>
+          <source
+            width="920"
+            height="1227"
+            media="(max-width:650px)"
+            srcSet={asset('hall-mobile.webp')}
+          />
+          <img
+            src={asset('hall.webp')}
+            width="1862"
+            height="845"
+            srcSet={asset('hall-sm.webp') + ' 900w, ' + asset('hall.webp') + ' 1862w'}
+            sizes="100vw"
+            fetchPriority="high"
+            alt=""
+          />
+        </picture>
       </div>
       <div className="headline">
         <h1>

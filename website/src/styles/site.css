@@ -102,7 +102,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: fill;
+  object-fit: cover;
+  mask-image: linear-gradient(transparent, black 16%, black 80%, transparent);
   opacity: 0.82;
 }
 .scene::after {
@@ -189,7 +190,7 @@
   }
   .toggle {
     display: inline-flex;
-    margin-right: -10px;
+    margin-right: 0;
   }
   .mast-row {
     height: 72px;
@@ -432,5 +433,16 @@
   }
   :lang(fr) .mast nav {
     font-size: 13px;
+  }
+}
+@media (min-width: 651px) {
+  .scene img {
+    height: auto;
+    top: clamp(60px, calc(310px - 17vw), 190px);
+  }
+}
+@media (max-width: 650px) {
+  .scene img {
+    object-position: center 73%;
   }
 }

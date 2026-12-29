@@ -23,16 +23,28 @@ export function App() {
     document.documentElement.lang = lang
   }, [lang])
   useEffect(() => {
+    if (!document.querySelector('.reveal-mask')) return
+    const media = matchMedia(
+      '(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 660px)',
+    )
     let disposed = false
     let cleanup: (() => void) | undefined
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const enable = () => {
+      if (!media.matches) return
+      media.removeEventListener('change', enable)
       import('./animation/scroll')
         .then((module) => {
           if (!disposed) cleanup = module.start()
         })
-        .catch(() => {})
+        .catch(() => {
+          /* All content is visible without motion. */
+        })
+    }
+    media.addEventListener('change', enable)
+    enable()
     return () => {
       disposed = true
+      media.removeEventListener('change', enable)
       cleanup?.()
     }
   }, [pathname, lang])
