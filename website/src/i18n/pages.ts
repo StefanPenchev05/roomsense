@@ -3,7 +3,7 @@ export const pages = {
     people: 'The people behind RoomSense.',
     origin:
       'RoomSense began as an educational IoT project with a practical question. If two classrooms are free, what would help a teacher choose between them?',
-    portrait: 'Portrait pending approval',
+    portrait: 'Team photos coming soon.',
     about: 'Meet the team',
     project: 'View project on GitHub',
     close: 'Find a room that fits your next lesson.',
@@ -27,7 +27,7 @@ export const pages = {
     people: 'L’équipe RoomSense.',
     origin:
       'RoomSense est né d’un projet pédagogique sur les objets connectés. Quand deux salles sont libres, comment aider un enseignant à choisir ?',
-    portrait: 'Portrait en attente de validation',
+    portrait: 'Les portraits de l’équipe seront bientôt disponibles.',
     about: 'Découvrir l’équipe',
     project: 'Voir le projet sur GitHub',
     close: 'Trouvez une salle adaptée à votre prochain cours.',

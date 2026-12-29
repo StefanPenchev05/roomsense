@@ -5,21 +5,58 @@ type Member = {
   portrait?: string
   github?: string
   linkedin?: string
-  profile: Record<Language, { role: string; bio: string }>
+  profile: Record<Language, { role: string; bio?: string }>
 }
-// Public attribution from the repository. Add optional links only with approval.
+
+// Names and roles supplied by the team. Add portraits, biographies and links with approval.
 export const team: Member[] = [
+  {
+    name: 'Yanislav Velikob',
+    profile: {
+      en: { role: 'Arduino developer' },
+      fr: { role: 'Développeur Arduino' },
+    },
+  },
+  {
+    name: 'Polina Tapal',
+    profile: {
+      en: { role: 'Arduino developer' },
+      fr: { role: 'Développeuse Arduino' },
+    },
+  },
+  {
+    name: 'Tudor Pristav',
+    profile: {
+      en: { role: 'Software developer' },
+      fr: { role: 'Développeur logiciel' },
+    },
+  },
+  {
+    name: 'Anastasiia Shkamerda',
+    profile: {
+      en: { role: 'UX/UI designer & frontend developer' },
+      fr: { role: 'Designer UX/UI et développeuse front-end' },
+    },
+  },
+  {
+    name: 'Nikita Tronciu',
+    profile: {
+      en: { role: 'Marketing & frontend development' },
+      fr: { role: 'Marketing et développement front-end' },
+    },
+  },
+  {
+    name: 'Nicolle Blanco',
+    profile: {
+      en: { role: 'Marketing & UX/UI design' },
+      fr: { role: 'Marketing et design UX/UI' },
+    },
+  },
   {
     name: 'Stefan Penchev',
     profile: {
-      en: {
-        role: 'Software developer',
-        bio: 'Stefan developed the Flutter desktop prototype, including teaching profiles and room comparisons. His work connects the readings a teacher sees to the checks and scores behind a recommendation.',
-      },
-      fr: {
-        role: 'Développeur logiciel',
-        bio: 'Stefan a développé le prototype Flutter, notamment les profils de cours et la comparaison des salles. Son travail relie les mesures présentées aux enseignants aux vérifications et aux scores qui expliquent chaque recommandation.',
-      },
+      en: { role: 'Software engineer · Backend & DevOps' },
+      fr: { role: 'Ingénieur logiciel · Back-end et DevOps' },
     },
   },
 ]

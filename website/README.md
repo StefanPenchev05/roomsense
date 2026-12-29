@@ -53,7 +53,9 @@ Vite builds the client and a temporary build-time renderer. The latter emits one
 
 ## Update the team
 
-Edit `src/data/team.ts`. Add only verified names, roles and contributor-approved biographies in both languages. Put an approved portrait in `public/team/` as an optimised WebP. Use a relative value such as `team/portrait.webp` for `portrait`. Supply approved public URLs in the optional `github` or `linkedin` fields. Missing images render labelled initials. Leave unverified contact details out. Check both the homepage and the team page at phone and desktop sizes.
+Edit `src/data/team.ts` to update the homepage and team page together. Provide each verified name once and set `profile.en.role` and `profile.fr.role`. Contributor-approved biographies (`bio` in each language) and public `github` or `linkedin` links are optional and appear on the team page.
+
+Place approved portraits in `public/team/` as optimised WebP files with a square crop. Set each member’s `portrait` to a relative path such as `team/portrait.webp`. Missing images show initials. The shared photo notice disappears automatically when everyone has a portrait. Check both pages in English and French at phone and desktop sizes.
 
 ## Publish an application release
 

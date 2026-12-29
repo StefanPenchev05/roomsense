@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { available } from '../src/data/releases.ts'
 import { site } from '../src/data/site.ts'
+import { team } from '../src/data/team.ts'
 
 const browser = await chromium.launch()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
@@ -27,6 +28,22 @@ async function open(width) {
 async function checkWidth(p) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize().width)
 }
+async function checkTeam(p, lang) {
+  const people = p.locator('.person')
+  assert.deepEqual(
+    await people.getByRole('heading').allTextContents(),
+    team.map((member) => member.name),
+  )
+  assert.deepEqual(
+    await people.locator('p:first-of-type').allTextContents(),
+    team.map((member) => member.profile[lang].role),
+  )
+  assert.equal(
+    await people.locator('.monogram').count(),
+    team.filter((member) => !member.portrait).length,
+  )
+  await checkWidth(p)
+}
 try {
   const page = await open(1440)
   await page.getByRole('button', { name: /Humidity/ }).click()
@@ -44,6 +61,10 @@ try {
   assert.match(await winner.textContent(), /Lab 204/)
   await page.getByText('Compare comfort ratings').click()
   await page.locator('.compare table').waitFor()
+  await checkTeam(page, 'en')
+  await page.getByRole('link', { name: 'Meet the team' }).click()
+  await page.locator('.team-page').waitFor()
+  await checkTeam(page, 'en')
   await page.locator('header').getByText('Technology', { exact: true }).first().click()
   await page.reload()
   await page.getByRole('button', { name: 'PostgreSQL', exact: true }).click()
@@ -55,7 +76,10 @@ try {
     await checkWidth(mobile)
     await mobile.getByLabel(/Switch to French/).click()
     await mobile.locator('html[lang=fr]').waitFor()
-    await checkWidth(mobile)
+    await checkTeam(mobile, 'fr')
+    await mobile.getByRole('link', { name: 'Découvrir l’équipe' }).click()
+    await mobile.locator('.team-page').waitFor()
+    await checkTeam(mobile, 'fr')
     if (width < 1000) {
       const menu = mobile.getByRole('button', { name: 'Menu' })
       await menu.click()
