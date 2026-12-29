@@ -10,8 +10,8 @@ const browser = await chromium.launch()
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
 const root = 'http://127.0.0.1:' + server.httpServer.address().port + site.pathname
 const errors = []
-async function open(width) {
-  const p = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+async function open(width, reducedMotion = 'reduce') {
+  const p = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion })
   p.setDefaultTimeout(12000)
   p.on('pageerror', (error) => errors.push(error.message))
   p.on('console', (message) => {
@@ -38,15 +38,20 @@ async function checkTeam(p, lang) {
     await people.locator('p:first-of-type').allTextContents(),
     team.map((member) => member.profile[lang].role),
   )
+  assert.deepEqual(
+    await people.locator('.person-story').allTextContents(),
+    team.map((member) => member.profile[lang].story),
+  )
   assert.equal(
     await people.locator('.monogram').count(),
     team.filter((member) => !member.portrait).length,
   )
-  await p.locator('.roster').scrollIntoViewIfNeeded()
-  const portraits = await people.locator('img').evaluateAll(async (images) => {
-    await Promise.all(images.map((image) => image.decode()))
-    return images.map((image) => [image.alt, image.getAttribute('src')])
-  })
+  const portraits = []
+  for (const image of await people.locator('img').all()) {
+    await image.scrollIntoViewIfNeeded()
+    await image.evaluate((img) => img.decode())
+    portraits.push([await image.getAttribute('alt'), await image.getAttribute('src')])
+  }
   assert.deepEqual(
     portraits,
     team
@@ -54,6 +59,21 @@ async function checkTeam(p, lang) {
       .map((member) => [member.name, site.pathname + member.portrait]),
   )
   await checkWidth(p)
+}
+async function checkChapters(p) {
+  await p.locator('.roster.tracking').waitFor()
+  const buttons = p.locator('.team-dial button')
+  const last = team.length - 1
+  for (const i of [0, Math.floor(last / 2), last, 1]) {
+    await p
+      .locator('.person-copy')
+      .nth(i)
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await p.locator('.current #member-' + i).waitFor()
+    assert.equal(await buttons.nth(i).getAttribute('aria-current'), 'step')
+  }
+  await buttons.first().press('Enter')
+  await p.locator('.team-dial button:first-child[aria-current="step"]').waitFor()
 }
 try {
   const page = await open(1440)
@@ -107,6 +127,15 @@ try {
     if (!available) assert.equal(await mobile.locator('.download-page a').count(), 2)
     await mobile.close()
   }
+  const story = await open(1440, 'no-preference')
+  await checkChapters(story)
+  await story.getByRole('link', { name: 'Meet the team' }).click()
+  await story.locator('.team-page').waitFor()
+  await checkChapters(story)
+  await story.emulateMedia({ reducedMotion: 'reduce' })
+  await story.locator('.team-dial').waitFor({ state: 'hidden' })
+  await checkTeam(story, 'en')
+  await story.close()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

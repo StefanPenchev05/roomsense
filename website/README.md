@@ -53,7 +53,7 @@ Vite builds the client and a temporary build-time renderer. The latter emits one
 
 ## Update the team
 
-Edit `src/data/team.ts` to update the homepage and team page together. Provide each verified name once and set `profile.en.role` and `profile.fr.role`. Contributor-approved biographies (`bio` in each language) and public `github` or `linkedin` links are optional and appear on the team page.
+Edit `src/data/team.ts` to update the homepage and team page together. Array order controls the story and chapter numbers. Provide each verified name once. In both `profile.en` and `profile.fr`, set the verified `role`, a short `chapter` title and a `story` paragraph. The story follows a teacher looking for a quiet room for twelve. Keep the example consistent across chapters. Contributor-approved biographies (`bio` in each language) and public `github` or `linkedin` links are optional and appear on the team page.
 
 Place approved portraits in `public/team/` as optimised square WebP thumbnails without embedded metadata. Set each member’s `portrait` to a relative path such as `team/portrait.webp`. Leave the field unset to show initials while a photo is pending. Check both pages in English and French at phone and desktop sizes.
 

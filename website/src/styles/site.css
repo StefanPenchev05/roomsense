@@ -317,73 +317,6 @@
 .page-head p {
   margin-top: 28px;
 }
-.team-page {
-  padding-top: clamp(124px, 12vw, 180px);
-  background: radial-gradient(ellipse at 68% 0, #122750, transparent 56%);
-}
-.team-intro {
-  margin-bottom: clamp(40px, 5vw, 72px);
-}
-.team-intro h1 {
-  font-size: clamp(2.6rem, 4.6vw, 4.4rem);
-}
-.roster,
-.split.team-intro {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 6%;
-}
-.person,
-.team-more {
-  display: flex;
-  align-items: center;
-  gap: clamp(16px, 1.8vw, 28px);
-  padding-block: clamp(18px, 1.8vw, 28px);
-  border-top: 1px solid var(--color-line);
-}
-.person :is(h2, h3) {
-  font-size: clamp(1.2rem, 1.8vw, 1.7rem);
-  letter-spacing: -0.035em;
-}
-.person p {
-  font-size: clamp(0.9rem, 1.3vw, 1rem);
-  line-height: 1.45;
-}
-.person p:first-of-type {
-  text-wrap: balance;
-}
-.monogram,
-.person img {
-  flex: none;
-  width: clamp(64px, 6vw, 96px);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 16px;
-}
-.monogram {
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(ellipse at 50% 20%, #193875, transparent 75%),
-    linear-gradient(125deg, #0b1223, #0d1930);
-}
-.monogram span {
-  font-size: clamp(1.5rem, 2.2vw, 2.2rem);
-  letter-spacing: -0.025em;
-  font-weight: 600;
-  background: linear-gradient(170deg, white, #7d9fff);
-  background-clip: text;
-  color: transparent;
-}
-.team-more {
-  flex-direction: column;
-  justify-content: center;
-  align-items: start;
-  gap: 0;
-}
-.team-more .text-link {
-  margin-top: 0;
-}
 .download-page {
   text-align: center;
   min-height: 84svh;
@@ -437,12 +370,6 @@
 }
 .foot-grid a:hover {
   color: var(--color-primary) !important;
-}
-@media (max-width: 719px) {
-  .roster,
-  .split.team-intro {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 850px) {
   .foot-grid {
