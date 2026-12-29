@@ -54,7 +54,11 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
         </Link>
         <nav className="wide">{paths.slice(0, 5).map(item)}</nav>
         <div className="flex items-center gap-3 sm:gap-6">
-          <button className="language" onClick={switchLanguage} aria-label={t.language}>
+          <button
+            className="language"
+            onClick={switchLanguage}
+            aria-label={(french ? 'FR' : 'EN') + ' · ' + t.language}
+          >
             <Globe2 size={16} />
             {french ? 'FR' : 'EN'}
           </button>

@@ -1,10 +1,13 @@
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './styles/base.css'
 import { App } from './App'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+const app = (
   <BrowserRouter basename={import.meta.env.BASE_URL}>
     <App />
-  </BrowserRouter>,
+  </BrowserRouter>
 )
+if (root.hasChildNodes()) hydrateRoot(root, app)
+else createRoot(root).render(app)

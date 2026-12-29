@@ -38,7 +38,9 @@ export default function History() {
       <div className="legend">
         <span>Lab 204</span>
         <span>Studio</span>
-        <span>{s.limit} · 1,000 ppm</span>
+        <span>
+          {s.limit} · {(1000).toLocaleString(lang)} ppm
+        </span>
       </div>
       <div className="h-72" role="img" aria-label={s.body}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>

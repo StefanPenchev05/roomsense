@@ -1,3 +1,4 @@
+import { Metadata } from './components/Metadata'
 import { People } from './pages/Team'
 import { Download } from './pages/Download'
 import { Information } from './pages/Information'
@@ -45,6 +46,7 @@ export function App() {
   }, [pathname, hash, key])
   return (
     <Locale.Provider value={lang}>
+      <Metadata />
       <Header switchLanguage={() => setLang(lang === 'en' ? 'fr' : 'en')} />
       <main id="main" tabIndex={-1} className="outline-none">
         <Routes>

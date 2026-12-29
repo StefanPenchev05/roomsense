@@ -57,7 +57,7 @@
 .download {
   background: var(--color-ink);
   color: #0a101e;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   font-weight: 600;
   border-radius: 99px;
@@ -421,5 +421,16 @@
   .foot-grid > div:first-child,
   .foot-grid > div:last-child {
     grid-column: span 2;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1180px) {
+  :lang(fr) .mast-row {
+    width: 95%;
+  }
+  :lang(fr) .wide {
+    gap: 15px;
+  }
+  :lang(fr) .mast nav {
+    font-size: 13px;
   }
 }
