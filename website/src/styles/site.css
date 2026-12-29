@@ -289,3 +289,30 @@
     transition: translate 0.5s ease-out;
   }
 }
+.feature {
+  position: relative;
+  isolation: isolate;
+  background: #0e1420;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  padding: clamp(24px, 3vw, 48px);
+  border-radius: 18px;
+}
+.feature img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(220deg, #0009, transparent 58%);
+}
+.page-head {
+  padding: clamp(144px, 13vw, 208px) 0 clamp(80px, 8vw, 144px);
+  background: radial-gradient(ellipse at 68% 0, #122750, transparent 68%);
+}
+.page-head h1 {
+  max-width: 17ch;
+  font-size: clamp(2.6rem, 6.1vw, 6.5rem);
+  letter-spacing: -0.052em;
+}
+.page-head p {
+  margin-top: 28px;
+}

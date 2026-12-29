@@ -1,3 +1,7 @@
+import { Technology } from './sections/Technology'
+import { Tools, Audience } from './sections/Tools'
+import { Product } from './pages/Product'
+import { Engineering } from './pages/Engineering'
 import { Demos } from './demos/Demos'
 import { useState, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
@@ -40,6 +44,8 @@ export function App() {
       <Header switchLanguage={() => setLang(lang === 'en' ? 'fr' : 'en')} />
       <main id="main" tabIndex={-1} className="outline-none">
         <Routes>
+          <Route path="/technology" element={<Engineering />} />
+          <Route path="/product" element={<Product />} />
           <Route
             path="*"
             element={
@@ -47,6 +53,9 @@ export function App() {
                 <Hero />
                 <Story />
                 <Demos />
+                <Tools />
+                <Technology />
+                <Audience />
               </>
             }
           />
