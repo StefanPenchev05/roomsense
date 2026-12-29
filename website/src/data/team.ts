@@ -30,20 +30,20 @@ export const team: Member[] = [
     },
   },
   {
-    name: 'Vanislav Velikov',
-    portrait: 'team/vanislav-velikov.webp',
+    name: 'Yanislav Velikov',
+    portrait: 'team/yanislav-velikov.webp',
     profile: {
       en: {
         role: 'Arduino developer',
         chapter: 'The next reading',
         story:
-          'The room was quiet at nine. Is it still quiet at ten? Vanislav works alongside Polina on Arduino. Their challenge is to send each reading with the time and the ID of the device that took it.',
+          'The room was quiet at nine. Is it still quiet at ten? Yanislav works alongside Polina on Arduino. Their challenge is to send each reading with the time and the ID of the device that took it.',
       },
       fr: {
         role: 'Développeur Arduino',
         chapter: 'La mesure suivante',
         story:
-          'La salle était calme à neuf heures. L’est-elle encore à dix heures ? Vanislav travaille avec Polina sur Arduino. Leur défi est de transmettre chaque mesure avec l’heure et l’identifiant du capteur.',
+          'La salle était calme à neuf heures. L’est-elle encore à dix heures ? Yanislav travaille avec Polina sur Arduino. Leur défi est de transmettre chaque mesure avec l’heure et l’identifiant du capteur.',
       },
     },
   },

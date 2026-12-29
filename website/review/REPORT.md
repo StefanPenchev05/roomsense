@@ -69,4 +69,4 @@ Local Chrome at `http://127.0.0.1:4182/roomsense/` served the production files w
 | ---------------------------------------- | ------------------------------------- | ------------------------------------ | ------------------------------- |
 | [![Desktop](desktop.webp)](desktop.webp) | [![Tablet](tablet.webp)](tablet.webp) | [![Phone](mobile.webp)](mobile.webp) | [![Menu](menu.webp)](menu.webp) |
 
-[Classrooms](rooms.webp) · [Product](product.webp) · [Trends](history.webp) · [Ranking](ranking.webp) · [Hardware](hardware.webp) · [Architecture](architecture.webp) · [Homepage story](team-home.webp) · [Team](team.webp) · [Vanislav’s chapter](team-vanislav.webp) · [Team on mobile in French](team-fr-mobile.webp) · [Download](download.webp) · [Closing](closing.webp)
+[Classrooms](rooms.webp) · [Product](product.webp) · [Trends](history.webp) · [Ranking](ranking.webp) · [Hardware](hardware.webp) · [Architecture](architecture.webp) · [Homepage story](team-home.webp) · [Team](team.webp) · [Yanislav’s chapter](team-yanislav.webp) · [Team on mobile in French](team-fr-mobile.webp) · [Download](download.webp) · [Closing](closing.webp)
