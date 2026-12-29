@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#83c7ff"/><stop offset="1" stop-color="#497aff"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" x2="0.5" y1="0" y2="1">
+      <stop stop-color="#316dfc"/><stop offset="1" stop-color="#2540d7"/>
+    </linearGradient>
+    <clipPath id="cube">
+      <path d="M27.5 2.8 Q32 .35 36.5 2.8 L56 13.45 Q60 15.65 60 20.25 V43.75 Q60 48.35 56 50.55 L36.5 61.2 Q32 63.65 27.5 61.2 L8 50.55 Q4 48.35 4 43.75 V20.25 Q4 15.65 8 13.45 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#cube)">
+    <path d="M0 0H64V64H0Z" fill="url(#side)"/>
+    <path d="M0 0H32V64H0Z" fill="#397eff"/>
+    <path d="M0 0H64V12L32 29.5 0 12Z" fill="url(#top)"/>
+    <path d="M-1 29L17 39L23 31L31 49L39 35L46 37L65 26" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
