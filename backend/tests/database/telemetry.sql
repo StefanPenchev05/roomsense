@@ -21,6 +21,18 @@ SELECT pg_temp.reject('23514', $$UPDATE telemetry.measurements SET value='Infini
 SELECT pg_temp.reject('23514', $$UPDATE telemetry.measurements SET measurement_type_id=2,value=101$$);
 SELECT pg_temp.reject('23514', $$UPDATE telemetry.measurements SET quality='missing',value=0$$);
 
+-- The FK could succeed at statement end even though no bounds were visible at insert.
+SELECT pg_temp.reject('23503', $$
+    WITH raw AS (
+        INSERT INTO telemetry.measurements
+            (device_id,room_id,message_id,measured_at,received_at,measurement_type_id,quality,value)
+        SELECT device_id,room_id,message_id,measured_at,received_at,5,'valid',300 FROM telemetry.ingested_messages
+        RETURNING measurement_type_id
+    )
+    INSERT INTO telemetry.measurement_types (id,code,name,unit,valid_min,valid_max)
+    SELECT measurement_type_id,'test','Test','%',0,100 FROM raw
+$$);
+
 -- A tie is broken by message key. The delayed third insert must not displace m2.
 INSERT INTO telemetry.ingested_messages
     (device_id,message_id,assignment_id,room_id,schema_version,payload_hash,measured_at,received_at)

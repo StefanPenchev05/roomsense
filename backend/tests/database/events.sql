@@ -11,6 +11,22 @@ UPDATE alerts.alerts SET resolved_at=now();
 INSERT INTO alerts.alerts (rule_id,rule_version,room_id) SELECT rule_id,version,room_id FROM alerts.rule_versions;
 SELECT pg_temp.verify((SELECT count(*)=2 FROM alerts.acknowledgements), 'personal acknowledgements survive resolution');
 
+-- A rule inserted after its incident in the same statement cannot bypass scope.
+SELECT pg_temp.reject('23503', $$
+    WITH incident AS (
+        INSERT INTO alerts.alerts (rule_id,rule_version,room_id)
+        SELECT a.id,2,r.id FROM alerts.rules a CROSS JOIN rooms.rooms r WHERE code='B'
+        RETURNING rule_id
+    )
+    INSERT INTO alerts.rule_versions (rule_id,version,room_id,measurement_type_id,severity,operator,threshold)
+    SELECT rule_id,2,r.id,1,'warning','>',1 FROM incident CROSS JOIN rooms.rooms r WHERE code='A'
+$$);
+-- An existing global rule still accepts the other room.
+INSERT INTO alerts.rule_versions (rule_id,version,measurement_type_id,severity,operator,threshold)
+SELECT id,2,1,'warning','>',1 FROM alerts.rules;
+INSERT INTO alerts.alerts (rule_id,rule_version,room_id)
+SELECT a.id,2,r.id FROM alerts.rules a CROSS JOIN rooms.rooms r WHERE code='B';
+
 INSERT INTO availability.calendar_sources (provider,external_source_id) VALUES ('test','tenant');
 INSERT INTO availability.room_calendars (source_id,room_id,external_calendar_id)
 SELECT s.id,r.id,r.code FROM availability.calendar_sources s CROSS JOIN rooms.rooms r;
