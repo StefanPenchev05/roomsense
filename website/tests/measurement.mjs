@@ -7,6 +7,16 @@ export async function checkMeasurement(page, reduced) {
   const section = page.locator('#flow')
   const nodes = section.locator('.flow button')
   const resume = section.locator('.resume')
+  const contents = [
+    '.sensor-view',
+    '.payload',
+    '.gate-lock',
+    '.slab',
+    '.hub',
+    '.commit-point',
+    '.qualified',
+    '.recommend',
+  ]
   const count = await nodes.count()
   assert.equal(count, 8)
   const seek = (i) =>
@@ -26,6 +36,10 @@ export async function checkMeasurement(page, reduced) {
             el.dataset.visible === String(n === i),
         ),
       index,
+    )
+    await page.waitForFunction(
+      (selector) => Number(getComputedStyle(document.querySelector(selector)).opacity) === 1,
+      contents[index],
     )
     assert.equal(await nodes.nth(index).getAttribute('aria-pressed'), 'true')
     assert.equal(await section.locator('h3').textContent(), await nodes.nth(index).textContent())
@@ -55,6 +69,11 @@ export async function checkMeasurement(page, reduced) {
   await page.setViewportSize({ width: 1440, height: 900 })
   if (!reduced) {
     await page.locator('#flow.following').waitFor()
+    // The classroom should be visible before the close-up, even after refresh.
+    await section.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 0.65 * innerHeight))
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector('.sensor-view')).opacity === '0',
+    )
     for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0]) {
       await seek(i)
       await frame(i)

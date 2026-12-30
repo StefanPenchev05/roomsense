@@ -15,6 +15,15 @@ const chapters = [
 // Each chapter owns one timeline unit. The middle of every unit is a
 // readable resting frame, also used for direct selection.
 function createFilm(shots: HTMLElement[]) {
+  // A paused timeline can be refreshed before later tweens initialise.
+  // Keep the finished layers out of the incoming shot during its crossfade.
+  gsap.set(
+    '.payload, .tunnel ellipse, .slab, .hub, .disk, .history-fill, .commit-point, .qualified, .factor, .terminal .tiles, .recommend',
+    { opacity: 0 },
+  )
+  gsap.set('.history-line', { strokeDasharray: 1, strokeDashoffset: 1 })
+  gsap.set('.place i', { scaleX: 0 })
+  gsap.set('.terminal .plot', { clipPath: 'inset(0 100% 0 0)' })
   const film = gsap.timeline({ paused: true, defaults: { ease: 'power1.inOut' } })
   shots.forEach((shot, index) => {
     const lens = shot.querySelector('.lens')
@@ -144,16 +153,22 @@ export function telemetry(route: HTMLElement) {
   let play: gsap.core.Tween | undefined
 
   // Enter the room before the pinned journey begins.
-  gsap.fromTo(
-    '.sensor-view',
-    { opacity: 0, scale: 1.34 },
-    {
-      opacity: 1,
-      scale: 1.02,
-      ease: 'power1.inOut',
-      scrollTrigger: { trigger: route, start: 'top 78%', end: 'top 15%', scrub: true },
-    },
-  )
+  gsap.set('.sensor-view, .journey .sample strong', { opacity: 0 })
+  gsap
+    .timeline({
+      scrollTrigger: { trigger: route, start: 'top 52%', end: 'top 76px', scrub: true },
+    })
+    .fromTo(
+      '.sensor-view',
+      { opacity: 0, scale: 1.34 },
+      { opacity: 1, scale: 1.02, ease: 'power1.inOut', duration: 1 },
+    )
+    .fromTo(
+      '.journey .sample strong',
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.56 },
+      0.32,
+    )
   function fit() {
     route.classList.toggle('following', stage.scrollHeight <= innerHeight - 88)
   }
