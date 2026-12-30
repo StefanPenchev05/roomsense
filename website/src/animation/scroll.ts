@@ -1,3 +1,4 @@
+import { exploreHardware } from './hardware'
 import { compare } from './comparison'
 import { decide } from './decision'
 import { transitions } from './transitions'
@@ -24,6 +25,7 @@ export function start() {
       const resetPair = pair && compare(pair)
       const sequence = document.querySelector<HTMLElement>('.sequence')
       const resetDecision = sequence && decide(sequence)
+      const resetHardware = exploreHardware()
       transitions()
       const roster = document.querySelector<HTMLElement>('.roster')
       const resetPeople = roster && trackPeople(roster)
@@ -64,6 +66,7 @@ export function start() {
         resize.disconnect()
         resetPeople?.()
         opening?.destroy()
+        resetHardware?.()
         resetPair?.()
         resetDecision?.()
         document.removeEventListener('roomsense:jump', jump)
