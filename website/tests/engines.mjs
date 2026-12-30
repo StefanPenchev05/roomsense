@@ -1,5 +1,6 @@
 import console from 'node:console'
 import { chromium, webkit } from 'playwright'
+import { checkMeasurement } from './measurement.mjs'
 import { preview } from 'vite'
 import { site } from '../src/data/site.ts'
 import { checkPriorities } from './layout.mjs'
@@ -20,6 +21,7 @@ try {
         page.setDefaultTimeout(9000)
         await page.goto(root, { waitUntil: 'networkidle' })
         await checkPriorities(page)
+        await checkMeasurement(page, reducedMotion === 'reduce')
         await page.close()
         if (errors.length) throw errors[0]
       }

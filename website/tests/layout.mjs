@@ -15,6 +15,9 @@ export async function checkPriorities(page) {
       const panel = controls.getBoundingClientRect()
       const labels = Array.from(controls.querySelectorAll('label'))
       return {
+        // The parent scales during its scroll entrance. Check layout stability
+        // in CSS pixels and use the rendered rectangles for collision checks.
+        layoutWidth: svg.clientWidth,
         width: box.width,
         height: box.height,
         fits:
@@ -49,7 +52,10 @@ export async function checkPriorities(page) {
       assert.equal(await slider.inputValue(), '10')
       if (i === 3) assert.match(await winner.textContent(), /Studio/)
       const current = await measure()
-      assert.ok(current.fits && Math.abs(before.width - current.width) < 1)
+      assert.ok(
+        current.fits && current.layoutWidth === before.layoutWidth,
+        JSON.stringify({ width, i, before, current }),
+      )
       await page.locator('.reset').click()
       assert.match(await winner.textContent(), /Lab 204/)
     }
