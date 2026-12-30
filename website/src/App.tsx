@@ -23,7 +23,7 @@ export function App() {
     document.documentElement.lang = lang
   }, [lang])
   useEffect(() => {
-    if (!document.querySelector('.reveal-mask, .roster')) return
+    if (!document.querySelector('.hero, .tech-zone, .roster, .demo-slot')) return
     const media = matchMedia(
       '(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 660px)',
     )

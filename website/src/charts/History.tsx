@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Area,
   CartesianGrid,
@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { useReducedMotion } from 'motion/react'
+import { useInView, useReducedMotion } from 'motion/react'
 import { history } from '../data/demo'
 import { product } from '../i18n/product'
 import { useText } from '../i18n/locale'
@@ -20,6 +20,8 @@ export default function History() {
   const s = product[lang]
   const [range, set] = useState(0)
   const data = history(range ? 24 : 6)
+  const chart = useRef<HTMLDivElement>(null)
+  const entered = useInView(chart, { once: true, amount: 0.16 })
   const animate = useReducedMotion() === false
   return (
     <div className="demo-box history">
@@ -42,7 +44,12 @@ export default function History() {
           {s.limit} · {(1000).toLocaleString(lang)} ppm
         </span>
       </div>
-      <div className="h-72" role="img" aria-label={s.body}>
+      <div
+        ref={chart}
+        className={entered ? 'h-72 chart-drawn' : 'h-72'}
+        role="img"
+        aria-label={s.body}
+      >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart
             data={data}

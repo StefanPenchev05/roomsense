@@ -1,3 +1,6 @@
+import { compare } from './comparison'
+import { decide } from './decision'
+import { transitions } from './transitions'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
@@ -16,36 +19,12 @@ export function start() {
       gsap.ticker.add(tick)
       const hero = document.querySelector<HTMLElement>('.hero')
       const opening = hero && directHero(hero)
-      document.querySelectorAll('.reveal-mask').forEach((el) => {
-        gsap.from(el, {
-          clipPath: 'inset(12% 0 10% 0 round 20px)',
-          scrollTrigger: { trigger: el, start: 'top 95%', end: 'center 62%', scrub: true },
-        })
-      })
-      const icons = document.querySelectorAll('.signal div')
-      const steps = document.querySelectorAll('.step')
-      if (steps.length) {
-        gsap.fromTo(
-          '.signal',
-          { '--progress': 0 },
-          {
-            '--progress': 1,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: steps[0],
-              start: 'center center',
-              endTrigger: steps[2],
-              end: 'center center',
-              scrub: true,
-              onUpdate: (self) =>
-                icons.forEach((icon, i) =>
-                  icon.classList.toggle('lit', i === Math.round(self.progress * 2)),
-                ),
-            },
-          },
-        )
-        icons[0].classList.add('lit')
-      }
+
+      const pair = document.querySelector<HTMLElement>('#comparison')
+      const resetPair = pair && compare(pair)
+      const sequence = document.querySelector<HTMLElement>('.sequence')
+      const resetDecision = sequence && decide(sequence)
+      transitions()
       const roster = document.querySelector<HTMLElement>('.roster')
       const resetPeople = roster && trackPeople(roster)
       function go(target: HTMLElement, immediate = false) {
@@ -85,7 +64,8 @@ export function start() {
         resize.disconnect()
         resetPeople?.()
         opening?.destroy()
-        icons.forEach((el) => el.classList.remove('lit'))
+        resetPair?.()
+        resetDecision?.()
         document.removeEventListener('roomsense:jump', jump)
         gsap.ticker.remove(tick)
         lenis.destroy()

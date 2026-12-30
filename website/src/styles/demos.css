@@ -274,3 +274,31 @@
   height: 16px;
   border-radius: 50%;
 }
+.donut circle {
+  transition:
+    stroke-dasharray 0.24s ease-out,
+    stroke-dashoffset 0.24s ease-out;
+}
+.winner {
+  padding: 18px;
+  border-left: 2px solid #57dbc6;
+  background: linear-gradient(90deg, #57dbc611, transparent);
+  border-radius: 0 12px 12px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .winner-copy {
+    animation: appear 0.24s ease-out;
+  }
+  .chart-drawn .recharts-area,
+  .chart-drawn .recharts-line {
+    animation: draw-series 0.68s ease-out;
+  }
+  @keyframes draw-series {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
