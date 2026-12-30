@@ -39,9 +39,15 @@ export async function checkCinema(page, root) {
   await page.waitForFunction(() => scrollY === 0)
   await page.locator('.see-how').click()
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('#how').getBoundingClientRect().top - 80) < 2,
+    () =>
+      !document.documentElement.classList.contains('lenis-scrolling') &&
+      Math.abs(document.querySelector('#how').getBoundingClientRect().top - 80) < 2,
   )
-  await seek(page, '.sequence', 1)
+  // The last chapter completes at center 61%, after the list bottom enters view.
+  await page
+    .locator('.sequence .explain')
+    .last()
+    .evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await opacity(page, '.result strong', true)
   await opacity(page, '.frame-2', true)
   await seek(page, '.sequence', 0)

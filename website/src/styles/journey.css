@@ -632,3 +632,22 @@
     height: 17px;
   }
 }
+.payload code {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey:not(.following) .shot {
+    transition: opacity 0.32s ease;
+  }
+  .journey:not(.following) .shot[data-visible='true'] .packet {
+    animation: transmit 0.8s ease-out;
+  }
+  @keyframes transmit {
+    from {
+      stroke-dashoffset: 0.05;
+    }
+    to {
+      stroke-dashoffset: -0.52;
+    }
+  }
+}

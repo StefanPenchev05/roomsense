@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { telemetry } from './telemetry'
 
 export function exploreHardware() {
   const board = document.querySelector<HTMLElement>('.boards')
@@ -29,29 +29,5 @@ export function exploreHardware() {
     )
 
   const route = document.querySelector<HTMLElement>('.journey')
-  if (!route) return
-  const stage = route.querySelector<HTMLElement>('.flow-stage')!
-  const nodes = route.querySelectorAll('.flow li').length
-  let previous = -1
-  // Announce chapter boundaries only. React owns the selection and ignores scroll
-  // while a visitor is inspecting a specific node.
-  function update(trigger: ScrollTrigger) {
-    const step = route!.classList.contains('following')
-      ? Math.min(nodes - 1, Math.floor(trigger.progress * nodes))
-      : 0
-    if (step === previous) return
-    previous = step
-    route!.dispatchEvent(new CustomEvent('roomsense:sample', { detail: step }))
-  }
-  const fit = () => route.classList.toggle('following', stage.scrollHeight <= innerHeight - 88)
-  fit()
-  ScrollTrigger.create({
-    trigger: route,
-    start: 'top 76px',
-    end: 'bottom bottom',
-    onUpdate: update,
-    onRefresh: update,
-    onRefreshInit: fit,
-  })
-  return () => route.classList.remove('following')
+  return route ? telemetry(route) : undefined
 }
