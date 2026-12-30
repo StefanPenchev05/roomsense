@@ -5,8 +5,13 @@ use std::{
 };
 
 use roomsense_backend::{
-    app::build_router, config::AppConfig, observability::init_tracing, state::AppState,
+    app::build_router,
+    config::AppConfig,
+    lifecycle::{shutdown::shutdown_signal, worker::run_background_worker},
+    observability::init_tracing,
+    state::AppState,
 };
+use tokio_util::sync::CancellationToken;
 
 use anyhow::{Context, Result};
 
@@ -40,11 +45,14 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
         .await
         .with_context(|| format!("Failed to bind to {address}"))?;
 
+    let shutdown_token = CancellationToken::new();
     let state = AppState {
         config,
         started_at: Instant::now(),
         request_count: Arc::new(AtomicU64::new(0)),
+        shutdown_token: shutdown_token.clone(),
     };
+    let worker = tokio::spawn(run_background_worker(state.shutdown_token.clone()));
 
     tracing::info!(
         application = %state.config.app_name(),
@@ -53,9 +61,23 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
         %address,
         "Server is listening"
     );
-    axum::serve(listener, build_router(state))
-        .await
-        .context("HTTP server failed while serving requests")?;
+    let signal_token = shutdown_token.clone();
+    let server_result = axum::serve(listener, build_router(state))
+        .with_graceful_shutdown(async move {
+            if let Err(error) = shutdown_signal().await {
+                tracing::error!(
+                    error = %format!("{error:#}"),
+                    "shutdown signal handler failed"
+                );
+            }
+            tracing::info!("cancelling background tasks");
+            signal_token.cancel();
+        })
+        .await;
+
+    shutdown_token.cancel();
+    worker.await.context("background worker task failed")?;
+    server_result.context("HTTP server failed while serving requests")?;
 
     Ok(())
 }

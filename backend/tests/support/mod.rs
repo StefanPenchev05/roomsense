@@ -5,6 +5,7 @@ use std::{
 
 use axum::Router;
 use roomsense_backend::{app::build_router, config::AppConfig, state::AppState};
+use tokio_util::sync::CancellationToken;
 
 pub fn test_app() -> (Router, Arc<AtomicU64>) {
     let config = Arc::new(
@@ -17,6 +18,7 @@ pub fn test_app() -> (Router, Arc<AtomicU64>) {
         config,
         started_at: Instant::now(),
         request_count: Arc::clone(&request_count),
+        shutdown_token: CancellationToken::new(),
     };
 
     (build_router(state), request_count)
