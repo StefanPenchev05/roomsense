@@ -7,7 +7,7 @@ The monorepo groups three independently built applications around language-neutr
 ```mermaid
 flowchart TD
     ROOT["roomsense/"] --> F["firmware/ · C++"]
-    ROOT --> S["server/ · Rust"]
+    ROOT --> S["backend/ · Rust"]
     ROOT --> D["desktop/ · Dart and Flutter"]
     ROOT --> C["shared/ · JSON Schema / OpenAPI"]
     ROOT --> I["infrastructure/ · Compose / systemd"]
@@ -29,7 +29,7 @@ roomsense/
 │   ├── lib/sensors/
 │   ├── lib/communication/
 │   └── test/
-├── server/
+├── backend/
 │   ├── Cargo.toml
 │   ├── Cargo.lock
 │   ├── rust-toolchain.toml
@@ -144,7 +144,7 @@ roomsense/
 | `src/decision_engine/` | Compliance functions, AHP weights and ranking; independent of HTTP and SQL |
 | `src/integrations/` | Facilities and calendar adapters |
 | `src/monitoring/` | Device status, health and diagnostics |
-| `migrations/` | Versioned database schema |
+| [`migrations/`](../backend/migrations) | [Versioned PostgreSQL schema and SQLx procedures](backend/database/README.md) |
 | `tests/` | Integration and contract tests |
 
 ```mermaid

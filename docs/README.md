@@ -18,6 +18,7 @@ flowchart LR
 | [Technology stack](technologies.md) | Selected tools, their responsibilities and engineering tradeoffs |
 | [File architecture](file-architecture.md) | Monorepo layout, Rust modules and production filesystem |
 | [Data and API contracts](contracts.md) | MQTT payloads, database entities and REST endpoints |
+| [Backend database](backend/database/README.md) | PostgreSQL schemas, SQLx migrations, integrity tests, telemetry storage and maintenance |
 | [Production and deployment](deployment.md) | Docker topology, protected main, release pipeline and verified host baseline |
 
 **Scope:** v1 architecture and interface design. Verified host facts are identified in the deployment reference. Architecture diagrams describe selected system topology, not a live-service inventory.

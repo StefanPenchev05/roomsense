@@ -25,29 +25,9 @@ The server records reception time separately, resolves room assignment and attac
 
 ## Relational data model
 
-```mermaid
-erDiagram
-    ROOMS ||--o{ DEVICES : contains
-    ROOMS ||--o{ READINGS : records
-    DEVICES ||--o{ READINGS : produces
-    ROOMS ||--o{ ROOM_FACILITIES : has
-    FACILITIES ||--o{ ROOM_FACILITIES : describes
-    ROOMS ||--o{ CALENDAR_EVENTS : reserves
-    DEVICES ||--o{ DEVICE_STATUS_EVENTS : reports
-```
+The [PostgreSQL foundation](backend/database/README.md) stores each accepted envelope in `telemetry.ingested_messages` under the device and message key. The server maps `observed_at` to `measured_at` or records a server-time fallback. Each channel has an individual row in weekly `telemetry.measurements` partitions. `telemetry.latest_measurements` supplies the current projection.
 
-| Entity | Key fields |
-|---|---|
-| rooms | id, name, capacity |
-| facilities | id, name |
-| room_facilities | room_id, facility_id, quantity |
-| devices | id, room_id, last_seen_at |
-| readings | id, device_id, room_id, message_id, observed_at, received_at, quality, temperature_c, co2_ppm, humidity_pct, sound_dba |
-| calendar_events | id, room_id, provider_id, start_at, end_at, synced_at |
-| comfort_profiles | id, version, criteria |
-| device_status_events | id, device_id, status, occurred_at |
-
-PostgreSQL uses UTC timestamptz, foreign keys, a unique (device_id, message_id) constraint and a (room_id, observed_at) index. Readings preserve historical room assignment. SQLx migrations version the schema independently of application releases.
+[Device assignments](backend/database/entity-relationship-diagram.md#devices-and-deployments) preserve room history. Calendar mappings connect rooms to provider events. The [data dictionary](backend/database/data-dictionary.md) describes the actual SQLx schema. The REST operations below remain interface plans, including connectivity history beyond the current activity record.
 
 ## REST interfaces
 
