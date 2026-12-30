@@ -10,10 +10,8 @@ export const scenes = {
     contribution: 'Quiet discussion',
     best: 'Recommended room',
     history: 'Noise over the last hour',
-    watch: 'Follow the reading',
     resume: 'Follow scroll',
     close: 'A smarter environment starts with understanding it.',
-    desktop: 'RoomSense for desktop',
     view: 'Explore the desktop app',
   },
   fr: {
@@ -26,10 +24,8 @@ export const scenes = {
     contribution: 'Débat au calme',
     best: 'Salle recommandée',
     history: 'Niveau sonore sur la dernière heure',
-    watch: 'Suivre la mesure',
     resume: 'Suivre le défilement',
     close: 'Pour améliorer un lieu, il faut d’abord le comprendre.',
-    desktop: 'RoomSense pour ordinateur',
     view: 'Découvrir l’application',
   },
 }

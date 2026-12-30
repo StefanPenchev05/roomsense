@@ -1,3 +1,4 @@
+import { closeStory } from './closing'
 import { exploreHardware } from './hardware'
 import { compare } from './comparison'
 import { decide } from './decision'
@@ -27,6 +28,7 @@ export function start() {
       const resetDecision = sequence && decide(sequence)
       const resetHardware = exploreHardware()
       transitions()
+      closeStory()
       const roster = document.querySelector<HTMLElement>('.roster')
       const resetPeople = roster && trackPeople(roster)
       function go(target: HTMLElement, immediate = false) {
