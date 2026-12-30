@@ -1,5 +1,5 @@
 use roomsense_backend::config::{
-    AppConfig, ConfigError, Environment, ServerConfig, ServerConfigError,
+    AppConfig, ConfigError, Environment, LoggingConfigError, ServerConfig, ServerConfigError,
 };
 
 #[test]
@@ -88,6 +88,47 @@ fn invalid_server_port_is_reported() {
 
     assert!(matches!(error, ServerConfigError::InvalidPort(_)));
     assert!(error.to_string().starts_with("invalid server port:"));
+}
+
+#[test]
+fn zero_server_port_is_rejected() {
+    let Err(error) = ServerConfig::parse("127.0.0.1", "0") else {
+        panic!("zero port should fail");
+    };
+
+    assert!(matches!(error, ServerConfigError::ZeroPort));
+    assert_eq!(
+        error.to_string(),
+        "invalid server port: must be greater than zero"
+    );
+}
+
+#[test]
+fn invalid_logging_filter_and_format_are_reported() {
+    let Err(filter_error) = AppConfig::from_values(
+        "RoomSense",
+        "test",
+        "127.0.0.1",
+        "5000",
+        "verbose",
+        "pretty",
+    ) else {
+        panic!("invalid logging filter should fail");
+    };
+    assert!(matches!(
+        filter_error,
+        ConfigError::Logging(LoggingConfigError::Filter(_))
+    ));
+
+    let Err(format_error) =
+        AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "xml")
+    else {
+        panic!("invalid logging format should fail");
+    };
+    assert!(matches!(
+        format_error,
+        ConfigError::Logging(LoggingConfigError::Format(_))
+    ));
 }
 
 #[test]
