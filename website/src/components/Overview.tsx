@@ -135,7 +135,9 @@ export function Overview() {
                 <strong>
                   {french ? t.trend + ' · ' + t.metrics[index] : t.metrics[index] + ' ' + t.trend}
                 </strong>
-                <Spark key={index} index={index} large />
+                <div className="plot">
+                  <Spark key={index} index={index} large />
+                </div>
                 <div className="times">
                   {['08', '10', '12', '14'].map((h) => (
                     <span key={h}>{h}:00</span>

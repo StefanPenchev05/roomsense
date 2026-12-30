@@ -2,6 +2,10 @@
 
 The independent marketing frontend lives entirely in this directory. It needs no device, backend, account, API key or running Flutter build. The [implementation report](review/REPORT.md) includes screenshots, references, testing and outstanding approvals.
 
+See [The Invisible Environment](review/CINEMA.md) for the scene map, animation lifecycle, verified routes and before-and-after gallery. For local motion review, build and preview as below. Start at the top with a viewport of at least 900 × 660 and reduced motion off. Resize or enable reduced motion to inspect the inline alternative.
+
+See [Follow a measurement](review/MEASUREMENT.md) for the recommendation layout fix, the eight telemetry frames and the WebKit and Chromium checks.
+
 ## Local development
 
 Use Node.js 24 and npm. From the repository root run
@@ -22,6 +26,13 @@ npm run preview
 ```
 
 Preview at [the project URL](http://localhost:4173/roomsense/) unless Vite selects another port. On Linux, add `--with-deps` to the Playwright install command if browser libraries are missing. Run `npm run format` to write Prettier changes. The `check` command checks formatting, ESLint, strict TypeScript and Node tests, then builds and validates the static output. Run the browser test after building. It starts and closes its own preview server.
+
+To check the priority chart and telemetry journey in both engines, run the following after building. These checks cover English and French, resizing, scroll direction, keyboard selection and reduced motion.
+
+```sh
+npx playwright install chromium webkit
+npm run test:engines
+```
 
 ## Project map
 
