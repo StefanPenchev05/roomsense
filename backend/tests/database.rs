@@ -124,3 +124,6 @@ mod telemetry;
 
 #[path = "database/decision.rs"]
 mod decision;
+
+#[path = "database/read_models.rs"]
+mod read_models;
