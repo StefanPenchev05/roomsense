@@ -1,5 +1,7 @@
 # RoomSense — The Invisible Environment
 
+See the [subsequent measurement and priorities review](MEASUREMENT.md) for updated captures, the WebKit fix and final motion checks. The montage below records the earlier design.
+
 This pass follows a single question. Two classrooms are free at ten. Which one would you choose for a quiet seminar?
 
 [Opening on desktop](desktop.webp) · [Tablet](tablet.webp) · [Phone](mobile.webp) · [French team view](team-fr-mobile.webp) · [Project setup and release guide](../README.md)
