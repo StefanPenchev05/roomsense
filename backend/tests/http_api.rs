@@ -257,3 +257,33 @@ async fn all_api_error_variants_have_stable_http_mappings() {
         assert_api_error(error.into_response(), status, code, message).await;
     }
 }
+
+#[tokio::test]
+async fn readiness_requires_postgres_even_when_the_process_is_live() {
+    let (app, _) = support::test_app();
+    let response = send(app, Method::GET, "/api/v1/health/ready").await;
+    assert_api_error(
+        response,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "SERVICE_UNAVAILABLE",
+        "The service is temporarily unavailable.",
+    )
+    .await;
+}
+
+#[test]
+fn persistence_errors_keep_the_existing_status_contract() {
+    use roomsense_backend::application::PersistenceError::*;
+    for (failure, code) in [
+        (NotFound, StatusCode::NOT_FOUND),
+        (Conflict, StatusCode::CONFLICT),
+        (InvalidReference, StatusCode::BAD_REQUEST),
+        (InvalidInput, StatusCode::BAD_REQUEST),
+        (Unavailable, StatusCode::SERVICE_UNAVAILABLE),
+        (Retryable, StatusCode::SERVICE_UNAVAILABLE),
+        (Incompatible, StatusCode::SERVICE_UNAVAILABLE),
+        (Internal, StatusCode::INTERNAL_SERVER_ERROR),
+    ] {
+        assert_eq!(ApiError::from(failure).status_code(), code);
+    }
+}

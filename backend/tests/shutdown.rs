@@ -66,6 +66,10 @@ fn assert_signal_shutdown(signal: &str, expected_signal: &str) {
         "shutdown signal missing from logs: {logs}"
     );
     assert!(
+        logs.contains("PostgreSQL pool closed"),
+        "pool closure missing from logs: {logs}"
+    );
+    assert!(
         logs.contains("background worker stopped"),
         "worker completion missing from logs: {logs}"
     );
@@ -78,8 +82,14 @@ fn start_server() -> (Child, SocketAddr) {
         let address = probe.local_addr().expect("get reserved address");
         drop(probe);
 
+        // An isolated, deliberately unresponsive endpoint prevents importing a real .env URL.
+        let unavailable = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let db_url = format!("postgres://test@{}/test", unavailable.local_addr().unwrap());
         let mut child = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
             .env("ROOMSENSE_APP_NAME", "RoomSense")
+            .env("ROOMSENSE_DATABASE_URL", db_url)
+            .env("ROOMSENSE_DATABASE_ACQUIRE_TIMEOUT_MS", "100")
+            .env("ROOMSENSE_DATABASE_MIN_CONNECTIONS", "0")
             .env("ROOMSENSE_ENVIRONMENT", "test")
             .env("ROOMSENSE_SERVER_HOST", address.ip().to_string())
             .env("ROOMSENSE_SERVER_PORT", address.port().to_string())
@@ -178,4 +188,29 @@ async fn slow_response(State(request_started): State<Arc<Notify>>) -> &'static s
     request_started.notify_one();
     tokio::time::sleep(Duration::from_millis(100)).await;
     "completed"
+}
+
+#[test]
+fn invalid_production_database_config_fails_without_exposing_credentials() {
+    let output = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
+        .env("ROOMSENSE_APP_NAME", "RoomSense")
+        .env("ROOMSENSE_ENVIRONMENT", "production")
+        .env("ROOMSENSE_SERVER_HOST", "127.0.0.1")
+        .env("ROOMSENSE_SERVER_PORT", "5000")
+        .env("ROOMSENSE_LOG_FILTER", "trace")
+        .env("ROOMSENSE_LOG_FORMAT", "json")
+        .env(
+            "ROOMSENSE_DATABASE_URL",
+            "postgres://user:private-verifier@localhost:invalid/test",
+        )
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let logs = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(logs.contains("ROOMSENSE_DATABASE_URL"));
+    assert!(!logs.contains("private-verifier"));
 }

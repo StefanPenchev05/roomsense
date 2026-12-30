@@ -1,6 +1,6 @@
-use std::{env::VarError, error::Error};
+use std::env::VarError;
 
-use tracing_subscriber::{EnvFilter, fmt};
+use tracing_subscriber::{EnvFilter, filter::filter_fn, fmt, prelude::*};
 
 use crate::config::{LogFilter, LogFormat, LoggingConfig};
 
@@ -13,7 +13,7 @@ pub enum TracingInitError {
     InvalidRustLog(#[from] VarError),
 
     #[error("failed to install tracing subscriber: {0}")]
-    Subscriber(#[from] Box<dyn Error + Send + Sync>),
+    Subscriber(#[from] tracing_subscriber::util::TryInitError),
 }
 
 pub fn init_tracing(config: &LoggingConfig) -> Result<(), TracingInitError> {
@@ -32,13 +32,16 @@ pub fn init_tracing(config: &LoggingConfig) -> Result<(), TracingInitError> {
     };
     let filter = build_filter(default_level, rust_log.as_deref())?;
 
+    // Driver diagnostics may contain connection options or server-supplied values.
+    let subscriber = tracing_subscriber::registry()
+        .with(filter)
+        .with(filter_fn(|metadata| !metadata.target().starts_with("sqlx")));
     match config.format() {
-        LogFormat::Default => fmt().with_env_filter(filter).try_init()?,
-        LogFormat::Compact => fmt().with_env_filter(filter).compact().try_init()?,
-        LogFormat::Pretty => fmt().with_env_filter(filter).pretty().try_init()?,
-        LogFormat::Json => fmt().with_env_filter(filter).json().try_init()?,
+        LogFormat::Default => subscriber.with(fmt::layer()).try_init()?,
+        LogFormat::Compact => subscriber.with(fmt::layer().compact()).try_init()?,
+        LogFormat::Pretty => subscriber.with(fmt::layer().pretty()).try_init()?,
+        LogFormat::Json => subscriber.with(fmt::layer().json()).try_init()?,
     }
-
     Ok(())
 }
 

@@ -154,3 +154,16 @@ impl IntoResponse for ApiError {
             .into_response()
     }
 }
+
+impl From<crate::application::PersistenceError> for ApiError {
+    fn from(error: crate::application::PersistenceError) -> Self {
+        use crate::application::PersistenceError::*;
+        match error {
+            NotFound => Self::NotFound,
+            Conflict => Self::Conflict,
+            InvalidInput | InvalidReference => Self::BadRequest,
+            Unavailable | Incompatible | Retryable => Self::service_unavailable(error),
+            Internal => Self::internal(error),
+        }
+    }
+}

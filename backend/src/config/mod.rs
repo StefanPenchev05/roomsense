@@ -1,5 +1,7 @@
 mod app_config;
+mod database;
 mod environment;
+pub use database::DatabaseConfig;
 mod error;
 mod logging;
 mod server;

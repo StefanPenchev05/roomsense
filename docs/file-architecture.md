@@ -7,7 +7,7 @@ The monorepo groups three independently built applications around language-neutr
 ```mermaid
 flowchart TD
     ROOT["roomsense/"] --> F["firmware/ · C++"]
-    ROOT --> S["server/ · Rust"]
+    ROOT --> S["backend/ · Rust"]
     ROOT --> D["desktop/ · Dart and Flutter"]
     ROOT --> C["shared/ · JSON Schema / OpenAPI"]
     ROOT --> I["infrastructure/ · Compose / systemd"]
@@ -29,34 +29,26 @@ roomsense/
 │   ├── lib/sensors/
 │   ├── lib/communication/
 │   └── test/
-├── server/
+├── backend/
 │   ├── Cargo.toml
 │   ├── Cargo.lock
 │   ├── rust-toolchain.toml
-│   ├── Dockerfile
+│   ├── build.rs
 │   ├── migrations/
 │   ├── src/
 │   │   ├── main.rs
 │   │   ├── lib.rs
-│   │   ├── config.rs
-│   │   ├── error.rs
+│   │   ├── app.rs
+│   │   ├── application.rs
+│   │   ├── services.rs
+│   │   ├── state.rs
+│   │   ├── config/
 │   │   ├── api/
-│   │   │   ├── mod.rs
-│   │   │   ├── rooms.rs
-│   │   │   ├── readings.rs
-│   │   │   ├── ranking.rs
-│   │   │   └── health.rs
-│   │   ├── domain/
-│   │   ├── ingestion/
-│   │   ├── repository/
-│   │   ├── services/
-│   │   ├── decision_engine/
-│   │   │   ├── mod.rs
-│   │   │   ├── compliance.rs
-│   │   │   ├── ahp.rs
-│   │   │   └── ranking.rs
-│   │   ├── integrations/
-│   │   └── monitoring/
+│   │   ├── domains/
+│   │   ├── infrastructure/database/
+│   │   ├── lifecycle/
+│   │   ├── middleware/
+│   │   └── observability/
 │   └── tests/
 ├── desktop/
 │   ├── pubspec.yaml
@@ -120,7 +112,7 @@ roomsense/
 │   ├── scripts/
 │   └── systemd/
 ├── .github/workflows/
-│   ├── server-ci.yml
+│   ├── backend.yml
 │   └── server-release.yml
 ├── docs/
 ├── .gitignore
@@ -134,27 +126,25 @@ roomsense/
 |---|---|
 | `src/main.rs` | Application entry point, configuration, dependency wiring and async task lifecycle |
 | `src/lib.rs` | Testable module exports |
-| `src/config.rs` | Typed environment configuration |
-| `src/error.rs` | Domain and transport error mapping |
-| `src/api/` | Axum routes, HTTP DTOs and response serialization |
-| `src/domain/` | Room, device, reading and preference types |
-| `src/ingestion/` | MQTT / serial decoding and validation |
-| `src/repository/` | SQLx queries and transactions |
-| `src/services/` | Application orchestration |
-| `src/decision_engine/` | Compliance functions, AHP weights and ranking; independent of HTTP and SQL |
-| `src/integrations/` | Facilities and calendar adapters |
-| `src/monitoring/` | Device status, health and diagnostics |
-| `migrations/` | Versioned database schema |
+| `src/config/` | Typed environment and connection settings |
+| `src/api/` | Axum handlers and public error mappings |
+| `src/application.rs` | Shared application failure categories |
+| `src/domains/` | Context-owned entities, application ports, services and PostgreSQL adapters |
+| `src/infrastructure/database/` | Shared pool, compatibility and driver error translation |
+| `src/services.rs`, `src/state.rs` | [Repository composition](backend/database/repository-architecture.md) and shared application state |
+| `src/lifecycle/`, `src/observability/` | Cancellation, signals and operational logs |
+| [`migrations/`](../backend/migrations) | [Versioned PostgreSQL schema and SQLx procedures](backend/database/README.md) |
 | `tests/` | Integration and contract tests |
 
 ```mermaid
 flowchart LR
-    API["api/"] --> S["services/"]
-    I["ingestion/"] --> S
-    S --> D["domain/"]
-    S --> E["decision_engine/"]
-    S --> R["repository/"]
-    R --> P[("PostgreSQL")]
+    API["api/"] --> S["state.rs"]
+    S --> C["services.rs"]
+    C --> A["Domain operations"]
+    C --> R["PostgreSQL adapters"]
+    A --> P["Inner repository contracts"]
+    R --> P
+    R --> DB[("Shared PgPool")]
 ```
 
 ## Other application boundaries

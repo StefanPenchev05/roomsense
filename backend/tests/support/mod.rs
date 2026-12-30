@@ -1,7 +1,4 @@
-use std::{
-    sync::{Arc, atomic::AtomicU64},
-    time::Instant,
-};
+use std::sync::{Arc, atomic::AtomicU64};
 
 use axum::Router;
 use roomsense_backend::{app::build_router, config::AppConfig, state::AppState};
@@ -12,14 +9,8 @@ pub fn test_app() -> (Router, Arc<AtomicU64>) {
         AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "pretty")
             .expect("valid test app config"),
     );
-    let request_count = Arc::new(AtomicU64::new(0));
-
-    let state = AppState {
-        config,
-        started_at: Instant::now(),
-        request_count: Arc::clone(&request_count),
-        shutdown_token: CancellationToken::new(),
-    };
+    let state = AppState::new(config, CancellationToken::new()).expect("test state");
+    let request_count = state.request_count.clone();
 
     (build_router(state), request_count)
 }

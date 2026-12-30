@@ -1,7 +1,11 @@
 pub mod api;
 pub mod app;
+pub mod application;
 pub mod config;
+pub mod domains;
+pub mod infrastructure;
 pub mod lifecycle;
 pub mod middleware;
 pub mod observability;
+pub mod services;
 pub mod state;

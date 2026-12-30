@@ -1,8 +1,4 @@
-use std::{
-    process::ExitCode,
-    sync::{Arc, atomic::AtomicU64},
-    time::{Duration, Instant},
-};
+use std::{process::ExitCode, sync::Arc, time::Duration};
 
 use roomsense_backend::{
     app::build_router,
@@ -43,17 +39,15 @@ async fn main() -> ExitCode {
 
 async fn run_server(config: Arc<AppConfig>) -> Result<()> {
     let address = config.server().socket_address();
+    let shutdown_token = CancellationToken::new();
+    let state = AppState::new(config, shutdown_token.clone())?;
+    if let Err(reason) = state.ready().await {
+        tracing::warn!(%reason, "starting with database readiness unavailable");
+    }
     let listener = tokio::net::TcpListener::bind(address)
         .await
         .with_context(|| format!("Failed to bind to {address}"))?;
 
-    let shutdown_token = CancellationToken::new();
-    let state = AppState {
-        config,
-        started_at: Instant::now(),
-        request_count: Arc::new(AtomicU64::new(0)),
-        shutdown_token: shutdown_token.clone(),
-    };
     let mut worker = tokio::spawn(run_background_worker(state.shutdown_token.clone()));
 
     tracing::info!(
@@ -64,8 +58,9 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
         "Server is listening"
     );
     let server_token = shutdown_token.clone();
+    let router = build_router(state.clone());
     let mut server = tokio::spawn(async move {
-        axum::serve(listener, build_router(state))
+        axum::serve(listener, router)
             .with_graceful_shutdown(async move {
                 server_token.cancelled().await;
             })
@@ -87,6 +82,7 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
 
     let shutdown_result = tokio::time::timeout(GRACEFUL_SHUTDOWN_TIMEOUT, async {
         let (server_result, worker_result) = tokio::join!(&mut server, &mut worker);
+        state.close().await;
         server_result
             .context("HTTP server task failed")?
             .context("HTTP server failed while serving requests")?;
@@ -104,8 +100,8 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
             );
             server.abort();
             worker.abort();
-            let _ = server.await;
-            let _ = worker.await;
+            // The join handles may already have completed while draining the pool.
+            // Polling a completed JoinHandle a second time panics.
             return Err(anyhow::anyhow!(
                 "graceful shutdown exceeded {} seconds",
                 GRACEFUL_SHUTDOWN_TIMEOUT.as_secs()
