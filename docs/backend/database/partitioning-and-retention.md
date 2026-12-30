@@ -19,7 +19,7 @@ ORDER BY c.relname;
 
 Creating a child needs a strong parent lock. Use a short maintenance transaction with a lock timeout and retry away from busy ingestion. No pg_cron, automatic ingest-time DDL, catch-all partition or deletion job is installed. See [PostgreSQL partition maintenance](https://www.postgresql.org/docs/17/ddl-partitioning.html).
 
-Delayed observations use their original time and assignment. Reject or quarantine implausible future clocks and unauthorized backfills even when the week exists. Without a matching child the insert fails. Roll back the entire envelope, alert the operator and retry only after review. An approved backfill can use `SELECT telemetry.ensure_measurement_week(DATE '2024-01-03')` for that week. Never recreate retired weeks automatically. An original key still in the registry always takes the duplicate path.
+Delayed observations use their original time and assignment. Intake rejects observations later than the trusted server receipt time, even when the week exists. Authorize backfills separately. Without a matching child the insert fails. Roll back the entire envelope, alert the operator and retry only after review. An approved backfill can use `SELECT telemetry.ensure_measurement_week(DATE '2024-01-03')` for that week. Never recreate retired weeks automatically. An original key still in the registry always takes the duplicate path.
 
 ## Sizing
 

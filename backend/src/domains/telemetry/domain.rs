@@ -26,6 +26,8 @@ impl Envelope {
         if input.message_id.trim().is_empty()
             || input.payload_hash.is_empty()
             || input.schema_version <= 0
+            // A future sample would hide current readings and prevent a move until its clock catches up.
+            || input.observed_at.is_some_and(|at| at > input.received_at)
             || input.samples.is_empty()
             || input.samples.iter().any(|(channel, reading)| {
                 *channel <= 0 || matches!(reading,Reading::Valid(value) if !value.is_finite())

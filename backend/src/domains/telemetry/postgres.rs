@@ -22,13 +22,15 @@ impl MeasurementRepository for PgMeasurements {
         };
         let mut tx = self.0.begin().await?;
         // Never trust a client-supplied room. The assignment trigger locks the matched interval.
+        // Identical retries can race on either the primary key or the full origin index.
+        // Let both arbitrate, then verify the winning digest by device and message ID.
         let room: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO telemetry.ingested_messages
                 (device_id,message_id,assignment_id,room_id,schema_version,payload_hash,measured_at,time_source,received_at)
              SELECT device_id,$2,id,room_id,$3,$4,$5,$6,$7
              FROM devices.device_assignments
              WHERE device_id=$1 AND tstzrange(assigned_from,assigned_until,'[)') @> $5::timestamptz
-             ON CONFLICT (device_id,message_id) DO NOTHING RETURNING room_id"
+             ON CONFLICT DO NOTHING RETURNING room_id"
         ).bind(event.device).bind(&event.message_id).bind(event.schema_version)
          .bind(&event.payload_hash).bind(measured_at).bind(source).bind(event.received_at)
          .fetch_optional(&mut *tx).await?;

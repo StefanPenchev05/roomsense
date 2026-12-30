@@ -91,6 +91,71 @@ async fn concurrent_retries_ordering_and_historical_placement() -> Result<()> {
 
 #[tokio::test]
 #[ignore = "run tests/database/run.sh with Docker"]
+async fn identical_concurrent_deliveries_claim_each_key_once() -> Result<()> {
+    let (state, mut db) = fixture("same_origin").await?;
+    let intake = &state.services()?.telemetry;
+    let device: Uuid = sqlx::query_scalar("SELECT id FROM devices.devices")
+        .fetch_one(&mut db)
+        .await?;
+    let at = "2024-01-03T00:00:00Z".parse()?;
+    // Equal receipt times make the contenders collide on the origin index as well.
+    for i in 0..32 {
+        let key = format!("retry-{i}");
+        let record = || intake.record(event(device, &key, at, 20.0));
+        let (a, b, c, d) = tokio::join!(record(), record(), record(), record());
+        let receipts = [a?, b?, c?, d?];
+        assert_eq!(
+            receipts
+                .iter()
+                .filter(|r| **r == Receipt::Duplicate)
+                .count(),
+            3
+        );
+    }
+    let rows: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM telemetry.ingested_messages),
+                (SELECT count(*) FROM telemetry.measurements),
+                (SELECT count(*) FROM telemetry.latest_measurements)",
+    )
+    .fetch_one(&mut db)
+    .await?;
+    assert_eq!(rows, (32, 96, 3));
+    state.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn future_observations_cannot_displace_current_readings_or_reserve_a_key() -> Result<()> {
+    let (state, mut db) = fixture("future_clock").await?;
+    let services = state.services()?;
+    let (device, room): (Uuid, Uuid) =
+        sqlx::query_as("SELECT device_id, room_id FROM devices.device_assignments")
+            .fetch_one(&mut db)
+            .await?;
+    let now = "2024-01-03T00:00:00Z".parse()?;
+    let intake = &services.telemetry;
+    intake.record(event(device, "current", now, 19.0)).await?;
+    let mut future = event(device, "next", now, 30.0);
+    future.observed_at = Some(now + chrono::Duration::days(1));
+    assert_eq!(
+        intake.record(future).await,
+        Err(PersistenceError::InvalidInput)
+    );
+    assert_eq!(
+        services.room_readings.latest(room, now).await?[0].reading,
+        Reading::Valid(19.0)
+    );
+    assert_eq!(
+        intake.record(event(device, "next", now, 20.0)).await?,
+        Receipt::Stored { room }
+    );
+    state.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
 async fn rejected_channel_and_unprovisioned_week_roll_back_the_claim() -> Result<()> {
     let (state, mut db) = fixture("rejected").await?;
     let intake = &state.services()?.telemetry;

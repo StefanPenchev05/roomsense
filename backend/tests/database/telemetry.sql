@@ -86,7 +86,7 @@ SELECT pg_temp.reject('23505', $$INSERT INTO telemetry.ingested_messages
 WITH retried AS (
     INSERT INTO telemetry.ingested_messages
     SELECT * FROM telemetry.ingested_messages WHERE message_id='m1'
-    ON CONFLICT (device_id, message_id) DO NOTHING RETURNING 1
+    ON CONFLICT DO NOTHING RETURNING 1
 )
 SELECT pg_temp.verify(NOT EXISTS (SELECT FROM retried), 'retry claimed an existing key');
 SELECT pg_temp.verify((SELECT payload_hash = 'hash'::bytea AND payload_hash <> 'conflict'::bytea
