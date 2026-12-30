@@ -16,13 +16,6 @@ export function Ranking() {
   const { ranked, weights } = rank(values)
   const winner = ranked[0]
   const fit: readonly number[] = winner.fit
-  const colors = metrics.map((m) => m.color)
-  const donut = weights
-    .map((w, i) => {
-      const a = weights.slice(0, i).reduce((a, b) => a + b, 0)
-      return colors[i] + ' ' + a * 100 + '% ' + (a + w) * 100 + '%'
-    })
-    .join(',')
   return (
     <div className="demo-box">
       <div className="experiment">
@@ -35,11 +28,31 @@ export function Ranking() {
             </button>
           </div>
           <div className="controls">
-            <div
-              className="donut"
-              style={{ background: 'conic-gradient(' + donut + ')' }}
-              aria-hidden="true"
-            />
+            <div className="donut" aria-hidden="true">
+              <svg viewBox="0 0 100 100" width="100" height="100">
+                {weights.map((weight, i) => {
+                  const start = weights.slice(0, i).reduce((a, b) => a + b, 0)
+                  return (
+                    <circle
+                      key={i}
+                      pathLength="100"
+                      cx="50"
+                      cy="50"
+                      r="41"
+                      fill="none"
+                      stroke={metrics[i].color}
+                      strokeWidth="17"
+                      strokeDasharray={weight * 100 + ' 100'}
+                      strokeDashoffset={-start * 100}
+                      transform="rotate(-90 50 50)"
+                    />
+                  )
+                })}
+              </svg>
+              <b>
+                {weights.reduce((sum, w) => sum + w, 0).toLocaleString(lang, { style: 'percent' })}
+              </b>
+            </div>
             <div>
               {metrics.map(({ color, icon: Icon }, i) => (
                 <label key={i}>
@@ -96,7 +109,7 @@ export function Ranking() {
             >
               <b>{Math.round(winner.score)}%</b>
             </div>
-            <div>
+            <div key={winner.name} className="winner-copy">
               <strong>
                 {s.best} · {winner.name}
               </strong>

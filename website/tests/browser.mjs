@@ -1,4 +1,5 @@
 /* global document */
+import { checkCinema, checkFallback, checkTouch } from './cinema.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
@@ -128,6 +129,9 @@ try {
     await mobile.close()
   }
   const story = await open(1440, 'no-preference')
+  await checkFallback(browser, root)
+  await checkTouch(browser, root)
+  await checkCinema(story, root)
   await checkChapters(story)
   await story.getByRole('link', { name: 'Meet the team' }).click()
   await story.locator('.team-page').waitFor()

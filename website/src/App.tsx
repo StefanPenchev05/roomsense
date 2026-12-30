@@ -21,9 +21,10 @@ export function App() {
   const { pathname, hash, key } = useLocation()
   useEffect(() => {
     document.documentElement.lang = lang
+    document.dispatchEvent(new Event('roomsense:locale'))
   }, [lang])
   useEffect(() => {
-    if (!document.querySelector('.reveal-mask, .roster')) return
+    if (!document.querySelector('.hero, .tech-zone, .roster, .demo-slot')) return
     const media = matchMedia(
       '(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height: 660px)',
     )
@@ -47,10 +48,12 @@ export function App() {
       media.removeEventListener('change', enable)
       cleanup?.()
     }
-  }, [pathname, lang])
+  }, [pathname])
   useEffect(() => {
     const target = document.getElementById(hash.slice(1) || 'main')
     if (hash && target) {
+      // Give deep links a focus destination without adding a tab stop.
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1
       if (target.dispatchEvent(new Event('roomsense:jump', { bubbles: true, cancelable: true })))
         target.scrollIntoView()
     } else window.scrollTo(0, 0)
