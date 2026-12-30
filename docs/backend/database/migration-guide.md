@@ -12,11 +12,11 @@ cargo test --locked
 tests/database/run.sh
 ```
 
-The regular suite keeps the six database tests opt-in. The [runner](../../../backend/tests/database/run.sh) starts a temporary `postgres:17` container on a random loopback port with a generated password. Each Tokio test creates a separate empty database from `template0` and applies the migrations with [SQLx Migrator](https://docs.rs/sqlx/0.8.6/sqlx/migrate/struct.Migrator.html). The catalog test compares checksums, timestamps and row versions before and after the second run. The script stops the disposable container on exit. Never aim fixtures, partition-drop tests or test credentials at a shared deployment. Neither the application `.env` nor `DATABASE_URL` supplies test connections.
+The regular suite keeps the [database tests](integration-testing.md) opt-in. The [runner](../../../backend/tests/database/run.sh) starts a temporary `postgres:17` container on a random loopback port with a generated password. Each Tokio test creates a separate empty database from `template0` and applies the migrations with [SQLx Migrator](https://docs.rs/sqlx/0.8.6/sqlx/migrate/struct.Migrator.html). The catalog test compares checksums, timestamps and row versions before and after the second run. The script stops the disposable container on exit. Never aim fixtures, partition-drop tests or test credentials at a shared deployment. Neither the application `.env` nor `DATABASE_URL` supplies test connections.
 
 ## CLI and local database
 
-The CLI is separate from the development dependency. These commands use the [SQLx 0.8.6 CLI](https://github.com/launchbadge/sqlx/blob/v0.8.6/sqlx-cli/README.md) with PostgreSQL support for local testing. The install below omits TLS. Use a transport and build appropriate to the protected deployment for remote operations. Work from `backend/` throughout.
+The CLI is installed separately from the runtime dependency. These commands use the [SQLx 0.8.6 CLI](https://github.com/launchbadge/sqlx/blob/v0.8.6/sqlx-cli/README.md) with PostgreSQL support for local testing. The install below omits TLS. Use a transport and build appropriate to the protected deployment for remote operations. Work from `backend/` throughout.
 
 ```sh
 cargo install sqlx-cli --version 0.8.6 --locked --no-default-features --features postgres
@@ -45,7 +45,7 @@ For a persistent developer database, explicitly set `DATABASE_URL` to the verifi
 
 ## Add a forward migration
 
-Run `sqlx migrate add --sequential add_example_column` only when starting the next change. With versions 0001–0012 present this creates `migrations/0013_add_example_column.sql`. Use a descriptive snake_case suffix and a strictly increasing version. Review concurrent branch changes for collisions before application. Use schema-qualified references and put constraints and access paths with the owning table.
+Run `sqlx migrate add --sequential add_example_column` only when starting the next change. With versions 0001–0012 present this creates `migrations/0013_add_example_column.sql`. Use a descriptive snake_case suffix and a strictly increasing version. Review concurrent branch changes for collisions before application. Use schema-qualified references and put constraints and access paths with the owning table. Keep the [required table list](../../../backend/src/infrastructure/database/migrations.rs) synchronized. Rebuild the binary so its embedded manifest matches the target version. A different manifest will fail readiness, including an older binary after a migration. Coordinate migrations and cutover with a drain window.
 
 | Version | Change |
 |---|---|

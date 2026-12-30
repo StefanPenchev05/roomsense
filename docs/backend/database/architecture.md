@@ -17,7 +17,7 @@ PostgreSQL 17 supplies transactions, cross-schema foreign keys, native time part
 | `alerts` | 4 | Rule families, immutable thresholds, incidents and personal acknowledgements |
 | `availability` | 4 | Calendar sources, room mappings, reservations and import coverage |
 
-SQLx is a development dependency in [Cargo.toml](../../../backend/Cargo.toml). The Tokio integration tests use `Migrator::new` with the same files as the CLI. There is no runtime pool, database URL in the application configuration, startup migration or change to Axum health checks. Future repository code should use fully qualified SQL and a bounded shared pool. The migration history lives in `public._sqlx_migrations` under the default search path.
+SQLx is a runtime dependency in [Cargo.toml](../../../backend/Cargo.toml). The [shared connection pool](connection-pooling.md) serves [domain adapters](repository-architecture.md). The Tokio integration tests use `Migrator::new` with the same files as the CLI. The server checks its embedded manifest at startup and on [readiness probes](database-lifecycle.md). Only deployment and isolated tests apply migrations. The migration history lives in `public._sqlx_migrations` under the default search path.
 
 ## Capacity envelope
 
@@ -27,7 +27,7 @@ On the Pi, allow memory for Mosquitto, the application and the OS page cache. Si
 
 ## Teacher profiles and AHP
 
-A user can select different active and default rows. To switch, lock the owner's account, clear the former flag and set the new one within the same transaction, restricting every update by owner. Archive by clearing both flags and setting `archived_at`. Select a fallback in the same transaction when needed. For duplication, create a new profile and copy all selected version rows into a new draft owned by the same user. The latest published version by version number supplies that profile's settings.
+A user can select different active and default rows. To switch, the adapter locks the owner’s live profile rows in ID order, clears the former flag and sets the new one in the same transaction, restricting every update by owner. Archive by clearing both flags and setting `archived_at`. Select a fallback in the same transaction when needed. For duplication, create a new profile and copy all selected version rows into a new draft owned by the same user. The latest published version by version number supplies that profile's settings.
 
 The model follows [TeachingProfile](../../../desktop/lib/features/teaching/domain/teaching_profile.dart). Store students and seats on the version, optional upper-only targets for sound and CO₂, ranges for temperature and humidity, and facility rows for both accessibility and equipment. A single importance per item prevents contradictory choices. A location can carry a building, free text or both. A scheduled class occupies `[starts_at − setup, starts_at + duration)`. An absent start represents an unscheduled preference.
 
@@ -37,7 +37,7 @@ The model follows [TeachingProfile](../../../desktop/lib/features/teaching/domai
 
 Use a consistent read snapshot for the evaluation. Capture the precise teacher, comfort, mandatory safety and algorithm revisions and evaluation instant. Safety checks run independently of preference flexibility. Store the terminal run, one candidate result per room, criterion terms where available and a versioned input snapshot in one transaction. Excluded rooms have reasons and null rank and score. Resolve ties deterministically before assigning distinct ranks.
 
-Snapshot format 1 requires arrays named `rooms`, `measurements` and `availability`. Include room IDs and labels, seats, facilities, channel units, device and message IDs, values or explicit nulls, observation and reception times, quality, calendar windows, reservations or unknown status, sync freshness and evaluation policy. Include the request interval, setup and policy overrides as additional fields. Copy any mutable lookup labels needed for explanation. Store no tokens or unnecessary attendee data. Keep the matching engine release and snapshot reader available. Database checks cover the outer shape. The future writer must verify full coverage and save a snapshot for each completed run. Replaying must never depend on raw partitions or current room labels.
+Snapshot format 1 requires arrays named `rooms`, `measurements` and `availability`. Include room IDs and labels, seats, facilities, channel units, device and message IDs, values or explicit nulls, observation and reception times, quality, calendar windows, reservations or unknown status, sync freshness and evaluation policy. Include the request interval, setup and policy overrides as additional fields. Copy any mutable lookup labels needed for explanation. Store no tokens or unnecessary attendee data. Keep the matching engine release and snapshot reader available. Database checks cover the outer shape. The adapter requires a snapshot for every saved run. The future engine must verify full evidence coverage. Replaying must never depend on raw partitions or current room labels.
 
 ## Calendar coverage
 

@@ -27,7 +27,7 @@ The server records reception time separately, resolves room assignment and attac
 
 The [PostgreSQL foundation](backend/database/README.md) stores each accepted envelope in `telemetry.ingested_messages` under the device and message key. The server maps `observed_at` to `measured_at` or records a server-time fallback. Each channel has an individual row in weekly `telemetry.measurements` partitions. `telemetry.latest_measurements` supplies the current projection.
 
-[Device assignments](backend/database/entity-relationship-diagram.md#devices-and-deployments) preserve room history. Calendar mappings connect rooms to provider events. The [data dictionary](backend/database/data-dictionary.md) describes the actual SQLx schema. The REST operations below remain interface plans, including connectivity history beyond the current activity record.
+[Device assignments](backend/database/entity-relationship-diagram.md#devices-and-deployments) preserve room history. Calendar mappings connect rooms to provider events. The [data dictionary](backend/database/data-dictionary.md) describes the actual SQLx schema. The two [health routes](backend/database/database-lifecycle.md) below are implemented. The other operations remain interface plans, including connectivity history beyond the current activity record.
 
 ## REST interfaces
 
@@ -39,8 +39,8 @@ The [PostgreSQL foundation](backend/database/README.md) stores each accepted env
 | GET | /api/v1/rooms/{id}/calendar?from=&to= | Events |
 | GET | /api/v1/devices/{id}/status | Connectivity history |
 | POST | /api/v1/rankings | Preferences, constraints and ranking |
-| GET | /health/live | Process liveness |
-| GET | /health/ready | Dependency readiness |
+| GET | /api/v1/health/live | Process liveness |
+| GET | /api/v1/health/ready | PostgreSQL and schema readiness, 503 when unavailable |
 | GET | /openapi.json | Machine-readable contract |
 | GET | /swagger-ui/ | Interactive documentation |
 

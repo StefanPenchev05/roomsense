@@ -18,6 +18,13 @@ The [technology reference](../../technologies.md), [wire contract](../../contrac
 | Discrete positive intensity plus orientation | Rounded ratios or full matrices | Exact desktop choices and one canonical row per pair |
 | UTC rollups and direct overlap queries | Retain only averages or a free/busy flag | Weighted recombination and explicit handling of uncertain data |
 
+## Runtime decisions
+
+- A shared SQLx pool limits concurrent sessions across all domains. The configuration starts conservatively and requires measurement under combined load.
+- Generic services depend on domain-specific ports. Each write adapter owns its SQLx transaction. Separate read projections avoid loading aggregates for a directory or overview.
+- Typed runtime queries and real database tests allow offline compilation. A compile-time migration manifest enforces exact history without granting schema changes to the runtime role.
+- A configured but unavailable database leaves the process live and unready. Each new probe can establish recovery. An exact history check requires coordinated releases and a rollback plan.
+
 ## Approval needed before operations
 
 - Confirm the physical channel roster, calibration, payload hash canonicalization, message ID bounds and uniqueness across reboots. Only v1 field definitions are seeded. Adding illuminance or particulate matter requires a contract change.
@@ -28,4 +35,4 @@ The [technology reference](../../technologies.md), [wire contract](../../contrac
 
 ## Deferred work
 
-Implement the repositories, a transactional MQTT consumer, projection and rollup workers, policy validation, calendar imports, alert evaluation and decision engine separately. Choose a maintenance owner for partition creation. Measure the combined workload on the Pi before committing to pool limits, storage capacity, BRIN or a replay cutoff. Review reliable downstream notification if a crash between commit and delivery must be recoverable.
+Build authorized use cases on the existing repositories. Add authentication, a broker consumer that supplies validated envelopes and stable digests, rollup workers, policy validation, calendar imports, alert evaluation and the decision engine separately. Choose a maintenance owner for partition creation. Measure the combined workload on the Pi before committing to pool limits, storage capacity, BRIN or a replay cutoff. Review reliable downstream notification if a crash between commit and delivery must be recoverable.

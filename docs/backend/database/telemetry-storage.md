@@ -15,7 +15,9 @@ These are vocabulary entries. Verify the actual device capabilities and calibrat
 
 Map authenticated topic identity and wire `device_id` to the same registered UUID. Require a device-scoped `message_id` stable across retries and unique across boots. Normalize observed time into `measured_at`. If absent, copy initial `received_at` and set `time_source = 'server'`. `persisted_at` records insert wall time, which precedes transaction commit. The assignment covers the effective observation instant regardless of delivery order.
 
-## Future ingestion transaction
+## Ingestion transaction
+
+[Telemetry::record](../../../backend/src/domains/telemetry/application.rs) and [PgMeasurements::persist](../../../backend/src/domains/telemetry/postgres.rs) implement the storage portion below. The caller supplies the authenticated device UUID, decoded samples, payload digest and timing. MQTT delivery, digest canonicalization and downstream notification remain outside the persistence layer. The SQL examples show the individual operations. The adapter resolves assignment in the claim statement and batches raw and latest writes with a CTE.
 
 ```mermaid
 sequenceDiagram
@@ -62,11 +64,11 @@ ON CONFLICT (device_id, message_id) DO NOTHING
 RETURNING payload_hash;
 
 -- If no row was returned, use a separate statement so it sees a concurrent winner.
-SELECT payload_hash FROM telemetry.ingested_messages
+SELECT schema_version, payload_hash FROM telemetry.ingested_messages
 WHERE device_id = $1 AND message_id = $2;
 ```
 
-Equal digest means acknowledge the retry without re-inserting, refreshing projections or notifying again. A different digest means reject and report conflicting key reuse. If commit outcome was lost, retry the same key. The winner must insert every intended channel and projection on the same connection in the same transaction. The schema enforces uniqueness and provenance. It cannot require a caller to supply the complete channel set. The [rollback test](../../../backend/tests/database.rs) fails a later sample after the registry, raw and current rows have all been written.
+Equal schema version and digest mean acknowledge the retry without re-inserting, refreshing projections or notifying again. A different version or digest means reject and report conflicting key reuse. If commit outcome was lost, retry the same key. The winner must insert every intended channel and projection on the same connection in the same transaction. The schema enforces uniqueness and provenance. It cannot require a caller to supply the complete channel set. The [rollback test](../../../backend/tests/database.rs) fails a later sample after the registry, raw and current rows have all been written.
 
 ## Time, quality and assignment integrity
 

@@ -106,7 +106,7 @@ GitHub-hosted CI isolates untrusted pull-request code from the production machin
 
 | Path | Release trigger |
 |---|---|
-| server/ | Yes |
+| backend/ | Yes |
 | shared/ | Yes |
 | infrastructure/ | Yes |
 | Server CI/release workflows | Yes |
@@ -114,7 +114,7 @@ GitHub-hosted CI isolates untrusted pull-request code from the production machin
 | firmware/ | No |
 | docs/ | No |
 
-The server CI gate consists of Cargo formatting, Clippy, locked dependency tests and PostgreSQL integration tests on relevant changes. Hosted ARM64 builds publish only after successful checks. The release identity combines the full commit SHA, immutable image digest and compatible configuration bundle. Serialized publication prevents an older build from replacing a newer server release; documentation-only commits do not invalidate an unchanged server build. Registry write permission belongs to the release job, and actions use reviewed commit SHA references.
+The [backend verification workflow](../.github/workflows/backend.yml) runs Cargo formatting, Clippy, locked dependency tests and disposable PostgreSQL integration tests on backend changes. The [runtime configuration](backend/database/connection-pooling.md) uses `ROOMSENSE_DATABASE_URL`. Run the [migration procedure](backend/database/migration-guide.md) with the deployment owner before expecting `/api/v1/health/ready` to succeed. The following release stages remain deployment plans. Hosted ARM64 builds publish only after successful checks. The release identity combines the full commit SHA, immutable image digest and compatible configuration bundle. Serialized publication prevents an older build from replacing a newer server release; documentation-only commits do not invalidate an unchanged server build. Registry write permission belongs to the release job, and actions use reviewed commit SHA references.
 
 ## Runtime filesystem and isolation
 
