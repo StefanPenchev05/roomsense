@@ -66,6 +66,10 @@ fn assert_signal_shutdown(signal: &str, expected_signal: &str) {
         "shutdown signal missing from logs: {logs}"
     );
     assert!(
+        logs.contains("PostgreSQL pool closed"),
+        "pool closure missing from logs: {logs}"
+    );
+    assert!(
         logs.contains("background worker stopped"),
         "worker completion missing from logs: {logs}"
     );
@@ -78,8 +82,14 @@ fn start_server() -> (Child, SocketAddr) {
         let address = probe.local_addr().expect("get reserved address");
         drop(probe);
 
+        // An isolated, deliberately unresponsive endpoint prevents importing a real .env URL.
+        let unavailable = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let db_url = format!("postgres://test@{}/test", unavailable.local_addr().unwrap());
         let mut child = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
             .env("ROOMSENSE_APP_NAME", "RoomSense")
+            .env("ROOMSENSE_DATABASE_URL", db_url)
+            .env("ROOMSENSE_DATABASE_ACQUIRE_TIMEOUT_MS", "100")
+            .env("ROOMSENSE_DATABASE_MIN_CONNECTIONS", "0")
             .env("ROOMSENSE_ENVIRONMENT", "test")
             .env("ROOMSENSE_SERVER_HOST", address.ip().to_string())
             .env("ROOMSENSE_SERVER_PORT", address.port().to_string())

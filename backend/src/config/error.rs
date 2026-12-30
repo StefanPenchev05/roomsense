@@ -5,8 +5,10 @@ use super::{InvalidEnvironment, LoggingConfigError, ServerConfigError};
 // `thiserror` derives `Display` and `Error`; `#[from]` variants also support `?`.
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
-    #[error("failed to load .env file: {0}")]
-    Dotenv(#[from] dotenvy::Error),
+    #[error("failed to load .env file")]
+    Dotenv,
+    #[error("invalid PostgreSQL configuration in {0}")]
+    Database(&'static str),
     #[error("required environment variable {name} is missing")]
     MissingVariable {
         // Preserve the environment lookup failure in the error source chain.

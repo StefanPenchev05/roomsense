@@ -112,3 +112,6 @@ async fn failed_ingestion_rolls_back_the_whole_transaction() -> Result<()> {
     .await?;
     Ok(())
 }
+
+#[path = "database/runtime.rs"]
+mod runtime;

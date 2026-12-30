@@ -257,3 +257,16 @@ async fn all_api_error_variants_have_stable_http_mappings() {
         assert_api_error(error.into_response(), status, code, message).await;
     }
 }
+
+#[tokio::test]
+async fn readiness_requires_postgres_even_when_the_process_is_live() {
+    let (app, _) = support::test_app();
+    let response = send(app, Method::GET, "/api/v1/health/ready").await;
+    assert_api_error(
+        response,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "SERVICE_UNAVAILABLE",
+        "The service is temporarily unavailable.",
+    )
+    .await;
+}

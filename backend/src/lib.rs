@@ -1,6 +1,8 @@
 pub mod api;
 pub mod app;
+pub mod application;
 pub mod config;
+pub mod infrastructure;
 pub mod lifecycle;
 pub mod middleware;
 pub mod observability;

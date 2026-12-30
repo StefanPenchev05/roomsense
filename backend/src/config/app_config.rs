@@ -1,6 +1,6 @@
 use std::env;
 
-use crate::config::LoggingConfig;
+use crate::config::{DatabaseConfig, LoggingConfig};
 
 use super::{ConfigError, Environment, ServerConfig};
 
@@ -9,6 +9,7 @@ pub struct AppConfig {
     environment: Environment,
     server: ServerConfig,
     logging: LoggingConfig,
+    database: Option<DatabaseConfig>,
 }
 
 fn required_var(name: &'static str) -> Result<String, ConfigError> {
@@ -26,7 +27,7 @@ impl AppConfig {
         if let Err(error) = dotenvy::dotenv()
             && !error.not_found()
         {
-            return Err(ConfigError::Dotenv(error));
+            return Err(ConfigError::Dotenv);
         }
 
         let app_name = required_var("ROOMSENSE_APP_NAME")?;
@@ -36,14 +37,25 @@ impl AppConfig {
         let log_filter = required_var("ROOMSENSE_LOG_FILTER")?;
         let log_format = required_var("ROOMSENSE_LOG_FORMAT")?;
 
-        Self::from_values(
+        let mut config = Self::from_values(
             &app_name,
             &environment,
             &host,
             &port,
             &log_filter,
             &log_format,
-        )
+        )?;
+        config.database = DatabaseConfig::load(config.environment)?;
+        Ok(config)
+    }
+
+    pub fn with_database(mut self, database: DatabaseConfig) -> Self {
+        self.database = Some(database);
+        self
+    }
+
+    pub fn database(&self) -> Option<&DatabaseConfig> {
+        self.database.as_ref()
     }
 
     pub fn from_values(
@@ -68,6 +80,7 @@ impl AppConfig {
             environment,
             server,
             logging,
+            database: None,
         })
     }
 
