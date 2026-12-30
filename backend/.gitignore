@@ -1,0 +1,13 @@
+# Compilation artifacts
+/target/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DB_Store
+
+**/*.rs.bk
+*.pdb
