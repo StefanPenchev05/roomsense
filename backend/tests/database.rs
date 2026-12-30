@@ -115,3 +115,6 @@ async fn failed_ingestion_rolls_back_the_whole_transaction() -> Result<()> {
 
 #[path = "database/runtime.rs"]
 mod runtime;
+
+#[path = "database/repositories.rs"]
+mod repositories;

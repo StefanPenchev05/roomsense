@@ -7,6 +7,7 @@ use crate::{
     application::{PersistenceError, Result},
     config::{AppConfig, ConfigError},
     infrastructure::database::Database,
+    services::Services,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -17,6 +18,7 @@ pub struct AppState {
     pub request_count: Arc<AtomicU64>,
     pub shutdown_token: CancellationToken,
     database: Option<Arc<Database>>,
+    services: Option<Arc<Services>>,
 }
 
 impl AppState {
@@ -34,8 +36,17 @@ impl AppState {
             started_at: Instant::now(),
             request_count: Arc::new(AtomicU64::new(0)),
             shutdown_token,
+            services: database
+                .as_ref()
+                .map(|db| Arc::new(Services::new(db.pool()))),
             database,
         })
+    }
+
+    pub fn services(&self) -> Result<&Services> {
+        self.services
+            .as_deref()
+            .ok_or(PersistenceError::Unavailable)
     }
 
     pub async fn ready(&self) -> Result<()> {
