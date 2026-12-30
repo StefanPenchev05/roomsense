@@ -28,26 +28,31 @@ export function Ranking() {
             </button>
           </div>
           <div className="controls">
-            <svg className="donut" viewBox="0 0 100 100" aria-hidden="true">
-              {weights.map((weight, i) => {
-                const start = weights.slice(0, i).reduce((a, b) => a + b, 0)
-                return (
-                  <circle
-                    key={i}
-                    pathLength="100"
-                    cx="50"
-                    cy="50"
-                    r="41"
-                    fill="none"
-                    stroke={metrics[i].color}
-                    strokeWidth="17"
-                    strokeDasharray={weight * 100 + ' 100'}
-                    strokeDashoffset={-start * 100}
-                    transform="rotate(-90 50 50)"
-                  />
-                )
-              })}
-            </svg>
+            <div className="donut" aria-hidden="true">
+              <svg viewBox="0 0 100 100" width="100" height="100">
+                {weights.map((weight, i) => {
+                  const start = weights.slice(0, i).reduce((a, b) => a + b, 0)
+                  return (
+                    <circle
+                      key={i}
+                      pathLength="100"
+                      cx="50"
+                      cy="50"
+                      r="41"
+                      fill="none"
+                      stroke={metrics[i].color}
+                      strokeWidth="17"
+                      strokeDasharray={weight * 100 + ' 100'}
+                      strokeDashoffset={-start * 100}
+                      transform="rotate(-90 50 50)"
+                    />
+                  )
+                })}
+              </svg>
+              <b>
+                {weights.reduce((sum, w) => sum + w, 0).toLocaleString(lang, { style: 'percent' })}
+              </b>
+            </div>
             <div>
               {metrics.map(({ color, icon: Icon }, i) => (
                 <label key={i}>
