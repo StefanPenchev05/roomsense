@@ -2,6 +2,8 @@
 
 The independent marketing frontend lives entirely in this directory. It needs no device, backend, account, API key or running Flutter build. The [implementation report](review/REPORT.md) includes screenshots, references, testing and outstanding approvals.
 
+See [The Invisible Environment](review/CINEMA.md) for the scene map, animation lifecycle, verified routes and before-and-after gallery. For local motion review, build and preview as below. Start at the top with a viewport of at least 900 × 660 and reduced motion off. Resize or enable reduced motion to inspect the inline alternative.
+
 ## Local development
 
 Use Node.js 24 and npm. From the repository root run

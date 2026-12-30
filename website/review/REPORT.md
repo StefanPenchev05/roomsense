@@ -1,5 +1,7 @@
 # RoomSense implementation and verification
 
+See [The Invisible Environment](CINEMA.md) for the latest motion design, before-and-after views and checks. The notes below record the original implementation. The gallery links point to the current previews.
+
 The site follows a teacher choosing between two available rooms. A blue-hour lecture theatre frames the desktop overview. Two classroom scenes introduce the trade-off, followed by a pinned three-stage example, the CO₂ history and an adjustable ranking. The hardware walkthrough explains how the proposed system would supply those readings.
 
 [Setup, Pages configuration and release guide](../README.md) · [Artwork, file names and final prompts](ART.md)
