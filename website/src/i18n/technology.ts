@@ -30,19 +30,19 @@ export const technology = {
       ],
       [
         'HTTPS gateway',
-        'A proposed gateway would accept device messages over HTTPS and pass them to the application.',
+        'In this proposal the board sends an encrypted request to a Rust HTTP gateway. The board does not publish to the internal broker.',
       ],
       [
         'Rust backend',
-        'Axum handles HTTP requests. Tokio lets the Rust service manage concurrent device and desktop traffic.',
+        'The Rust gateway uses Axum and Tokio. It authenticates the device and validates the message. An accepted HTTP request still awaits persistence.',
       ],
       [
         'Internal MQTT',
-        'Mosquitto routes messages to processing workers. They check quality and reject duplicates before storage.',
+        'Mosquitto routes messages from the gateway to the ingestion worker for quality and identity checks. An MQTT acknowledgement confirms broker receipt only.',
       ],
       [
         'PostgreSQL',
-        'The database keeps readings, room assignments and timestamps together, preserving the history of each classroom.',
+        'The worker writes the reading and its timestamp to the room history. A transaction commit confirms storage. A unique device and message ID pair prevents duplicate samples.',
       ],
       [
         'Decision engine',
@@ -90,19 +90,19 @@ export const technology = {
       ],
       [
         'Passerelle HTTPS',
-        'La passerelle envisagée recevrait les messages des appareils par HTTPS et les transmettrait à l’application.',
+        'Dans ce parcours, la carte enverrait une requête chiffrée à la passerelle HTTP en Rust, sans accès direct au courtier interne.',
       ],
       [
         'Serveur Rust',
-        'Axum gère les requêtes HTTP. Tokio permettra au service Rust de traiter en parallèle les échanges avec les appareils et les ordinateurs.',
+        'Avec Axum et Tokio, la passerelle authentifie l’appareil et vérifie le message. Une requête HTTP acceptée reste à enregistrer.',
       ],
       [
         'MQTT interne',
-        'Mosquitto dirige les messages vers les traitements qui contrôlent les données et éliminent les doublons.',
+        'Mosquitto transmet le message de la passerelle au service d’ingestion qui vérifie la qualité et l’identité. L’accusé MQTT confirme uniquement la réception par le courtier.',
       ],
       [
         'PostgreSQL',
-        'La base conserve les mesures, les affectations et les horodatages pour maintenir un historique par salle.',
+        'La validation de la transaction confirme le stockage de la mesure horodatée. La paire unique des identifiants d’appareil et de message empêche les doublons.',
       ],
       [
         'Moteur de décision',

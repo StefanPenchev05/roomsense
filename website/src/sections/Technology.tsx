@@ -17,7 +17,10 @@ import { scenes } from '../i18n/scenes'
 import { metrics } from '../data/metrics'
 import { useText } from '../i18n/locale'
 import { Photo } from '../components/Photo'
+import { TelemetryArt } from '../components/TelemetryArt'
+import { journey } from '../i18n/journey'
 import '../styles/technology.css'
+import '../styles/journey.css'
 
 const icons = [Radio, Cpu, LockKeyhole, Server, Network, Database, GitFork, Monitor]
 
@@ -81,6 +84,11 @@ function Journey({ detail }: { detail: boolean }) {
   const [selection, select] = useState<number | null>(null)
   const step = selection ?? position
   const manual = selection !== null
+  const copy = journey[lang]
+  const choose = (index: number | null) => {
+    select(index)
+    root.current?.dispatchEvent(new CustomEvent('roomsense:inspect', { detail: index }))
+  }
   useEffect(() => {
     const el = root.current!
     function update(e: Event) {
@@ -92,22 +100,50 @@ function Journey({ detail }: { detail: boolean }) {
   return (
     <div id="flow" className={detail ? 'explainer' : 'journey'} ref={root}>
       <div className="flow-stage">
-        <div className="split">
-          <h2>{s.flow}</h2>
-          <p>{s.caption}</p>
-        </div>
-        <div className="sample">
-          <strong>
-            <Thermometer />
-            {metrics[0].value.toLocaleString(lang)} °C
-          </strong>
-          <span>{t.demo}</span>
-          {manual && (
-            <button className="resume" onClick={() => select(null)}>
-              {scenes[lang].resume}
-            </button>
-          )}
-        </div>
+        {detail ? (
+          <div className="split">
+            <h2>{s.flow}</h2>
+            <p>{s.caption}</p>
+          </div>
+        ) : (
+          <div className="journey-title">
+            <h2>{s.flow}</h2>
+            <div className="sample">
+              <strong>
+                <Thermometer />
+                {metrics[0].value.toLocaleString(lang)} °C
+              </strong>
+              <span>{t.demo}</span>
+            </div>
+          </div>
+        )}
+        {detail ? (
+          <div className="sample">
+            <strong>
+              <Thermometer />
+              {metrics[0].value.toLocaleString(lang)} °C
+            </strong>
+            <span>{t.demo}</span>
+          </div>
+        ) : (
+          <div className="film">
+            <TelemetryArt step={step} />
+            <div
+              className="scene-copy"
+              id="explanation"
+              aria-live={manual ? 'polite' : 'off'}
+              aria-atomic="true"
+            >
+              <div className="scene-index">
+                <b>0{step + 1}</b>
+                <span>/</span>0{s.steps.length}
+              </div>
+              <h3>{s.steps[step][0]}</h3>
+              <p>{copy.captions[step]}</p>
+            </div>
+            {step < 2 && <small className="render-note">{copy.concept}</small>}
+          </div>
+        )}
         <div className="journey-track">
           <svg
             className="trace-line"
@@ -134,7 +170,7 @@ function Journey({ detail }: { detail: boolean }) {
                   <button
                     aria-pressed={i === step}
                     aria-controls="explanation"
-                    onClick={() => select(i)}
+                    onClick={() => choose(i)}
                   >
                     <Icon />
                     <span>{name}</span>
@@ -144,12 +180,14 @@ function Journey({ detail }: { detail: boolean }) {
             })}
           </ol>
         </div>
-        <div id="explanation" className="description" aria-live={manual ? 'polite' : 'off'}>
-          <div key={step}>
-            <h3 data-index={'0' + (step + 1)}>{s.steps[step][0]}</h3>
-            <p>{s.steps[step][1]}</p>
+        {detail && (
+          <div id="explanation" className="description" aria-live={manual ? 'polite' : 'off'}>
+            <div key={step}>
+              <h3 data-index={'0' + (step + 1)}>{s.steps[step][0]}</h3>
+              <p>{s.steps[step][1]}</p>
+            </div>
           </div>
-        </div>
+        )}
         <noscript>
           <ol>
             {s.steps.slice(1).map(([name, body]) => (
@@ -161,10 +199,20 @@ function Journey({ detail }: { detail: boolean }) {
           </ol>
         </noscript>
         {!detail && (
-          <Link to="/technology/" className="text-link">
-            {s.next}
-            <ArrowRight size={17} />
-          </Link>
+          <div className="journey-foot">
+            <p>
+              {copy.proposal} · {copy.simulation}
+            </p>
+            {manual && (
+              <button className="resume" onClick={() => choose(null)}>
+                {scenes[lang].resume}
+              </button>
+            )}
+            <Link to="/technology/" className="text-link">
+              {s.next}
+              <ArrowRight size={17} />
+            </Link>
+          </div>
         )}
       </div>
     </div>

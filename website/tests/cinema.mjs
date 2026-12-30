@@ -102,7 +102,7 @@ export async function checkTouch(browser, root) {
   await page.goto(root, { waitUntil: 'networkidle' })
   await page.locator('.scroll-cue a').tap()
   assert.equal(await page.locator('.directed').count(), 0)
-  await page.locator('.tile').last().tap()
+  await page.locator('.app-stage .tile').last().tap()
   await page.getByText('Noise trend').waitFor()
   await page.locator('.toggle').tap()
   await page.locator('#nav-panel a').nth(1).tap()
