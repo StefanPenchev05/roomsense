@@ -80,6 +80,10 @@ export async function checkCinema(page, root) {
   await page.goto(root + '#features')
   await page.reload()
   await page.locator('.hero.directed').waitFor()
+  // Both lazy demos change the height above the next scroll destination.
+  // Wait for the real content before checking the anchor and leaving Features.
+  await page.locator('#history .history').waitFor()
+  await page.locator('#ranking .donut').waitFor()
   await page.waitForFunction(
     () => Math.abs(document.querySelector('#features').getBoundingClientRect().top - 80) < 5,
   )
