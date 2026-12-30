@@ -189,3 +189,28 @@ async fn slow_response(State(request_started): State<Arc<Notify>>) -> &'static s
     tokio::time::sleep(Duration::from_millis(100)).await;
     "completed"
 }
+
+#[test]
+fn invalid_production_database_config_fails_without_exposing_credentials() {
+    let output = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
+        .env("ROOMSENSE_APP_NAME", "RoomSense")
+        .env("ROOMSENSE_ENVIRONMENT", "production")
+        .env("ROOMSENSE_SERVER_HOST", "127.0.0.1")
+        .env("ROOMSENSE_SERVER_PORT", "5000")
+        .env("ROOMSENSE_LOG_FILTER", "trace")
+        .env("ROOMSENSE_LOG_FORMAT", "json")
+        .env(
+            "ROOMSENSE_DATABASE_URL",
+            "postgres://user:private-verifier@localhost:invalid/test",
+        )
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let logs = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(logs.contains("ROOMSENSE_DATABASE_URL"));
+    assert!(!logs.contains("private-verifier"));
+}

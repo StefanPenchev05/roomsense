@@ -127,3 +127,6 @@ mod decision;
 
 #[path = "database/read_models.rs"]
 mod read_models;
+
+#[path = "database/isolation.rs"]
+mod isolation;

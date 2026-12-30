@@ -123,3 +123,31 @@ async fn readiness_checks_live_schema_without_modifying_history() -> Result<()> 
     state.close().await;
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn liveness_survives_missing_database_and_readiness_recovers_without_restart() -> Result<()> {
+    let cfg = AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "pretty")?
+        .with_database(config("delayed_start", 2)?);
+    let state = AppState::new(Arc::new(cfg), CancellationToken::new())?;
+    let app = build_router(state.clone());
+    let ready = "/api/v1/health/ready";
+    let live = "/api/v1/health/live";
+    assert!(state.ready().await.is_err());
+    assert_eq!(get(&app, live).await, StatusCode::OK);
+    let response = app
+        .clone()
+        .oneshot(Request::builder().uri(ready).body(Body::empty())?)
+        .await?;
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024).await?;
+    let body = std::str::from_utf8(&bytes)?;
+    assert!(!body.contains(&env::var("ROOMSENSE_TEST_PASSWORD")?));
+    assert!(!body.contains("delayed_start"));
+    let (_admin, _) = fresh_database("delayed_start").await?;
+    assert_eq!(get(&app, ready).await, StatusCode::OK);
+    state.close().await;
+    assert_eq!(get(&app, ready).await, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(get(&app, live).await, StatusCode::OK);
+    Ok(())
+}
