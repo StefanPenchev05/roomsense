@@ -121,3 +121,6 @@ mod repositories;
 
 #[path = "database/telemetry.rs"]
 mod telemetry;
+
+#[path = "database/decision.rs"]
+mod decision;
