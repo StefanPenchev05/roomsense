@@ -28,18 +28,17 @@ export function directHero(hero: HTMLElement) {
     .to('.scene', { scale: 1.16, transformOrigin: '70% 53%', ease: 'none', duration: 0.56 }, 0)
     .to('.field', { xPercent: -9, scale: 1.3, duration: 0.46 }, 0)
     .to('.scroll-cue i', { scaleX: 1, duration: 0.13 }, 0)
-    .to('.headline,.scroll-cue', { autoAlpha: 0, y: -74, stagger: 0.01, duration: 0.13 }, 0.045)
+    .to('.headline,.scroll-cue', { opacity: 0, y: -74, stagger: 0.01, duration: 0.13 }, 0.045)
+    .set('.opening', { pointerEvents: 'none' }, 0.17)
   discover(timeline, hero)
   revealProduct(timeline)
   const position = (progress: number) =>
     hero.offsetTop + progress * (hero.offsetHeight - innerHeight)
   // Keyboard users should see the dashboard as soon as its controls gain focus.
   const focus = (event: FocusEvent) => {
-    if (
-      event.target instanceof Element &&
-      event.target.closest('.app-stage') &&
-      timeline.progress() < 0.88
-    )
+    if (!(event.target instanceof Element)) return
+    if (event.target.closest('.opening') && scrollY > position(0.16)) window.scrollTo(0, 0)
+    if (event.target.closest('.app-stage') && scrollY < position(0.88))
       window.scrollTo(0, position(0.9))
   }
   hero.addEventListener('focusin', focus)

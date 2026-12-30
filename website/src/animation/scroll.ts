@@ -17,8 +17,11 @@ export function start() {
     '(prefers-reduced-motion: no-preference) and (min-width: 900px) and (min-height:660px)',
     () => {
       const lenis = new Lenis({ smoothWheel: false, autoRaf: false })
-      const tick = (seconds: number) => lenis.raf(seconds * 1000)
-      gsap.ticker.add(tick)
+      // Wheel and touch stay native. Run the anchor easing only while it's in use.
+      const tick = (seconds: number) => {
+        lenis.raf(seconds * 1000)
+        if (lenis.isScrolling !== 'smooth') gsap.ticker.remove(tick)
+      }
       const hero = document.querySelector<HTMLElement>('.hero')
       const opening = hero && directHero(hero)
 
@@ -36,7 +39,9 @@ export function start() {
           target.id === 'readings' && opening
             ? opening.readings()
             : target.getBoundingClientRect().top + scrollY - 80
+        if (!immediate) lenis.raf(gsap.ticker.time * 1000)
         lenis.scrollTo(top, { duration: 0.86, immediate })
+        if (!immediate) gsap.ticker.add(tick)
       }
       const jump = (event: Event) => {
         if (event.target instanceof HTMLElement) {
@@ -58,6 +63,7 @@ export function start() {
         height = main.offsetHeight
         refresh()
       })
+      document.addEventListener('roomsense:locale', refresh)
       resize.observe(main)
       document.fonts.ready.then(refresh)
       refresh()
@@ -65,6 +71,7 @@ export function start() {
       if (target && document.activeElement === target) go(target, true)
       return () => {
         active = false
+        document.removeEventListener('roomsense:locale', refresh)
         resize.disconnect()
         resetPeople?.()
         opening?.destroy()

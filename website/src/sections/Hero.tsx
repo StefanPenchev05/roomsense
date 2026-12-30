@@ -83,9 +83,12 @@ export function Hero() {
           </div>
           <div className="headline wrap-site">
             <h1>
-              {s.title.map((line) => (
-                <span key={line}>
-                  <span>{line}</span>
+              {s.title.map((line, i) => (
+                <span key={i}>
+                  <span>
+                    {i === 1 ? ' ' : ''}
+                    {line}
+                  </span>
                 </span>
               ))}
             </h1>

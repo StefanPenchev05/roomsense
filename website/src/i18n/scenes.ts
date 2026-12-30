@@ -4,7 +4,6 @@ export const scenes = {
     scroll: 'Scroll to reveal',
     readings: 'What the room can tell us.',
     note: 'Illustrative readings',
-
     seats: 'seats',
     current: 'Readings up to date',
     contribution: 'Quiet discussion',

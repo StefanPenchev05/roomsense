@@ -393,3 +393,12 @@
     width: 96%;
   }
 }
+/* Each future frame starts masked, even if a refresh runs before its first tween. */
+.sequenced .frame-1 {
+  clip-path: inset(100% 0% 0% 0%);
+  opacity: 0;
+}
+.sequenced .frame-2 {
+  clip-path: inset(0% 100% 0% 0%);
+  opacity: 0;
+}

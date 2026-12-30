@@ -348,7 +348,7 @@
   .headline p,
   .headline .actions,
   .scroll-cue a {
-    animation: appear 0.72s 0.25s backwards;
+    animation: appear 0.62s 0.18s backwards;
   }
   .headline .actions {
     animation-delay: 0.36s;

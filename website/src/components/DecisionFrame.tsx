@@ -97,7 +97,7 @@ function Decide() {
     <div className="result">
       <p>{s.contribution}</p>
       {story[lang].rooms.map((room, i) => (
-        <div className="score" key={room}>
+        <div className="score" key={i}>
           <div>
             {room}
             <b>{contributions[i].reduce((a, b) => a + b)} / 100</b>

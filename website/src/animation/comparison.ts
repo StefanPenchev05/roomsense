@@ -13,7 +13,7 @@ export function compare(section: HTMLElement) {
       { clipPath: 'inset(0 69% 0 0)', duration: 1 },
       0,
     )
-    .fromTo('.room-photos i', { left: '69%' }, { left: '31%', duration: 1 }, 0)
+    .fromTo('.room-photos i', { xPercent: 0, x: '19vw' }, { x: '-19vw', duration: 1 }, 0)
     .fromTo('.quiet-side img', { scale: 1.1 }, { scale: 1, duration: 1 }, 0)
     .addLabel('lab', 0.5)
     .to('.room-photos>img', { scale: 1.1, duration: 1 }, 0)
