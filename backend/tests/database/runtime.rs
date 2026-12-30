@@ -126,6 +126,39 @@ async fn readiness_checks_live_schema_without_modifying_history() -> Result<()> 
 
 #[tokio::test]
 #[ignore = "run tests/database/run.sh with Docker"]
+async fn readiness_rejects_column_drift_and_misnamed_partition_bounds() -> Result<()> {
+    let (mut admin, _) = fresh_database("drift").await?;
+    let db = Database::open(&config("drift", 1)?)?;
+    db.check().await?;
+    admin
+        .execute("ALTER TABLE rooms.rooms RENAME COLUMN capacity TO seats")
+        .await?;
+    assert_eq!(db.check().await, Err(PersistenceError::Incompatible));
+    admin
+        .execute("ALTER TABLE rooms.rooms RENAME COLUMN seats TO capacity")
+        .await?;
+    db.check().await?;
+
+    // Keep the expected name and attachment, but point it at next week's range.
+    admin.execute(
+        "DO $$
+         DECLARE
+             monday date := date_trunc('week', now() AT TIME ZONE 'UTC')::date;
+             this_week text := 'measurements_' || to_char(monday, 'YYYYMMDD');
+             next_week text := 'measurements_' || to_char(monday + 7, 'YYYYMMDD');
+         BEGIN
+             EXECUTE format('ALTER TABLE telemetry.measurements DETACH PARTITION telemetry.%I', this_week);
+             EXECUTE format('ALTER TABLE telemetry.%I RENAME TO detached_week', this_week);
+             EXECUTE format('ALTER TABLE telemetry.%I RENAME TO %I', next_week, this_week);
+         END $$",
+    ).await?;
+    assert_eq!(db.check().await, Err(PersistenceError::Incompatible));
+    db.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
 async fn liveness_survives_missing_database_and_readiness_recovers_without_restart() -> Result<()> {
     let cfg = AppConfig::from_values("RoomSense", "test", "127.0.0.1", "5000", "info", "pretty")?
         .with_database(config("delayed_start", 2)?);
