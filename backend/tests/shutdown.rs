@@ -73,46 +73,55 @@ fn assert_signal_shutdown(signal: &str, expected_signal: &str) {
 
 #[cfg(unix)]
 fn start_server() -> (Child, SocketAddr) {
-    let probe = TcpListener::bind(("127.0.0.1", 0)).expect("reserve a local port");
-    let address = probe.local_addr().expect("get reserved address");
-    drop(probe);
+    for _ in 0..5 {
+        let probe = TcpListener::bind(("127.0.0.1", 0)).expect("reserve a local port");
+        let address = probe.local_addr().expect("get reserved address");
+        drop(probe);
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
-        .env("ROOMSENSE_APP_NAME", "RoomSense")
-        .env("ROOMSENSE_ENVIRONMENT", "test")
-        .env("ROOMSENSE_SERVER_HOST", address.ip().to_string())
-        .env("ROOMSENSE_SERVER_PORT", address.port().to_string())
-        .env("ROOMSENSE_LOG_FILTER", "info")
-        .env("ROOMSENSE_LOG_FORMAT", "json")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("start backend server");
+        let mut child = Command::new(env!("CARGO_BIN_EXE_roomsense-backend"))
+            .env("ROOMSENSE_APP_NAME", "RoomSense")
+            .env("ROOMSENSE_ENVIRONMENT", "test")
+            .env("ROOMSENSE_SERVER_HOST", address.ip().to_string())
+            .env("ROOMSENSE_SERVER_PORT", address.port().to_string())
+            .env("ROOMSENSE_LOG_FILTER", "info")
+            .env("ROOMSENSE_LOG_FORMAT", "json")
+            .env_remove("RUST_LOG")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("start backend server");
 
-    let deadline = Instant::now() + Duration::from_secs(5);
-    loop {
-        if TcpStream::connect_timeout(&address, Duration::from_millis(50)).is_ok() {
-            return (child, address);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if TcpStream::connect_timeout(&address, Duration::from_millis(50)).is_ok() {
+                return (child, address);
+            }
+            if child.try_wait().expect("check server process").is_some() {
+                let output = child.wait_with_output().expect("collect server output");
+                let logs = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                if logs.to_lowercase().contains("address already in use") {
+                    break;
+                }
+                panic!("server exited before becoming ready: {logs}");
+            }
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                let output = child.wait_with_output().expect("collect server output");
+                panic!(
+                    "server did not become ready; stdout: {}; stderr: {}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            thread::sleep(Duration::from_millis(20));
         }
-        if child.try_wait().expect("check server process").is_some() {
-            let output = child.wait_with_output().expect("collect server output");
-            panic!(
-                "server exited before becoming ready; stdout: {}; stderr: {}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
-        }
-        if Instant::now() >= deadline {
-            let _ = child.kill();
-            let output = child.wait_with_output().expect("collect server output");
-            panic!(
-                "server did not become ready; stdout: {}; stderr: {}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
-        }
-        thread::sleep(Duration::from_millis(20));
     }
+
+    panic!("could not start backend after repeated port collisions");
 }
 
 #[tokio::test]
@@ -148,7 +157,9 @@ async fn graceful_shutdown_finishes_in_flight_request() {
         Ok::<_, std::io::Error>(response)
     });
 
-    request_started.notified().await;
+    tokio::time::timeout(Duration::from_secs(2), request_started.notified())
+        .await
+        .expect("slow request should start before the timeout");
     token.cancel();
 
     let response = request

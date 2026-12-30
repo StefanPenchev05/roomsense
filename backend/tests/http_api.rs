@@ -242,13 +242,13 @@ async fn all_api_error_variants_have_stable_http_mappings() {
             "The request conflicts with the current state.",
         ),
         (
-            ApiError::Internal,
+            ApiError::internal(anyhow::anyhow!("sensitive internal details")),
             StatusCode::INTERNAL_SERVER_ERROR,
             "INTERNAL_SERVER_ERROR",
             "An internal server error occurred.",
         ),
         (
-            ApiError::ServiceUnavailable,
+            ApiError::service_unavailable(anyhow::anyhow!("private dependency outage")),
             StatusCode::SERVICE_UNAVAILABLE,
             "SERVICE_UNAVAILABLE",
             "The service is temporarily unavailable.",

@@ -45,8 +45,8 @@ pub enum ApiError {
     NotFound,
     MethodNotAllowed,
     Conflict,
-    Internal,
-    ServiceUnavailable,
+    Internal(anyhow::Error),
+    ServiceUnavailable(anyhow::Error),
 }
 
 /// Stable JSON envelope used by API errors and router fallbacks.
@@ -71,8 +71,8 @@ impl ApiError {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::Conflict => StatusCode::CONFLICT,
-            Self::Internal => StatusCode::INTERNAL_SERVER_ERROR,
-            Self::ServiceUnavailable => StatusCode::SERVICE_UNAVAILABLE,
+            Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 
@@ -85,8 +85,8 @@ impl ApiError {
             Self::NotFound => "NOT_FOUND",
             Self::MethodNotAllowed => "METHOD_NOT_ALLOWED",
             Self::Conflict => "CONFLICT",
-            Self::Internal => "INTERNAL_SERVER_ERROR",
-            Self::ServiceUnavailable => "SERVICE_UNAVAILABLE",
+            Self::Internal(_) => "INTERNAL_SERVER_ERROR",
+            Self::ServiceUnavailable(_) => "SERVICE_UNAVAILABLE",
         }
     }
 
@@ -99,9 +99,19 @@ impl ApiError {
             Self::NotFound => "The requested resource was not found.",
             Self::MethodNotAllowed => "The HTTP method is not allowed for this resource.",
             Self::Conflict => "The request conflicts with the current state.",
-            Self::Internal => "An internal server error occurred.",
-            Self::ServiceUnavailable => "The service is temporarily unavailable.",
+            Self::Internal(_) => "An internal server error occurred.",
+            Self::ServiceUnavailable(_) => "The service is temporarily unavailable.",
         }
+    }
+
+    /// Create an internal error while retaining its private diagnostic cause.
+    pub fn internal(error: impl Into<anyhow::Error>) -> Self {
+        Self::Internal(error.into())
+    }
+
+    /// Create an unavailable error while retaining its private diagnostic cause.
+    pub fn service_unavailable(error: impl Into<anyhow::Error>) -> Self {
+        Self::ServiceUnavailable(error.into())
     }
 }
 
@@ -123,9 +133,11 @@ impl IntoResponse for ApiError {
 
         // Log server-side failures without exposing internal diagnostics in the response.
         match self {
-            Self::Internal => tracing::error!(error_code = %code, "internal API error"),
-            Self::ServiceUnavailable => {
-                tracing::warn!(error_code = code, "API service unavailable")
+            Self::Internal(error) => {
+                tracing::error!(error_code = %code, error = %format!("{error:#}"), "internal API error")
+            }
+            Self::ServiceUnavailable(error) => {
+                tracing::warn!(error_code = code, error = %format!("{error:#}"), "API service unavailable")
             }
             _ => {}
         }
