@@ -118,3 +118,6 @@ mod runtime;
 
 #[path = "database/repositories.rs"]
 mod repositories;
+
+#[path = "database/telemetry.rs"]
+mod telemetry;
