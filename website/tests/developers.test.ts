@@ -99,3 +99,22 @@ test('Opaque cursors stay bound to the query and terminate', () => {
   assert.deepEqual([...series(one), ...series(two)], series(simulate('history')))
   assert.equal(simulate('history', { ...q, cursor, metric: 'humidity' }).status, 400)
 })
+
+import { pages } from '../src/developers/content/pages.ts'
+import { languages, snippet } from '../src/developers/examples/requests.ts'
+test('Each draft operation has one bilingual reference and six server-side clients', () => {
+  assert.equal(new Set(pages.map((page) => page.slug)).size, 19)
+  for (const id of ids) {
+    assert.equal(pages.filter((p) => p.operation === id).length, 1)
+    for (const lang of languages) {
+      const source = snippet(lang, id)
+      assert.ok(source.includes(urlFor(id, defaults(id))))
+      assert.ok(source.includes('ROOMSENSE_API_KEY'))
+      assert.ok(
+        !snippet(lang, id, { id: '$(echo test)', cursor: '"; $(echo test)' }).includes(
+          '$(echo test)',
+        ),
+      )
+    }
+  }
+})
