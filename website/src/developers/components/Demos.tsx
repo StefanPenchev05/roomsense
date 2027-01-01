@@ -32,7 +32,16 @@ export function Aggregation() {
     id: rooms[2].id,
     interval,
   }
-  const raw = series(simulate('history', { ...q, limit: '500' }))
+  const raw = series(
+    simulate('history', {
+      ...defaults('history'),
+      from: q.from,
+      to: q.to,
+      id: q.id,
+      metric,
+      limit: '500',
+    }),
+  )
   const rows = series(simulate('aggregate', q))
   return (
     <div className="d-demo">

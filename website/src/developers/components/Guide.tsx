@@ -14,7 +14,7 @@ import {
   reference,
   type Operation,
 } from '../contracts/api'
-import { codes, problemNames, problem, problems, statuses } from '../contracts/status'
+import { statusesFor, codes, problemNames, problem, problems, statuses } from '../contracts/status'
 import { schemas, type Schema } from '../contracts/schemas'
 import { auth, pythonPages, jsPages, pandas, dashboard, snippet } from '../examples/requests'
 import { defaults, rooms } from '../simulation/model'
@@ -84,17 +84,17 @@ function Tree({ schema, name }: { schema: Schema; name: string }) {
     </details>
   )
 }
-export function Http({ full = false }: { full?: boolean }) {
+export function Http({ id }: { id?: Operation }) {
   const { french: f } = useText()
   return (
     <div className="d-http">
-      {codes.map((n) => (
+      {(id ? statusesFor(id) : codes).map((n) => (
         <details key={n}>
           <summary>
             <code>{n}</code> {statuses[n][0]}
           </summary>
           <p>{statuses[n][f ? 2 : 1]}</p>
-          {full &&
+          {!id &&
             problemNames
               .filter((k) => problems[k][0] === n)
               .map((k) => <Code key={k} label={k} text={json(problem(k).body)} />)}
@@ -145,9 +145,9 @@ function Block({ name, page }: { name: Widget; page: Page }) {
         </div>
       )
     case 'status':
-      return <Http />
+      return <Http id={page.operation} />
     case 'errors':
-      return <Http full />
+      return <Http />
     case 'scopes':
       return (
         <dl className="d-def">

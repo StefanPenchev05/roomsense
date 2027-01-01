@@ -98,7 +98,7 @@ const quickstart = p(
     'select',
     '4. Choose a room',
     '4. Choisir une salle',
-    'Use data[].id rather than the display name. Check metrics and minimum_resolution_seconds. For this walkthrough, choose Studio B for its four signals.',
+    'Use data[].id as the public identifier. Display names can change. Check metrics and minimum_resolution_seconds. For this walkthrough, choose Studio B for its four signals.',
     'Conservez data[].id, le nom pouvant changer. Vérifiez metrics et minimum_resolution_seconds. Studio B publie les quatre mesures.',
     'room',
   ),

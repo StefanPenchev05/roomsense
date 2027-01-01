@@ -1,4 +1,4 @@
-import type { Copy } from './api.ts'
+import { contract, type Param, type Operation, type Copy } from './api.ts'
 export const statuses = {
   200: [
     'OK',
@@ -49,6 +49,11 @@ export const statuses = {
 export type Status = keyof typeof statuses
 export const codes = Object.keys(statuses).map(Number) as Status[]
 export const problems = {
+  INVALID_PARAMETER: [
+    400,
+    'Unknown query parameter',
+    'Remove parameters not listed for this operation.',
+  ],
   INVALID_RESOLUTION: [
     400,
     'Invalid aggregation interval',
@@ -92,3 +97,23 @@ export function problem(code: Problem) {
           : {},
   }
 }
+
+const appliesTo: Partial<Record<Problem, Param>> = {
+  INVALID_RESOLUTION: 'interval',
+  INVALID_INTERVAL: 'interval',
+  INVALID_RANGE: 'from',
+  INVALID_ROOM: 'id',
+  INVALID_METRIC: 'metric',
+  INVALID_LIMIT: 'limit',
+  INVALID_CURSOR: 'cursor',
+  RESTRICTED_METRIC: 'metric',
+  ROOM_NOT_FOUND: 'id',
+}
+export function examplesFor(id: Operation, status: Status) {
+  const { params } = contract(id)
+  return problemNames.filter(
+    (k) => problems[k][0] === status && (!appliesTo[k] || params.includes(appliesTo[k])),
+  )
+}
+export const statusesFor = (id: Operation) =>
+  codes.filter((n) => n < 400 || examplesFor(id, n).length)

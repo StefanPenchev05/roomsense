@@ -180,6 +180,8 @@ function page<T>(rows: T[], id: Operation, q: Query) {
   }
 }
 export function simulate(id: Operation, q: Query = defaults(id), scenario: Scenario = 'normal') {
+  if (Object.keys(q).some((key) => !contract(id).params.some((p) => p === key)))
+    return problem('INVALID_PARAMETER')
   if (scenario !== 'normal' && options(id).includes(scenario)) return problem(scenario)
   for (const key of contract(id).params) {
     if (required(key) && !q[key])

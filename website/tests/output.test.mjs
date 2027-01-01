@@ -35,3 +35,16 @@ for (const path of pages) {
     }
   })
 }
+
+test('The downloadable draft is generated under the Pages base', () => {
+  const api = JSON.parse(readFileSync('dist/developers/openapi.json', 'utf8'))
+  assert.equal(api.openapi, '3.1.0')
+  assert.equal(api.servers[0].url, 'https://api.roomsense.example')
+  assert.equal(Object.keys(api.paths).length, 6)
+  assert.equal(api.paths['/api/v1/public/metrics'].get.responses[404], undefined)
+  const latest = api.paths['/api/v1/public/rooms/{id}/measurements/latest'].get
+  assert.equal(
+    latest.responses[200].content['application/json'].example.data.measurements[0].value,
+    22.4,
+  )
+})

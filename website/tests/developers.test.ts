@@ -22,7 +22,7 @@ test('The draft contains only the six scoped, read-only operations and reproduci
     assert.equal(route.get['x-status'], 'proposed')
     assert.equal(simulate(id).status, 200)
     assert.match(urlFor(id, defaults(id)), /^https:\/\/api\.roomsense\.example\/api\/v1\/public\//)
-    assert.equal(Object.keys(route.get.responses).length, 9)
+    assert.equal(Object.keys(route.get.responses).length, ['metrics', 'rooms'].includes(id) ? 8 : 9)
   }
 })
 test('Closed buckets wait for the full delay and raw publication keeps observation time', () => {

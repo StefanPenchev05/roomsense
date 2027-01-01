@@ -54,7 +54,7 @@ export function Playground() {
     set(null)
   }
   function update(changes: Query) {
-    edit({ ...query, cursor: '', ...changes })
+    edit({ ...query, ...('cursor' in query ? { cursor: '' } : {}), ...changes })
     set(null)
   }
   const { params, scope } = contract(id)

@@ -1,11 +1,11 @@
 import { api, ids, contract, pathFor, parameters, required, type Operation } from './api.ts'
-import { codes, problem, problemNames, problems, statuses } from './status.ts'
+import { examplesFor, statusesFor, problem, statuses } from './status.ts'
 import { schemas, errorSchema } from './schemas.ts'
 import { simulate } from '../simulation/model.ts'
 function operation(id: Operation) {
   const { params, scope, title, intro } = contract(id)
   const responses = Object.fromEntries(
-    codes.map((status) => {
+    statusesFor(id).map((status) => {
       const description = statuses[status][0]
       if (status === 304) return [status, { description }]
       const ok = status === 200
@@ -15,9 +15,7 @@ function operation(id: Operation) {
             'application/problem+json': {
               schema: errorSchema,
               examples: Object.fromEntries(
-                problemNames
-                  .filter((k) => problems[k][0] === status)
-                  .map((k) => [k, { value: problem(k).body }]),
+                examplesFor(id, status).map((k) => [k, { value: problem(k).body }]),
               ),
             },
           }

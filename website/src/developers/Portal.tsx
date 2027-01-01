@@ -50,7 +50,7 @@ function Article({ page }: { page: Page }) {
             </>
           ) : (
             <>
-              API v1 · {statusLabel[i]} · {f ? 'Service indisponible' : 'Not live'}
+              API v1 · {statusLabel[i]} · {f ? 'API non publiée' : 'Not live'}
             </>
           )}
         </div>

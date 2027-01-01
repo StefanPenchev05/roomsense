@@ -3,7 +3,7 @@ import { Copy, Check } from 'lucide-react'
 import { useText } from '../../i18n/locale'
 import { languages, snippet, type Language } from '../examples/requests'
 import type { Operation, Query } from '../contracts/api'
-import { codes, problems, problemNames, problem, statuses, type Status } from '../contracts/status'
+import { statusesFor, examplesFor, problem, statuses, type Status } from '../contracts/status'
 import { simulate } from '../simulation/model'
 
 const tokens =
@@ -84,19 +84,22 @@ export const json = (data: unknown) => JSON.stringify(data, null, 2)
 export function ResponseExample({ id }: { id: Operation }) {
   const { french: f } = useText()
   const [status, set] = useState<Status>(200)
-  const example = problemNames.find(
-    (k) =>
-      problems[k][0] === status &&
-      (status !== 400 ||
+  const examples = examplesFor(id, status)
+  const example =
+    examples.find(
+      (k) =>
         k ===
-          (id === 'aggregate'
-            ? 'INVALID_RESOLUTION'
-            : id === 'history'
-              ? 'INVALID_RANGE'
-              : id === 'rooms'
-                ? 'INVALID_LIMIT'
-                : 'INVALID_ROOM')),
-  )
+        (
+          {
+            aggregate: 'INVALID_RESOLUTION',
+            history: 'INVALID_RANGE',
+            rooms: 'INVALID_LIMIT',
+            room: 'INVALID_ROOM',
+            latest: 'INVALID_ROOM',
+            metrics: 'INVALID_PARAMETER',
+          } as const
+        )[id],
+    ) ?? examples[0]
   const text =
     status === 304
       ? 'HTTP/1.1 304 Not Modified'
@@ -108,7 +111,7 @@ export function ResponseExample({ id }: { id: Operation }) {
         aria-label={f ? 'Statut HTTP' : 'HTTP status'}
         onChange={(e) => set(Number(e.target.value) as Status)}
       >
-        {codes.map((n) => (
+        {statusesFor(id).map((n) => (
           <option key={n} value={n}>
             {n} {statuses[n][0]}
           </option>
