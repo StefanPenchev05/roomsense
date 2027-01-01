@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Brand } from './Brand'
 import { Theatre } from './Theatre'
 import { scenes } from '../i18n/scenes'
+import { access } from '../i18n/access'
 import { paths } from './Header'
 import { available } from '../data/releases'
 import { repository } from '../data/repository'
@@ -49,6 +50,7 @@ export function Footer() {
                 {t.nav[i]}
               </Link>
             ))}
+            <Link to="/product/#roles">{access[lang].link}</Link>
           </div>
           <div>
             <Link to={paths[3]}>{t.nav[3]}</Link>

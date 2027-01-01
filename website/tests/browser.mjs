@@ -29,6 +29,45 @@ async function open(width, reducedMotion = 'reduce') {
 async function checkWidth(p) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize().width)
 }
+async function checkRoles(p, lang) {
+  const fr = lang === 'fr'
+  const section = p.locator('#roles')
+  const names = fr
+    ? ['Administrateur', 'Opérateur', 'Lecteur']
+    : ['Administrator', 'Operator', 'Viewer']
+  const matrix = section.getByRole('table', {
+    name: fr ? 'Matrice des permissions proposées' : 'Proposed permission matrix',
+  })
+  await matrix.waitFor()
+  assert.deepEqual(await section.locator('h3').allTextContents(), names)
+  const columns = matrix.getByRole('columnheader')
+  assert.deepEqual(
+    await columns.evaluateAll((cells) =>
+      cells.slice(1).map((cell) => cell.getAttribute('aria-label')),
+    ),
+    names,
+  )
+  const yes = fr ? 'Autorisé' : 'Allowed'
+  const no = fr ? 'Non autorisé' : 'Not allowed'
+  const rows = await matrix
+    .locator('tbody tr')
+    .evaluateAll((rows) => rows.map((row) => Array.from(row.cells, (cell) => cell.textContent)))
+  assert.deepEqual(
+    rows.map((row) => row.slice(1)),
+    [
+      ...Array(4).fill([yes, yes, yes]),
+      ...Array(3).fill([yes, yes, no]),
+      ...Array(3).fill([yes, no, no]),
+    ],
+  )
+  assert.equal(
+    rows[4][0],
+    fr ? 'Acquitter les alertes opérationnelles' : 'Acknowledge operational alerts',
+  )
+  assert.ok(
+    await matrix.evaluate((table) => table.offsetWidth <= table.parentElement.clientWidth + 1),
+  )
+}
 async function checkTeam(p, lang) {
   const people = p.locator('.person')
   assert.deepEqual(
@@ -93,6 +132,7 @@ try {
   assert.match(await winner.textContent(), /Lab 204/)
   await page.getByText('Compare comfort ratings').click()
   await page.locator('.compare table').waitFor()
+  await checkRoles(page, 'en')
   await checkTeam(page, 'en')
   await page.getByRole('link', { name: 'Meet the team' }).click()
   await page.locator('.team-page').waitFor()
@@ -102,12 +142,17 @@ try {
   await page.getByRole('button', { name: 'PostgreSQL', exact: true }).click()
   assert.equal(await page.locator('#explanation h3').textContent(), 'PostgreSQL')
   await checkWidth(page)
+  await page.getByRole('link', { name: 'Roles and permissions' }).click()
+  await page.waitForURL(root + 'product/#roles')
+  await checkRoles(page, 'en')
+  await page.waitForFunction(() => document.activeElement.id === 'roles')
   await page.close()
   for (const width of [375, 390, 768, 1024, 1920]) {
     const mobile = await open(width)
     await checkWidth(mobile)
     await mobile.getByLabel(/Switch to French/).click()
     await mobile.locator('html[lang=fr]').waitFor()
+    await checkRoles(mobile, 'fr')
     await checkTeam(mobile, 'fr')
     await mobile.getByRole('link', { name: 'Découvrir l’équipe' }).click()
     await mobile.locator('.team-page').waitFor()

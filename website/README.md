@@ -62,6 +62,12 @@ The fallback URL in `src/data/site.ts` comes from the repository owner and proje
 
 Vite builds the client and a temporary build-time renderer. The latter emits one index per route plus `404.html` so static hosts can refresh clean URLs without SPA rewrites or hash routing. React hydrates that markup. The fragment is free for section links. Use the asset helper and router links for new content. Add new public routes to both the route registry and router, and extend the HTML checks. Project Pages serves `robots.txt` under the project prefix. A crawler looking for the origin-level file needs that file on the account site or a dedicated domain. The sitemap can be submitted directly.
 
+## Proposed roles and permissions
+
+The homepage and Product page share the [role comparison](src/sections/Roles.tsx). The footer links to `product/#roles`. [Desktop preview](review/roles.webp) · [French mobile preview](review/roles-fr-mobile.webp)
+
+Edit [the proposed permission groups](src/data/access.ts) and [the English and French explanations](src/i18n/access.ts) together. The matrix describes a proposal and grants no access. Keep operational alerts distinct from the [desktop prototype’s personal alerts](../desktop/README.md). If the proposal changes, update the expected permissions in `tests/browser.mjs` and rerun `npm run check` and `npm run test:browser`.
+
 ## Update the team
 
 Edit `src/data/team.ts` to update the homepage and team page together. Array order controls the story and chapter numbers. Provide each verified name once. In both `profile.en` and `profile.fr`, set the verified `role`, a short `chapter` title and a `story` paragraph. The story follows a teacher looking for a quiet room for twelve. Keep the example consistent across chapters. Contributor-approved biographies (`bio` in each language) and public `github` or `linkedin` links are optional and appear on the team page.
