@@ -3,7 +3,10 @@ use crate::domains::{
     alerts::postgres::PgAlerts,
     availability::postgres::PgCalendars,
     decision::{application::Recommendations, postgres::PgRecommendations},
-    devices::{application::Placements, postgres::PgAssignments},
+    devices::{
+        application::{DeviceAccess, Placements},
+        postgres::{PgAssignments, PgCredentials},
+    },
     identity::{application::Accounts, postgres::PgUsers},
     preferences::{application::Profiles, postgres::PgProfiles},
     rooms::postgres::PgRooms,
@@ -29,6 +32,7 @@ pub struct Services {
     pub identity: Identity<PgUsers, ArgonPasswords, OpaqueTokens, Mail>,
     pub test_inbox: Option<Arc<TestInbox>>,
     pub accounts: Accounts<PgUsers>,
+    pub devices: DeviceAccess<PgCredentials, OpaqueTokens>,
     pub placements: Placements<PgAssignments>,
     pub profiles: Profiles<PgProfiles>,
 }
@@ -73,6 +77,11 @@ impl Services {
                 signup: Budget::new(3, 30),
             },
             accounts: Accounts(PgUsers(pool.clone())),
+            devices: DeviceAccess {
+                repo: PgCredentials(pool.clone()),
+                tokens: OpaqueTokens,
+                attempts: Budget::new(policy.device_limit, 3600),
+            },
             placements: Placements(PgAssignments(pool.clone())),
             profiles: Profiles(PgProfiles(pool.clone())),
         }

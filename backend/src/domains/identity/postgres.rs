@@ -112,3 +112,4 @@ impl UserRepository for PgUsers {
 mod sessions;
 
 mod management;
+pub(crate) use sessions::lock_actor;

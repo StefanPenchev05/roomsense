@@ -131,3 +131,53 @@ async fn recovery_is_atomic_even_across_different_links_and_late_failure() -> Re
     state.close().await;
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn device_rotation_checks_live_admin_grant_and_registry_state() -> Result<()> {
+    let (state, mut db) = fixture("credentials").await?;
+    let services = state.services()?;
+    let auth = &services.identity;
+    let devices = &services.devices;
+    let device = sqlx::query_scalar("SELECT id FROM devices.devices")
+        .fetch_one(&mut db)
+        .await?;
+    let user = auth
+        .register(EMAIL.into(), "N".into(), "B".into(), secret(PASS))
+        .await?;
+    let login = auth.login(EMAIL, secret(PASS)).await?;
+    let p = auth.authenticate(&login.token).await?;
+    assert!(matches!(
+        devices.issue(&p, device, None).await,
+        Err(AccessError::Forbidden)
+    ));
+    sqlx::query("UPDATE identity.user_roles SET role_id=(SELECT id FROM identity.roles WHERE name='administrator') WHERE user_id=$1")
+        .bind(user.id()).execute(&mut db).await?;
+    let admin = auth.authenticate(&login.token).await?;
+    let (_, old) = devices.issue(&admin, device, Some(300)).await?;
+    assert!(
+        devices
+            .authenticate(&old)
+            .await?
+            .allows_telemetry("unit-01")
+    );
+    db.execute("UPDATE devices.device_credentials SET expires_at=now()")
+        .await?;
+    assert!(devices.authenticate(&old).await.is_err());
+    let (_, old) = devices.issue(&admin, device, None).await?;
+    let (current, token) = devices.issue(&admin, device, None).await?;
+    assert!(current.expires_at.is_none());
+    assert!(devices.authenticate(&old).await.is_err());
+    assert!(devices.authenticate(&token).await.is_ok());
+    assert_eq!(devices.list(&admin, device).await?.len(), 3);
+    devices.revoke(&admin, device, current.id).await?;
+    assert!(devices.authenticate(&token).await.is_err());
+    let (_, token) = devices.issue(&admin, device, None).await?;
+    devices.deactivate(&admin, device).await?;
+    assert!(devices.authenticate(&token).await.is_err());
+    assert!(devices.issue(&admin, device, None).await.is_err());
+    db.execute("DELETE FROM identity.user_roles").await?;
+    assert!(devices.issue(&admin, device, None).await.is_err());
+    state.close().await;
+    Ok(())
+}
