@@ -4,7 +4,7 @@
 
 ## Telemetry envelope
 
-MQTT topic: `roomsense/v1/devices/{device_id}/telemetry`
+The [device authentication contract](backend/identity/firmware-authentication-contract.md) specifies HTTPS from Arduino to a future Axum gateway. Only authenticated backend components will use the internal MQTT topic `roomsense/v1/devices/{device_id}/telemetry`
 
 ```json
 {"schema_version":1,"device_id":"node-01","message_id":"boot42-100","observed_at":"2026-01-01T10:00:00Z","temperature_c":21.4,"co2_ppm":650,"humidity_pct":45.2,"sound_dba":35.0}
@@ -13,7 +13,7 @@ MQTT topic: `roomsense/v1/devices/{device_id}/telemetry`
 | Field | Meaning |
 |---|---|
 | schema_version | Payload compatibility version |
-| device_id | Registered device identity, matched to authenticated topic |
+| device_id | Registered device identity, matched to authenticated registry serial before internal publication |
 | message_id | Device-scoped deduplication key |
 | observed_at | UTC measurement timestamp; optional when device clock is unavailable |
 | temperature_c | Degrees Celsius |
@@ -27,7 +27,7 @@ The server records reception time separately, resolves room assignment and attac
 
 The [PostgreSQL foundation](backend/database/README.md) stores each accepted envelope in `telemetry.ingested_messages` under the device and message key. The server maps `observed_at` to `measured_at` or records a server-time fallback. Each channel has an individual row in weekly `telemetry.measurements` partitions. `telemetry.latest_measurements` supplies the current projection.
 
-[Device assignments](backend/database/entity-relationship-diagram.md#devices-and-deployments) preserve room history. Calendar mappings connect rooms to provider events. The [data dictionary](backend/database/data-dictionary.md) describes the actual SQLx schema. The two [health routes](backend/database/database-lifecycle.md) below are implemented. The other operations remain interface plans, including connectivity history beyond the current activity record.
+[Device assignments](backend/database/entity-relationship-diagram.md#devices-and-deployments) preserve room history. Calendar mappings connect rooms to provider events. The [data dictionary](backend/database/data-dictionary.md) describes the actual SQLx schema. The [health routes](backend/database/database-lifecycle.md), [identity and credential operations](backend/identity/api-contracts.md) and `GET /openapi.json` are implemented. Other operations below remain interface plans, including Swagger UI and connectivity history.
 
 ## REST interfaces
 

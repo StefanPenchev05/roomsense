@@ -27,8 +27,8 @@ flowchart TB
         ADMIN["Administrator<br/>History and device status"]
         SW["Swagger UI<br/>API reference"]
     end
-    MCU -->|"MQTT · JSON"| MQ
-    MCU -.->|"USB serial alternative"| ING
+    MCU -.->|"HTTPS · JSON via planned tunnel"| HTTP
+    HTTP -.->|"Internal MQTT QoS 1"| MQ
     HTTP <-->|"REST / JSON"| UI
     HTTP <-->|"REST / JSON"| ADMIN
     HTTP --> SW
@@ -55,7 +55,7 @@ The backend is a **modular monolith**: a single Rust application with explicit i
 | Interface | Endpoints | Protocol and purpose |
 |---|---|---|
 | A | Sensor ↔ Arduino | I²C, SPI, GPIO or analog according to sensor electrical interface |
-| B | Arduino ↔ Pi | Authenticated MQTT QoS 1 for network-capable boards; USB serial newline-delimited JSON for wired nodes |
+| B | Arduino ↔ Pi | [HTTPS device authentication](backend/identity/firmware-authentication-contract.md) through a planned gateway, with MQTT QoS 1 internal to the backend |
 | C | Facilities source ↔ Pi | HTTP/REST JSON adapter, with local persisted room metadata |
 | D | Calendar source ↔ Pi | HTTPS provider API, cached events and synchronization timestamps |
 | E | Desktop ↔ Pi | Versioned REST/JSON, OpenAPI documentation |
@@ -68,12 +68,15 @@ MQTT decouples sensor sampling from database availability and application client
 sequenceDiagram
     participant S as Sensor
     participant A as Arduino
+    participant G as Future HTTPS gateway
     participant M as Mosquitto
     participant R as Rust ingestion
     participant P as PostgreSQL
     S->>A: Temperature sample
-    A->>M: Publish telemetry (QoS 1)
-    M-->>A: PUBACK
+    A->>G: Device bearer and telemetry JSON via HTTPS
+    G->>G: Check credential and payload identity
+    G->>M: Publish internally (QoS 1)
+    M-->>G: PUBACK
     M->>R: Deliver telemetry
     R->>R: Validate schema, identity, units
     R->>P: Insert with unique device/message ID
@@ -86,10 +89,12 @@ A reading carries a device ID, message ID, timestamp and measurements. The serve
 
 ## 04 · Inside the Rust backend
 
+[Identity and Access](backend/identity/README.md), health checks and the OpenAPI JSON endpoint are implemented. The telemetry gateway and broker worker remain planned.
+
 ```mermaid
 flowchart TD
     A["Axum routes / HTTP DTOs"] --> S["Application services"]
-    I["MQTT / serial ingestion"] --> S
+    I["Internal MQTT ingestion"] --> S
     S --> D["Domain models"]
     S --> E["Decision engine<br/>Pure mathematical functions"]
     S --> R["Repository interfaces"]

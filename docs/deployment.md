@@ -47,7 +47,7 @@ flowchart TD
 ```
 
 
-PostgreSQL operates on the internal Compose network. The current Cloudflare developer route permits SSH only; private API access requires a separate authorized policy or SSH forwarding where permitted; MQTT exposure is limited to authenticated sensor clients. Persistent named volumes separate state from container lifecycles.
+PostgreSQL operates on the internal Compose network. The current Cloudflare developer route permits SSH only; private API access requires a separate authorized policy or SSH forwarding where permitted; the planned MQTT handoff stays internal to the gateway and worker. Persistent named volumes separate state from container lifecycles.
 
 ## Verified host baseline (2026-11-29)
 
@@ -156,7 +156,7 @@ The deployment lock prevents overlapping runs. Health checks use bounded retries
 | Cloudflare private route | 10.250.250.1/32 | SSH only; identity-based Gateway network policy |
 | Axum HTTP | 8080 | Restricted access; not enabled by the SSH-only Cloudflare policy |
 | PostgreSQL | 5432 | Internal Compose network |
-| MQTT | 1883 / 8883 | Authenticated sensor clients; TLS across untrusted networks |
+| MQTT | 1883 / 8883 | Internal gateway and worker only. No direct Arduino access |
 
 ## Developer SSH access
 

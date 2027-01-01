@@ -13,7 +13,7 @@ The [v1 contract](../../contracts.md) sends a wide message. A wide database row 
 
 These are vocabulary entries. Verify the actual device capabilities and calibration separately. Raw microphone ADC values cannot be treated as dBA. The limits express physical domains only. Manage the type catalog as stable reference data. Changing a bound does not revalidate history.
 
-Map authenticated topic identity and wire `device_id` to the same registered UUID. Require a device-scoped `message_id` stable across retries and unique across boots. Normalize observed time into `measured_at`. If absent, copy initial `received_at` and set `time_source = 'server'`. `persisted_at` records insert wall time, which precedes transaction commit. The assignment covers the effective observation instant regardless of delivery order.
+The planned gateway must match the authenticated registry serial to wire `device_id` before internal publication under the registered UUID. Require a device-scoped `message_id` stable across retries and unique across boots. Normalize observed time into `measured_at`. If absent, copy initial `received_at` and set `time_source = 'server'`. `persisted_at` records insert wall time, which precedes transaction commit. The assignment covers the effective observation instant regardless of delivery order.
 
 ## Ingestion transaction
 
@@ -22,12 +22,14 @@ Map authenticated topic identity and wire `device_id` to the same registered UUI
 ```mermaid
 sequenceDiagram
     participant Node as Arduino
+    participant Gateway as Future HTTPS gateway
     participant Broker as Mosquitto
     participant Worker as Rust consumer
     participant DB as PostgreSQL
     participant Readers as Downstream components
-    Node->>Broker: PUBLISH QoS 1
-    Broker-->>Node: PUBACK for publisher hop
+    Node->>Gateway: HTTPS with individual device credential
+    Gateway->>Broker: Authenticated identity, PUBLISH QoS 1
+    Broker-->>Gateway: PUBACK for publisher hop
     Broker->>Worker: Deliver envelope, possibly again
     Worker->>Worker: Authenticate, validate and hash stable wire content
     Worker->>DB: BEGIN and resolve placement at observation

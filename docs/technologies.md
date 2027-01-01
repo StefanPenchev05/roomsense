@@ -6,7 +6,8 @@ RoomSense separates embedded acquisition, native server processing and desktop p
 
 ```mermaid
 flowchart LR
-    A["Arduino C++"] -->|"MQTT / serial"| B["Mosquitto / rumqttc"]
+    A["Arduino C++"] -->|"HTTPS"| G["Planned Axum gateway"]
+    G -->|"Internal MQTT QoS 1"| B["Mosquitto / rumqttc"]
     B --> R["Rust / Tokio"]
     R <-->|SQLx| P[("PostgreSQL")]
     R --> X["Axum / Serde / Utoipa"]
@@ -20,8 +21,7 @@ flowchart LR
 | Arduino C++ | Sensor drivers, acquisition loop, payload encoding | Mature hardware ecosystem and explicit resource control on microcontrollers |
 | PlatformIO | Firmware build and library management | Reproducible board-specific configurations and independent firmware tests |
 | I²C / SPI / GPIO / analog | Electrical sensor interfaces | Protocol selected according to each sensor datasheet |
-| MQTT QoS 1 | Network telemetry | Lightweight publish/subscribe with acknowledged delivery; duplicate messages handled by ingestion |
-| USB serial | Wired telemetry alternative | Works without network-capable Arduino hardware |
+| HTTPS | Device telemetry | Verified server certificate and individual bearer per device |
 
 ## Server layer
 
@@ -33,12 +33,12 @@ flowchart LR
 | Serde / serde_json | Serialization | Typed JSON boundaries shared with firmware and desktop contracts |
 | SQLx | Database driver and migrations | Async PostgreSQL access and explicit SQL; compile-time checking available for supported query macros |
 | PostgreSQL | Relational and historical data | Foreign keys, transactions, indexed time ranges and room/facility relationships |
-| Eclipse Mosquitto | MQTT broker | Decouples device publishers from backend consumers |
+| Eclipse Mosquitto | MQTT broker | Internal QoS 1 handoff between the planned gateway and ingestion worker |
 | rumqttc | Rust MQTT client | Asynchronous broker connection and subscription |
-| tokio-serial | Serial adapter | Async acquisition from USB-connected boards |
+| RustCrypto Argon2id | Password verification | Salted PHC storage and bounded work per login |
 | reqwest / rustls | External HTTPS clients | Calendar and facilities integration |
 | Native Rust | Decision engine | Pure mathematical functions, deterministic tests and no separate Python runtime |
-| utoipa / Swagger UI | OpenAPI contract and interactive API reference | API documentation tied to typed Rust models and endpoints |
+| utoipa / planned Swagger UI | OpenAPI contract and interactive API reference | API documentation tied to typed Rust models and endpoints |
 | tracing / tracing-subscriber | Structured logging | Correlation of ingestion, HTTP requests and deployment diagnostics |
 
 Rust's benefits are memory safety and runtime control; the tradeoffs are compile time and a steeper learning curve. Performance and reliability are measured properties of the implementation, not guarantees of language choice.

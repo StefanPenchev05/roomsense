@@ -30,9 +30,9 @@ The [technology reference](../../technologies.md), [wire contract](../../contrac
 - Confirm the physical channel roster, calibration, payload hash canonicalization, message ID bounds and uniqueness across reboots. Only v1 field definitions are seeded. Adding illuminance or particulate matter requires a contract change.
 - Agree on accepted clock skew, late arrivals, projection freshness, device liveness, calendar freshness, tentative conflicts and handling of incomplete evidence.
 - Approve safety standards, comfort curves, threshold operators in use, alert durations and AHP acceptance policy. No demonstration thresholds are installed.
-- Select actual authentication and credential provisioning, lifetimes, digest formats, authorization rules, privileged database roles and backup access. Desktop role keys alone confer no database grants.
-- Approve deletion, anonymization and restore objectives for every domain, including retry records and recommendation evidence. Raw 30 days, hourly one year and daily three years remain proposals. No scheduled deletion exists.
+- Approve [identity defaults](../identity/operations.md), privileged database roles and backup access. Desktop role keys alone confer no database grants.
+- Approve deletion, anonymization and restore objectives for every domain, including retry records and recommendation evidence. Raw 30 days, hourly one year and daily three years remain proposals. Scheduled cleanup currently covers expired sessions and recovery links only.
 
 ## Deferred work
 
-Build authorized use cases on the existing repositories. Add authentication, a broker consumer that supplies validated envelopes and stable digests, rollup workers, policy validation, calendar imports, alert evaluation and the decision engine separately. Choose a maintenance owner for partition creation. Measure the combined workload on the Pi before committing to pool limits, storage capacity, BRIN or a replay cutoff. Review reliable downstream notification if a crash between commit and delivery must be recoverable.
+Build authorized use cases on the existing repositories. Add a broker consumer that supplies validated envelopes and stable digests, rollup workers, policy validation, calendar imports, alert evaluation and the decision engine separately. Choose a maintenance owner for partition creation. Measure the combined workload on the Pi before committing to pool limits, storage capacity, BRIN or a replay cutoff. Review reliable downstream notification if a crash between commit and delivery must be recoverable.

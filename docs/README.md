@@ -18,6 +18,7 @@ flowchart LR
 | [Technology stack](technologies.md) | Selected tools, their responsibilities and engineering tradeoffs |
 | [File architecture](file-architecture.md) | Monorepo layout, Rust modules and production filesystem |
 | [Data and API contracts](contracts.md) | MQTT payloads, database entities and REST endpoints |
+| [Identity and Access](backend/identity/README.md) | Human sessions, authorization, password recovery, firmware authentication and security review |
 | [Backend database](backend/database/README.md) | PostgreSQL schemas, SQLx migrations, integrity tests, telemetry storage and maintenance |
 | [Production and deployment](deployment.md) | Docker topology, protected main, release pipeline and verified host baseline |
 

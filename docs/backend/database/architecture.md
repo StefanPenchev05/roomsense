@@ -2,7 +2,7 @@
 
 ## Deployment boundary
 
-The [system design](../../architecture.md) places PostgreSQL, the Tokio/Axum backend and Mosquitto on a Raspberry Pi 4 running ARM64 containers. Compose keeps the database on an internal network. Only the server and authorized maintenance processes need database access. Arduino nodes send authenticated MQTT envelopes. The Flutter desktop uses REST. The [Cloudflare developer route](../../deployment.md) does not publish PostgreSQL.
+The [system design](../../architecture.md) places PostgreSQL, the Tokio/Axum backend and Mosquitto on a Raspberry Pi 4 running ARM64 containers. Compose keeps the database on an internal network. Only the server and authorized maintenance processes need database access. Arduino nodes will send authenticated HTTPS envelopes to the gateway. MQTT is internal. The Flutter desktop uses REST. The [Cloudflare developer route](../../deployment.md) does not publish PostgreSQL.
 
 PostgreSQL 17 supplies transactions, cross-schema foreign keys, native time partitions, GiST range lookups and JSONB. Using one database keeps message claims and their projections atomic and allows a recommendation to capture inventory, versions and readings from a consistent view. Separate databases would require coordinating those reads and writes across connections and would lose native cross-domain foreign keys. Schemas give names and grant boundaries within the same database. They still share CPU, storage, WAL, vacuum and failure recovery.
 

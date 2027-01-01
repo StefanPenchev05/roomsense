@@ -2,7 +2,7 @@
 
 [Engineering reference](../../README.md) · [SQLx migrations](../../../backend/migrations) · [Integration tests](../../../backend/tests/database.rs)
 
-One internal PostgreSQL 17 database serves the Rust modular monolith. Eight schemas own 43 tables. SQLx migrations create the structure and seed the three desktop roles and four v1 measurement types. The server now shares one connection pool across the domain adapters. Production startup requires database configuration and readiness checks the live schema. Deployment applies migrations separately. Authentication, MQTT transport, provider synchronization, scoring and scheduled maintenance remain future work.
+One internal PostgreSQL 17 database serves the Rust modular monolith. Eight schemas own 43 tables. SQLx migrations create the structure and seed the three desktop roles and four v1 measurement types. The server now shares one connection pool across the domain adapters. Production startup requires database configuration and readiness checks the live schema. Deployment applies migrations separately. [Identity and Access](../identity/README.md) uses this pool for authentication and expired credential cleanup. MQTT transport, provider synchronization, scoring and partition maintenance remain future work.
 
 | Task | Reference |
 |---|---|
