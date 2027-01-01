@@ -117,7 +117,9 @@ export function Request({ id, query }: { id: Operation; query?: Query }) {
               type="button"
               key={l}
               title={l}
-              aria-label={l}
+              aria-label={
+                l === 'JavaScript' ? 'JS · JavaScript' : l === 'TypeScript' ? 'TS · TypeScript' : l
+              }
               aria-pressed={l === language}
               onClick={() => set(l)}
             >

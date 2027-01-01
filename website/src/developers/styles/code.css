@@ -9,8 +9,6 @@
 }
 .d-code,
 .d-demo,
-.d-play form,
-.d-results .d-trend,
 .d-scope {
   background: var(--editor);
   border: 1px solid #293345;

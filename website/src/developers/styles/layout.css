@@ -158,9 +158,6 @@
   .d-toc {
     margin-block: 12px 4px;
   }
-  .d-play {
-    grid-template-columns: 1fr;
-  }
 }
 @media (max-width: 680px) {
   .d-article {

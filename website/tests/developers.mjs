@@ -15,7 +15,7 @@ export async function checkDevelopers(browser, root) {
   })
   const p = await context.newPage()
   p.setDefaultTimeout(7500)
-  p.on('pageerror', (err) => errors.push(err.message))
+  p.on('pageerror', (err) => errors.push(p.url() + ' ' + err.message))
   p.on('console', (m) => {
     if (['warning', 'error'].includes(m.type())) errors.push(m.text())
   })
@@ -46,6 +46,12 @@ export async function checkDevelopers(browser, root) {
   await p.locator('.d-hero').waitFor()
   await p.locator('.d-console .d-tabs button').nth(2).click()
   assert.equal(JSON.parse(await p.locator('.d-console pre').textContent()).metric, 'co2')
+  await p.locator('.d-console-footer a').click()
+  await p.waitForURL(/playground.*op=latest/)
+  await p.reload()
+  await p.waitForFunction(() => document.querySelector('[name=endpoint]')?.value === 'latest')
+  assert.match(await p.locator('[name=room] option:checked').innerText(), /Studio B/)
+  await visit('')
   await p.locator('.d-metrics button').nth(2).click()
   assert.match(await p.locator('figcaption').innerText(), /ppm/)
   await p.locator('.d-hero .d-primary').click()
@@ -68,7 +74,7 @@ export async function checkDevelopers(browser, root) {
       .evaluate((pre) => pre.clientHeight > 120 && pre.scrollWidth < pre.clientWidth * 2),
   )
   for (const language of languages) {
-    await sidebar.getByRole('button', { name: language, exact: true }).click()
+    await sidebar.getByTitle(language, { exact: true }).click()
     assert.ok((await sidebar.locator('pre').first().textContent()).includes('ROOMSENSE_API_KEY'))
   }
   await sidebar.locator('select').last().selectOption('401')
@@ -90,6 +96,8 @@ export async function checkDevelopers(browser, root) {
   await p.locator('.d-launch').click()
   const endpoint = p.locator('[name=endpoint]')
   assert.equal(await endpoint.inputValue(), 'latest')
+  await p.reload()
+  await p.waitForFunction(() => document.querySelector('[name=endpoint]')?.value === 'latest')
   const run = async (status) => {
     await p.locator('button[type=submit]').click()
     await p.locator('#result b').waitFor()
@@ -99,9 +107,10 @@ export async function checkDevelopers(browser, root) {
   for (const id of ids) {
     await endpoint.selectOption(id)
     await run(200)
-    assert.ok((await p.locator('.d-play form>a').textContent()).includes(operations[id].resource))
+    assert.ok((await p.locator('.d-config>a').textContent()).includes(operations[id].resource))
   }
   await endpoint.selectOption('history')
+  await p.locator('.d-request').getByRole('button', { name: 'Auth', exact: true }).click()
   const scenario = p.locator('[name=scenario]')
   for (const [key, status] of [
     ['MISSING_KEY', 401],
@@ -114,10 +123,18 @@ export async function checkDevelopers(browser, root) {
     await scenario.selectOption(key)
     assert.equal((await run(status)).code, key)
   }
+  await p.locator('.d-results').getByText('Headers', { exact: true }).click()
+  assert.match(await p.locator('.d-results pre').textContent(), /Retry-After: 1/)
   await scenario.selectOption('normal')
+  await p.locator('.d-request').getByText('Parameters', { exact: true }).click()
   await p.locator('[name=limit]').fill('2')
   const first = await run(200)
   assert.equal(first.data.length, 2)
+  await p.locator('.d-results').getByText('Tree', { exact: true }).click()
+  await p.locator('.d-json summary').nth(2).click()
+  await p.locator('.d-json').getByText('value', { exact: true }).first().waitFor()
+  await p.locator('.d-results').getByText('Chart', { exact: true }).click()
+  await p.locator('.d-results figure').waitFor()
   await p.getByRole('button', { name: 'Next page' }).click()
   assert.equal(await p.locator('[name=cursor]').inputValue(), first.meta.next_cursor)
   await p.locator('[name=to]').fill('2027-01-01T10:00')

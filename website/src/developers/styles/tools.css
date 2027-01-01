@@ -1,28 +1,5 @@
-.d-demo,
-.d-play form,
-.d-results .d-trend {
+.d-demo {
   padding: clamp(16px, 2vw, 26px);
-}
-.d-play {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 26px;
-  align-items: start;
-  margin-top: 32px;
-}
-.d-play form,
-.d-results > .d-code:first-child {
-  margin-top: 0;
-}
-.d-play form > a {
-  display: block;
-  margin-top: 10px;
-}
-.d-results > div[role='status'] {
-  color: #86e1cc;
-}
-.d-results p {
-  font-size: 15px;
 }
 .d-fields {
   display: grid;
@@ -198,4 +175,17 @@
   .d-docs label select {
     font-size: 16px;
   }
+}
+
+.d-docs label select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #b4c3df 50%),
+    linear-gradient(135deg, #b4c3df 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  background-position:
+    right 15px center,
+    right 11px center;
+  padding-right: 28px;
 }
