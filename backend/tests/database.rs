@@ -160,3 +160,6 @@ async fn upgrade_from_persistence_keeps_existing_recovery_records() -> Result<()
     db.execute(include_str!("database/catalog.sql")).await?;
     Ok(())
 }
+
+#[path = "database/identity_http.rs"]
+mod identity_http;
