@@ -11,6 +11,7 @@ pub fn build_router(app_state: AppState) -> Router {
 
     let app = Router::new()
         .route("/", get(root))
+        .route("/openapi.json", get(api::openapi::document))
         .nest("/api/v1", api::routes())
         .fallback(not_found_fallback)
         .method_not_allowed_fallback(method_not_allowed_fallback)

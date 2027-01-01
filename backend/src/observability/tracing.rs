@@ -35,7 +35,11 @@ pub fn init_tracing(config: &LoggingConfig) -> Result<(), TracingInitError> {
     // Driver diagnostics may contain connection options or server-supplied values.
     let subscriber = tracing_subscriber::registry()
         .with(filter)
-        .with(filter_fn(|metadata| !metadata.target().starts_with("sqlx")));
+        .with(filter_fn(|metadata| {
+            !["sqlx", "axum::rejection", "hyper", "h2"]
+                .iter()
+                .any(|prefix| metadata.target().starts_with(prefix))
+        }));
     match config.format() {
         LogFormat::Default => subscriber.with(fmt::layer()).try_init()?,
         LogFormat::Compact => subscriber.with(fmt::layer().compact()).try_init()?,

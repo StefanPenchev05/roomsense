@@ -6,7 +6,7 @@ use crate::{
     state::AppState,
 };
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct HealthResponse {
     status: &'static str,
 }
@@ -19,10 +19,12 @@ pub fn health_router() -> Router<AppState> {
         .method_not_allowed_fallback(method_not_allowed_fallback)
 }
 
+#[utoipa::path(get,path="/api/v1/health/live",tag="health",responses((status=200,description="Healthy",body=HealthResponse)))]
 async fn health_handler() -> Json<HealthResponse> {
     Json(HealthResponse { status: "ok" })
 }
 
+#[utoipa::path(get,path="/api/v1/health/ready",tag="health",responses((status=200,description="Healthy",body=HealthResponse)))]
 async fn readiness(State(state): State<AppState>) -> Result<Json<HealthResponse>, ApiError> {
     state.ready().await.map_err(ApiError::service_unavailable)?;
     Ok(Json(HealthResponse { status: "ok" }))

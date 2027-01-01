@@ -32,7 +32,7 @@ use std::borrow::Cow;
 
 use axum::{
     Json,
-    http::StatusCode,
+    http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 
@@ -40,6 +40,9 @@ use axum::{
 #[derive(Debug)]
 pub enum ApiError {
     BadRequest,
+    Invalid,
+    TooLarge,
+    Limited,
     Unauthorized,
     Forbidden,
     NotFound,
@@ -50,14 +53,15 @@ pub enum ApiError {
 }
 
 /// Stable JSON envelope used by API errors and router fallbacks.
-#[derive(Serialize)]
-struct ErrorResponse {
+#[derive(Serialize, utoipa::ToSchema)]
+pub(super) struct ErrorResponse {
     error: ErrorBody,
 }
 
-#[derive(Serialize)]
-struct ErrorBody {
+#[derive(Serialize, utoipa::ToSchema)]
+pub(super) struct ErrorBody {
     code: &'static str,
+    #[schema(value_type=String)]
     message: Cow<'static, str>,
 }
 
@@ -66,6 +70,9 @@ impl ApiError {
     pub fn status_code(&self) -> StatusCode {
         match self {
             Self::BadRequest => StatusCode::BAD_REQUEST,
+            Self::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::Limited => StatusCode::TOO_MANY_REQUESTS,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
@@ -80,6 +87,9 @@ impl ApiError {
     pub fn error_code(&self) -> &'static str {
         match self {
             Self::BadRequest => "BAD_REQUEST",
+            Self::Invalid => "VALIDATION_FAILED",
+            Self::TooLarge => "PAYLOAD_TOO_LARGE",
+            Self::Limited => "RATE_LIMITED",
             Self::Unauthorized => "UNAUTHORIZED",
             Self::Forbidden => "FORBIDDEN",
             Self::NotFound => "NOT_FOUND",
@@ -94,6 +104,9 @@ impl ApiError {
     pub fn public_message(&self) -> &'static str {
         match self {
             Self::BadRequest => "The request was invalid.",
+            Self::Invalid => "The supplied values are invalid.",
+            Self::TooLarge => "The request body is too large.",
+            Self::Limited => "Too many requests. Try again later.",
             Self::Unauthorized => "Authentication is required.",
             Self::Forbidden => "You are not allowed to perform this action.",
             Self::NotFound => "The requested resource was not found.",
@@ -142,7 +155,7 @@ impl IntoResponse for ApiError {
             _ => {}
         }
 
-        (
+        let mut response = (
             status,
             Json(ErrorResponse {
                 error: ErrorBody {
@@ -151,7 +164,19 @@ impl IntoResponse for ApiError {
                 },
             }),
         )
-            .into_response()
+            .into_response();
+        if status == StatusCode::UNAUTHORIZED {
+            response.headers_mut().insert(
+                header::WWW_AUTHENTICATE,
+                HeaderValue::from_static("Bearer realm=\"RoomSense\""),
+            );
+        }
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from_static("60"));
+        }
+        response
     }
 }
 
@@ -164,6 +189,20 @@ impl From<crate::application::PersistenceError> for ApiError {
             InvalidInput | InvalidReference => Self::BadRequest,
             Unavailable | Incompatible | Retryable => Self::service_unavailable(error),
             Internal => Self::internal(error),
+        }
+    }
+}
+
+impl From<crate::application::AccessError> for ApiError {
+    fn from(error: crate::application::AccessError) -> Self {
+        use crate::application::AccessError::*;
+        match error {
+            Invalid => Self::Invalid,
+            Unauthorized => Self::Unauthorized,
+            Forbidden => Self::Forbidden,
+            Limited => Self::Limited,
+            Unavailable => Self::service_unavailable(error),
+            Storage(e) => e.into(),
         }
     }
 }

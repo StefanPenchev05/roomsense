@@ -25,7 +25,7 @@ where
                     "http_request",
                     request_number,
                     method = %request.method(),
-                    path = %request.uri().path(),
+                    path = request.extensions().get::<axum::extract::MatchedPath>().map_or("<unmatched>",|p|p.as_str()),
                 )
             })
             .on_request(|_request: &axum::http::Request<_>, span: &Span| {
