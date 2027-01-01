@@ -61,6 +61,7 @@ One row per parent or ordinary index. PostgreSQL generates physical copies with 
 | `identity.sessions` | `idx_sessions_user_id` | `B-tree (user_id)` | List or revoke all sessions of a user | One key per row, maintained on key changes |
 | `identity.sessions` | `uq_sessions_token_hash` | `Unique B-tree (token_hash)` | Resolve a presented digest to at most one session | One digest entry per issue, removed on cleanup |
 | `identity.password_reset_tokens` | `pk_password_reset_tokens` | `Unique B-tree (id)` | Address one recovery request | One key per row, maintained on key changes |
+| `identity.password_reset_tokens` | `idx_password_reset_outstanding_owner` | Partial B-tree on owner where used_at is null | Invalidate outstanding links | One UUID per unclaimed link |
 | `identity.password_reset_tokens` | `idx_password_reset_tokens_expires_at` | `B-tree (expires_at)` | Locate expired reset requests for cleanup | One timestamp per issue plus cleanup writes |
 | `identity.password_reset_tokens` | `uq_password_reset_tokens_token_hash` | `Unique B-tree (token_hash)` | Claim one unambiguous recovery token | One digest entry per issue, removed on cleanup |
 

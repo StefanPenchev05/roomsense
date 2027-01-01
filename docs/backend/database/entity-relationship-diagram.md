@@ -41,7 +41,9 @@ erDiagram
     }
     PASSWORD_RESET_TOKENS["identity.password_reset_tokens"] {
         uuid id PK
-        uuid user_id FK
+        uuid user_id FK "indexed while unused"
+        bytea token_hash UK
+        timestamptz used_at
     }
     USERS ||--o{ USER_ROLES : user
     ROLES ||--o{ USER_ROLES : role

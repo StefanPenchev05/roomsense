@@ -45,7 +45,7 @@ For a persistent developer database, explicitly set `DATABASE_URL` to the verifi
 
 ## Add a forward migration
 
-Run `sqlx migrate add --sequential add_example_column` only when starting the next change. With versions 0001–0013 present this creates `migrations/0014_add_example_column.sql`. Use a descriptive snake_case suffix and a strictly increasing version. Review concurrent branch changes for collisions before application. Use schema-qualified references and put constraints and access paths with the owning table. Update the [readiness query](../../../backend/src/infrastructure/database/readiness.sql) for any table or column changes. List columns in physical order with their PostgreSQL `pg_type.typname` names and a trailing `?` for nullable columns. The database tests check these definitions against a fresh installation. Rebuild the binary so its embedded manifest matches the target version. A different manifest will fail readiness, including an older binary after a migration. Coordinate migrations and cutover with a drain window.
+Run `sqlx migrate add --sequential add_example_column` only when starting the next change. With versions 0001–0014 present this creates `migrations/0015_add_example_column.sql`. Use a descriptive snake_case suffix and a strictly increasing version. Review concurrent branch changes for collisions before application. Use schema-qualified references and put constraints and access paths with the owning table. Update the [readiness query](../../../backend/src/infrastructure/database/readiness.sql) for any table or column changes. List columns in physical order with their PostgreSQL `pg_type.typname` names and a trailing `?` for nullable columns. The database tests check these definitions against a fresh installation. Rebuild the binary so its embedded manifest matches the target version. A different manifest will fail readiness, including an older binary after a migration. Coordinate migrations and cutover with a drain window.
 
 | Version | Change |
 |---|---|
@@ -62,6 +62,7 @@ Run `sqlx migrate add --sequential add_example_column` only when starting the ne
 | [0011](../../../backend/migrations/0011_create_availability_tables.sql) | Provider calendars, reservations and sync coverage |
 | [0012](../../../backend/migrations/0012_create_aggregation_tables.sql) | Hourly and daily statistics |
 | [0013](../../../backend/migrations/0013_require_visible_rule_and_channel.sql) | Require visible alert rule versions and channel definitions before checking room scope and physical bounds |
+| [0014](../../../backend/migrations/0014_index_outstanding_resets.sql) | Index unclaimed reset tokens by owner for transactional invalidation. Schedule the index build during a write drain. No column or history changes. |
 
 Migration 0013 replaces two trigger functions in place. Insert a rule version or measurement type in an earlier statement before referencing it. Both statements can share one transaction. The new checks apply to subsequent writes. When upgrading an existing schema, inspect previous incidents against their version's room and compare valid readings with the bounds applicable at ingestion. The migration leaves historical data intact.
 

@@ -70,3 +70,64 @@ async fn register_login_revocation_activity_and_cleanup() -> Result<()> {
     state.close().await;
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn recovery_is_atomic_even_across_different_links_and_late_failure() -> Result<()> {
+    let (state, mut db) = fixture("recovery").await?;
+    let services = state.services()?;
+    let auth = &services.identity;
+    let inbox = services.test_inbox.as_ref().unwrap();
+    auth.register(EMAIL.into(), "N".into(), "B".into(), secret(PASS))
+        .await?;
+    let login = auth.login(EMAIL, secret(PASS)).await?;
+    auth.forgot("absent@example.test").await?;
+    assert!(inbox.take().is_none());
+    let take = || {
+        let (recipient, link) = inbox.take().unwrap();
+        assert_eq!(recipient, EMAIL);
+        secret(link.strip_prefix("https://example.test/reset#").unwrap())
+    };
+    auth.forgot(EMAIL).await?;
+    let first = take();
+    let digest: Vec<u8> =
+        sqlx::query_scalar("SELECT token_hash FROM identity.password_reset_tokens")
+            .fetch_one(&mut db)
+            .await?;
+    assert!(digest.len() == 32 && digest != first.as_bytes());
+    db.execute(
+        "ALTER TABLE identity.sessions ADD CONSTRAINT force_rollback CHECK (revoked_at IS NULL)",
+    )
+    .await?;
+    let password = "a replacement passphrase";
+    assert!(matches!(
+        auth.reset(first.clone(), secret(password)).await,
+        Err(AccessError::Storage(_))
+    ));
+    assert!(auth.authenticate(&login.token).await.is_ok());
+    db.execute("ALTER TABLE identity.sessions DROP CONSTRAINT force_rollback")
+        .await?;
+    auth.forgot(EMAIL).await?;
+    let second = take();
+    let (a, b) = tokio::join!(
+        auth.reset(first.clone(), secret(password)),
+        auth.reset(second.clone(), secret(password))
+    );
+    assert!(matches!(
+        (a, b),
+        (Ok(()), Err(AccessError::Invalid)) | (Err(AccessError::Invalid), Ok(()))
+    ));
+    assert_eq!(
+        auth.reset(first, secret(PASS)).await,
+        Err(AccessError::Invalid)
+    );
+    assert_eq!(
+        auth.reset(second, secret(PASS)).await,
+        Err(AccessError::Invalid)
+    );
+    assert!(auth.authenticate(&login.token).await.is_err());
+    assert!(auth.login(EMAIL, secret(PASS)).await.is_err());
+    auth.login(EMAIL, secret(password)).await?;
+    state.close().await;
+    Ok(())
+}

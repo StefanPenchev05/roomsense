@@ -75,6 +75,8 @@ PK, FK and UQ mark membership in a primary key, foreign key or unique constraint
 
 ### `identity.password_reset_tokens`
 
+Migration 0014 adds the partial index `idx_password_reset_outstanding_owner` on `user_id` for rows where `used_at IS NULL`. Password changes, resets and deactivation delete outstanding links by owner. Consumed rows retain their claim time until cleanup.
+
 | Column | Type | Nullable | Default | Keys and checks | Purpose |
 |---|---|---|---|---|---|
 | `id` | `uuid` | No | `gen_random_uuid()` | PK | Reset request key |

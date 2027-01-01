@@ -78,12 +78,21 @@ impl UserRepository for PgUsers {
 
     async fn consume_reset(&self, digest: &[u8], hash: PasswordHash) -> Result<Uuid> {
         let mut tx = self.0.begin().await?;
-        let user: Uuid = sqlx::query_scalar(
-            "UPDATE identity.password_reset_tokens SET used_at=statement_timestamp()
-             WHERE token_hash=$1 AND used_at IS NULL AND expires_at>statement_timestamp()
-             RETURNING user_id",
+        // Lock the owner before claiming any link. Two different links for one owner
+        // must serialize as well as two claims on the same link.
+        let owner: Uuid = sqlx::query_scalar(
+            "SELECT u.id FROM identity.users u JOIN identity.password_reset_tokens t
+            ON t.user_id=u.id WHERE t.token_hash=$1 AND u.status<>'disabled' FOR UPDATE OF u",
         )
         .bind(digest)
+        .fetch_one(&mut *tx)
+        .await?;
+        let user: Uuid = sqlx::query_scalar(
+            "UPDATE identity.password_reset_tokens SET used_at=statement_timestamp()
+             WHERE token_hash=$1 AND user_id=$2 AND created_at<=statement_timestamp() AND used_at IS NULL AND expires_at>statement_timestamp()
+             RETURNING user_id",
+        )
+        .bind(digest).bind(owner)
         .fetch_one(&mut *tx)
         .await?;
         sqlx::query(
@@ -93,11 +102,13 @@ impl UserRepository for PgUsers {
         .bind(hash.0)
         .execute(&mut *tx)
         .await?;
-        sqlx::query("UPDATE identity.sessions SET revoked_at=clock_timestamp() WHERE user_id=$1 AND revoked_at IS NULL")
-            .bind(user).execute(&mut *tx).await?;
+        management::invalidate_links(&mut tx, user).await?;
+        sessions::revoke_all(&mut tx, user, None).await?;
         tx.commit().await?;
         Ok(user)
     }
 }
 
 mod sessions;
+
+mod management;

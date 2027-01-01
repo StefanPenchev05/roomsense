@@ -35,3 +35,8 @@ FROM unnest(ARRAY['fk_measurements_message','fk_latest_measurements_message','ex
     'fk_recommendation_runs_profile_owner','chk_ahp_comparisons_scale','chk_calendar_events_interval']) AS checks(name);
 SELECT pg_temp.verify((SELECT count(*) = 6 FROM pg_inherits
     WHERE inhparent = 'telemetry.measurements'::regclass), 'initial partition count');
+
+SELECT pg_temp.verify(EXISTS (
+    SELECT FROM pg_indexes WHERE schemaname='identity' AND tablename='password_reset_tokens'
+    AND indexname='idx_password_reset_outstanding_owner' AND indexdef LIKE '%(user_id) WHERE (used_at IS NULL)'
+), 'outstanding reset index missing');

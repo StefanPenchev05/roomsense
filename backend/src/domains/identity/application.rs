@@ -74,7 +74,10 @@ pub fn accepts_password(password: &str, minimum: u32) -> bool {
     password.len() <= 1024 && password.chars().count() >= minimum as usize
 }
 
-pub struct Identity<R, H, T> {
+pub struct Identity<R, H, T, M> {
+    pub(crate) mail: M,
+    pub(crate) forgot: Budget,
+    pub(crate) reset: Budget,
     pub(crate) repo: R,
     pub(crate) passwords: H,
     pub(crate) tokens: T,
@@ -83,3 +86,8 @@ pub struct Identity<R, H, T> {
     pub(crate) login: Budget,
     pub(crate) signup: Budget,
 }
+
+mod management;
+pub use management::*;
+mod recovery;
+pub use recovery::*;

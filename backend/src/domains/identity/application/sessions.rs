@@ -53,7 +53,7 @@ impl Principal {
     }
 }
 
-impl<R: Sessions, H: Passwords, T: Tokens> Identity<R, H, T> {
+impl<R: Sessions, H: Passwords, T: Tokens, M> Identity<R, H, T, M> {
     pub async fn register(
         &self,
         email: String,

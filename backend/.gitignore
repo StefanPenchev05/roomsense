@@ -11,3 +11,6 @@
 
 **/*.rs.bk
 *.pdb
+
+# Local development mail capture
+.reset-mail/

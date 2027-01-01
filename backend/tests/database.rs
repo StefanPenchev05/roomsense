@@ -4,6 +4,10 @@ use anyhow::{Context, Result};
 use sqlx::{Connection, Executor, PgConnection, migrate::Migrator, postgres::PgConnectOptions};
 
 async fn fresh_database(name: &str) -> Result<(PgConnection, Migrator)> {
+    fresh_through(name, i64::MAX).await
+}
+
+async fn fresh_through(name: &str, through: i64) -> Result<(PgConnection, Migrator)> {
     // Only the disposable container started by tests/database/run.sh supplies these settings.
     let options = PgConnectOptions::new()
         .host("127.0.0.1")
@@ -24,7 +28,11 @@ async fn fresh_database(name: &str) -> Result<(PgConnection, Migrator)> {
         .await?;
     admin.close().await?;
     let mut db = PgConnection::connect_with(&options.database(&database)).await?;
-    let migrations = Migrator::new(Path::new("./migrations")).await?;
+    let mut migrations = Migrator::new(Path::new("./migrations")).await?;
+    migrations
+        .migrations
+        .to_mut()
+        .retain(|m| m.version <= through);
     migrations.run(&mut db).await?;
     db.execute(include_str!("database/helpers.sql")).await?;
     Ok((db, migrations))
@@ -133,3 +141,22 @@ mod isolation;
 
 #[path = "database/identity.rs"]
 mod identity;
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn upgrade_from_persistence_keeps_existing_recovery_records() -> Result<()> {
+    let (mut db, _) = fresh_through("upgrade", 13).await?;
+    db.execute("INSERT INTO identity.users(email,first_name,last_name,password_hash) VALUES ('a@b.test','A','B','synthetic')").await?;
+    db.execute(
+        "INSERT INTO identity.password_reset_tokens(user_id,token_hash,expires_at)
+        SELECT id,'synthetic',now()+interval '1 hour' FROM identity.users LIMIT 1",
+    )
+    .await?;
+    Migrator::new(Path::new("./migrations"))
+        .await?
+        .run(&mut db)
+        .await?;
+    db.execute("SELECT pg_temp.verify((SELECT count(*) FROM identity.password_reset_tokens)=1,'lost link')").await?;
+    db.execute(include_str!("database/catalog.sql")).await?;
+    Ok(())
+}
