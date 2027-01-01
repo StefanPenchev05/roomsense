@@ -6,7 +6,7 @@ See [The Invisible Environment](review/CINEMA.md) for the scene map, animation l
 
 See [Follow a measurement](review/MEASUREMENT.md) for the recommendation layout fix, the eight telemetry frames and the WebKit and Chromium checks.
 
-See the [developer portal guide](review/DEVELOPERS.md) for the draft contract, local simulator, OpenAPI export, screenshots and review checklist. During development open `/developers/`. The default production build uses `/roomsense/developers/`.
+See the [developer redesign report](review/REDESIGN.md) for before-and-after views and verification. See the [developer portal guide](review/DEVELOPERS.md) for the draft contract, local simulator, OpenAPI export, screenshots and review checklist. During development open `/developers/`. The default production build uses `/roomsense/developers/`.
 
 ## Local development
 

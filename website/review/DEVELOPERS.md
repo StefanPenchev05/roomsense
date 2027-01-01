@@ -1,5 +1,7 @@
 # RoomSense developer portal
 
+This guide records the original portal and draft contract. The [redesign report](REDESIGN.md) covers the current layout, navigation, font and browser checks.
+
 [Setup and deployment](../README.md) · [Contract registry](../src/developers/contracts/api.ts) · [Guides](../src/developers/content/pages.ts) · [Playwright checks](../tests/developers.mjs)
 
 The developer portal has 19 directory routes. Visitors can read the quickstart, compare a proposed response with its schema, run an example locally and inspect the same data in a chart. The portal uses the existing website’s React, TypeScript, Router, Vite, Tailwind tokens, Inter and Lucide. No new runtime package or service is required.
