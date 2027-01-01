@@ -1,0 +1,194 @@
+.d-docs code,
+.d-docs pre {
+  font: 14px/1.65 var(--mono);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.d-docs code {
+  color: #b6d2ff;
+}
+.d-code,
+.d-demo,
+.d-play form,
+.d-endpoint,
+.d-results .d-trend,
+.d-scope {
+  background: var(--layer);
+  border: 1px solid #29364e;
+  border-radius: 12px;
+  margin: 20px 0;
+  min-width: 0;
+}
+.d-code {
+  background: #0b111c;
+}
+.d-code > div {
+  min-height: 50px;
+  border-bottom: 1px solid var(--edge);
+  padding: 4px 6px 4px 16px;
+  gap: 6px;
+  background: #111b2b;
+  border-radius: 12px 12px 0 0;
+}
+.d-code strong {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 550;
+}
+.d-code button {
+  min-height: 40px;
+  min-width: 40px;
+  justify-content: center;
+  color: var(--color-subtle);
+  border-radius: 5px;
+  position: relative;
+}
+.d-code button span:not(:empty) {
+  position: absolute;
+  right: 36px;
+  background: var(--color-panel);
+  padding: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.d-code select {
+  font-size: 13px;
+  max-width: 48%;
+  min-width: 0;
+  color: var(--blue);
+  min-height: 38px;
+  padding-inline: 4px;
+}
+.d-code option,
+.d-docs option {
+  background: var(--color-panel);
+}
+.d-code pre {
+  overflow: auto;
+  max-height: 440px;
+  padding: 18px;
+  tab-size: 2;
+}
+.d-code pre:focus-visible,
+.d-scroll:focus-visible {
+  outline-offset: -3px;
+}
+.d-code pre,
+.d-code pre code {
+  font-size: 13px;
+  color: #dae4f6;
+  line-height: 1.72;
+  word-break: break-word;
+}
+.d-code .dk {
+  color: #95bcff;
+}
+.d-code .ds {
+  color: #77dbc5;
+}
+.d-code .dn {
+  color: #ffb978;
+}
+.d-code .dw {
+  color: #d6a5ff;
+}
+.d-launch {
+  font-size: 15px;
+  font-weight: 550;
+  min-height: 40px;
+}
+.d-launch svg:last-child {
+  margin-left: auto;
+}
+.d-context .d-code {
+  margin: 12px 0;
+}
+.d-context .d-code pre {
+  max-height: 38dvh;
+}
+.d-endpoint,
+.d-def,
+.d-tree,
+.d-http,
+.d-directory,
+.d-docs table {
+  margin-top: 22px;
+}
+.d-endpoint > div {
+  padding: 13px 15px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.d-endpoint > div + div {
+  border-top: 1px solid var(--edge);
+}
+.d-endpoint > div:first-child {
+  flex-wrap: nowrap;
+}
+.d-directory a {
+  border-top: 1px solid var(--edge);
+  padding: 16px 8px;
+  align-items: baseline;
+  gap: 18px;
+}
+.d-directory code {
+  display: block;
+}
+.d-def > div,
+.d-http > details,
+.d-tree > details {
+  border-bottom: 1px solid var(--edge);
+  padding-block: 14px;
+}
+.d-def dt {
+  font-weight: 550;
+}
+.d-def small {
+  font-weight: 400;
+  margin-left: 6px;
+}
+.d-def dd {
+  font-size: 15px;
+  color: var(--color-subtle);
+  margin-top: 6px;
+}
+.d-tree details > div,
+.d-tree details details {
+  border-left: 1px solid var(--color-line);
+  margin-left: 5px;
+  padding: 6px 0 6px 12px;
+}
+.d-tree summary,
+.d-http summary,
+.d-trend summary {
+  padding: 6px 0;
+  color: var(--blue);
+}
+.d-http code {
+  margin-right: 8px;
+}
+.d-docs table {
+  border-collapse: collapse;
+  font-size: 15px;
+  width: 100%;
+  text-align: left;
+}
+.d-docs th,
+.d-docs td {
+  padding: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.d-docs th {
+  background: var(--layer);
+}
+.d-docs td {
+  color: var(--color-subtle);
+}
+.d-scroll {
+  max-height: 250px;
+  overflow: auto;
+}
+.d-code button span:empty {
+  display: none;
+}

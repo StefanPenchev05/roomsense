@@ -1,14 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { defaults } from './simulation/model'
 import { Aggregation } from './components/Demos'
 import { Link, useLocation } from 'react-router'
-import { ChevronRight, ArrowLeft, ArrowRight, Download, Terminal } from 'lucide-react'
+import { List, ChevronRight, ArrowLeft, ArrowRight, Download, Terminal } from 'lucide-react'
 import { useText } from '../i18n/locale'
 import { asset } from '../components/Brand'
 import { Metadata } from '../components/Metadata'
 import { groups, pages, bySlug, route, statusLabel, type Page } from './content/pages'
 import { Navigation, Rail } from './components/Navigation'
-import { Guide } from './components/Guide'
+import { Guide, Endpoint } from './components/Guide'
 import { Request, ResponseExample } from './components/Code'
 import { Landing } from './Landing'
 import { Playground } from './Playground'
@@ -31,6 +31,34 @@ function Next({ page }: { page: Page }) {
     </nav>
   )
 }
+function Contents({ page }: { page: Page }) {
+  const { french: f } = useText()
+  const [active, setActive] = useState(page.sections[0]?.id)
+  useEffect(() => {
+    const sections = page.sections.map((s) => document.getElementById(s.id))
+    const update = () =>
+      setActive(
+        sections.findLast((section) => section && section.getBoundingClientRect().top <= 125)?.id ??
+          page.sections[0]?.id,
+      )
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [page])
+  return (
+    <nav className="d-toc" aria-label={f ? 'Sur cette page' : 'On this page'}>
+      <strong>
+        <List size={16} />
+        {f ? 'Sur cette page' : 'On this page'}
+      </strong>
+      {page.sections.map((s) => (
+        <Link key={s.id} aria-current={active === s.id ? 'location' : undefined} to={'#' + s.id}>
+          {s.title[Number(f)]}
+        </Link>
+      ))}
+    </nav>
+  )
+}
 function Article({ page }: { page: Page }) {
   const { french: f } = useText(),
     i = Number(f)
@@ -39,11 +67,11 @@ function Article({ page }: { page: Page }) {
   const play = page.slug === 'playground'
   return (
     <div className={'d-article ' + (id ? 'd-ref' : play ? 'd-work' : '')}>
-      <article>
+      <header className="d-heading">
         <div className="d-crumb">
           <Link to={route('')}>Docs</Link>
           <ChevronRight size={14} />
-          {groups.find((g) => g.pages.includes(page))?.title[i]}
+          {groups.find((g) => g.pages.includes(page))?.title[i] ?? page.title[i]}
         </div>
         <h1>{page.title[i]}</h1>
         <div className="d-status">
@@ -53,26 +81,12 @@ function Article({ page }: { page: Page }) {
               {f ? 'Mode simulation' : 'Simulation mode'}
             </>
           ) : (
-            <>
-              API v1 · {statusLabel[i]} · {f ? 'API non publiée' : 'Not live'}
-            </>
+            <>API v1 · {statusLabel[i]}</>
           )}
         </div>
         <p className="d-intro">{page.intro[i]}</p>
-        {id && (
-          <Link className="d-jump" to="#samples">
-            {f ? 'Voir les exemples' : 'Jump to examples'} ↓
-          </Link>
-        )}
-        {play ? (
-          <Playground />
-        ) : (
-          <Guide
-            page={page}
-            aggregation={id === 'aggregate' ? <Aggregation query={query} change={change} /> : null}
-          />
-        )}
-      </article>
+        {id && <Endpoint id={id} />}
+      </header>
       {!play && (
         <aside
           className="d-context"
@@ -95,17 +109,29 @@ function Article({ page }: { page: Page }) {
               </small>
             </>
           ) : (
-            <nav aria-label={f ? 'Sur cette page' : 'On this page'}>
-              <strong>{f ? 'Sur cette page' : 'On this page'}</strong>
-              {page.sections.map((s) => (
-                <Link key={s.id} to={'#' + s.id}>
-                  {s.title[i]}
-                </Link>
-              ))}
-            </nav>
+            <>
+              <div className="d-wide-toc">
+                <Contents page={page} />
+              </div>
+              <details className="d-small-toc">
+                <summary>{f ? 'Sur cette page' : 'On this page'}</summary>
+                <Contents page={page} />
+              </details>
+            </>
           )}
         </aside>
       )}
+      <article className={page.slug === 'quickstart' ? 'd-steps' : undefined}>
+        {' '}
+        {play ? (
+          <Playground />
+        ) : (
+          <Guide
+            page={page}
+            aggregation={id === 'aggregate' ? <Aggregation query={query} change={change} /> : null}
+          />
+        )}
+      </article>
       <Next page={page} />
     </div>
   )
@@ -128,6 +154,7 @@ export default function Portal({ switchLanguage }: { switchLanguage: () => void 
         </main>
       </>
     )
+  const rail = page.slug && page.slug !== 'playground'
   return (
     <>
       <Metadata
@@ -138,8 +165,8 @@ export default function Portal({ switchLanguage }: { switchLanguage: () => void 
         }}
       />
       <Navigation current={page} switchLanguage={switchLanguage} />
-      <div className={'d-docs ' + (page.slug ? 'd-shell' : '')}>
-        {page.slug && <Rail page={page} />}
+      <div className={'d-docs ' + (rail ? 'd-shell' : '')}>
+        {rail && <Rail page={page} />}
         <main id="main" tabIndex={-1} className="outline-none">
           {page.slug ? (
             <Article key={page.slug === 'playground' ? key : page.slug} page={page} />

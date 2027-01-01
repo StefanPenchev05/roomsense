@@ -1,0 +1,137 @@
+.d-landing,
+.d-docs:not(.d-shell) .d-foot {
+  max-width: 1280px;
+  width: 94%;
+  margin: auto;
+}
+.d-landing > section {
+  padding: clamp(56px, 6.6vw, 112px) 0;
+}
+.d-landing > section + section {
+  border-top: 1px solid var(--edge);
+}
+.d-hero,
+.d-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(36px, 5vw, 80px);
+  align-items: center;
+}
+.d-hero h1 {
+  font-size: clamp(3.2rem, 5.3vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.064em;
+}
+.d-hero h1 span {
+  display: block;
+  color: var(--blue);
+}
+.d-hero p {
+  margin: 26px 0 32px;
+  font-size: 18px;
+  max-width: 48ch;
+}
+.d-hero .d-buttons > * {
+  padding: 12px 19px;
+  font-size: 15px;
+}
+.d-scope {
+  background: linear-gradient(150deg, #12213b, #0b121e 76%);
+  margin: 0;
+  padding: clamp(18px, 2.4vw, 32px);
+  border-color: #314566;
+  box-shadow: 0 24px 100px #0f3f9a22;
+}
+.d-instrument b {
+  font-size: 18px;
+}
+.d-scope .d-trend {
+  margin-bottom: 0;
+}
+.d-metrics {
+  margin: 20px 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.d-metrics button {
+  flex: 1;
+  background: #0a1221;
+  gap: 7px;
+}
+.d-metrics button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: #233659;
+}
+.d-start {
+  align-items: start;
+}
+.d-start .d-samples {
+  min-width: 0;
+}
+.d-start .d-code:first-child {
+  margin-top: 0;
+}
+.d-landing h2 {
+  font-size: clamp(1.8rem, 3.1vw, 3rem);
+  margin-bottom: 20px;
+  letter-spacing: -0.05em;
+}
+.d-cases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 38px;
+  margin-top: 42px;
+}
+.d-cases a {
+  border-top: 1px solid var(--edge);
+  padding-top: 22px;
+}
+.d-cases h3 {
+  margin: 18px 0 10px;
+}
+.d-cases svg {
+  color: var(--blue);
+}
+.d-cases svg:last-child {
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .d-scope .d-plot {
+    animation: draw-readings 0.3s ease-out;
+  }
+}
+@keyframes draw-readings {
+  from {
+    opacity: 0.3;
+    transform: translateY(5px);
+  }
+}
+@media (max-width: 1000px) {
+  .d-hero,
+  .d-start,
+  .d-cases {
+    grid-template-columns: 1fr;
+  }
+  .d-landing {
+    max-width: 720px;
+  }
+}
+@media (max-width: 680px) {
+  .d-docs .d-landing {
+    width: 90%;
+  }
+  .d-hero h1 {
+    font-size: clamp(2.5rem, 10vw, 3.6rem);
+  }
+  .d-landing > section {
+    padding: 42px 0;
+  }
+  .d-hero .d-buttons > * {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .d-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

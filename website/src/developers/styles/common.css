@@ -1,0 +1,73 @@
+.d-top > div,
+.d-top nav,
+.d-tools,
+.d-top button,
+.d-top a,
+.d-modal > div,
+.d-modal button,
+.d-menu a,
+.d-menu summary,
+.d-modal nav a,
+.d-crumb,
+.d-next,
+.d-next a,
+.d-foot,
+.d-foot a,
+.d-status,
+.d-launch,
+.d-instrument,
+.d-buttons,
+.d-buttons > *,
+.d-metrics,
+.d-metrics button,
+.d-code > div,
+.d-code button,
+.d-axis,
+.d-trend figcaption,
+.d-pages,
+.d-timeline li,
+.d-endpoint > div,
+.d-directory a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.d-docs .d-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 18px 0 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+.d-more {
+  margin-top: 20px;
+}
+.d-next {
+  grid-column: 1;
+  justify-content: space-between;
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+}
+.d-next a {
+  color: var(--blue);
+  min-height: 44px;
+}
+.d-next a:last-child:not(:only-child) {
+  text-align: right;
+}
+.d-next svg {
+  flex-shrink: 0;
+}
+.d-foot {
+  padding-block: 26px;
+  border-top: 1px solid var(--edge);
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.d-foot > a:first-child {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 600;
+}

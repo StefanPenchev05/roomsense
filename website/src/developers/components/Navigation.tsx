@@ -1,6 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronDown, Download, Globe2, Menu, Search, X, ArrowUpRight } from 'lucide-react'
+import {
+  ChevronDown,
+  Download,
+  Globe2,
+  Menu,
+  Search,
+  X,
+  ArrowUpRight,
+  BookOpen,
+  Layers,
+  Compass,
+  Library,
+  SquareTerminal,
+  GitBranch,
+  CornerDownLeft,
+  FileText,
+  Hash,
+  SearchX,
+} from 'lucide-react'
+import { repository } from '../../data/repository'
 import { useText } from '../../i18n/locale'
 import { asset, Brand } from '../../components/Brand'
 import { groups, route, pages, type Page } from '../content/pages'
@@ -27,44 +46,167 @@ function index(page: Page) {
       label: title,
       href: route(slug),
       extra: operation ? pathFor(operation) : '',
+      keywords: terms,
       text: norm([slug, ...title, ...terms, ...intro].join(' ')),
     },
     ...page.sections.map((s) => ({
       label: s.title,
       href: route(slug) + '#' + s.id,
       extra: '',
+      keywords: [],
       text: norm([...s.title, ...s.body].join(' ')),
     })),
   ]
 }
 const entries = pages.flatMap((page) => index(page).map((item) => ({ ...item, page })))
+
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  const source = norm(text)
+  const ranges = []
+  for (let i = 0; i < source.length;) {
+    const match = words.find((w) => w && source.startsWith(w, i))
+    if (match) {
+      ranges.push([i, i + match.length])
+      i += match.length
+    } else i++
+  }
+  let end = 0
+  const marked = ranges.map(([start, to]) => {
+    const before = text.slice(end, start)
+    end = to
+    return (
+      <span key={start}>
+        {before}
+        <mark>{text.slice(start, to)}</mark>
+      </span>
+    )
+  })
+  return (
+    <>
+      {marked}
+      {text.slice(end)}
+    </>
+  )
+}
+function SearchResults({
+  results,
+  words,
+  close,
+}: {
+  results: typeof entries
+  words: string[]
+  close: () => void
+}) {
+  const { french: f } = useText(),
+    i = Number(f)
+  const labels = f ? ['Pages', 'Opérations', 'Sections'] : ['Pages', 'Endpoints', 'Sections']
+  const grouped = new Map<string, typeof entries>()
+  for (const item of results.slice(0, 30)) {
+    const group = labels[item.extra ? 1 : item.href.includes('#') ? 2 : 0]
+    if (!grouped.has(group)) grouped.set(group, [])
+    grouped.get(group)!.push(item)
+  }
+  return (
+    <nav aria-label={f ? 'Résultats' : 'Results'}>
+      {!results.length && (
+        <div className="d-empty" role="status">
+          <SearchX size={28} />
+          <b>{f ? 'Aucun résultat' : 'No results found'}</b>
+          <p>
+            {f
+              ? 'Essayez une mesure, un chemin ou un code HTTP.'
+              : 'Try a metric, endpoint path or HTTP code.'}
+          </p>
+        </div>
+      )}
+      {[...grouped].map(([label, items]) => (
+        <div key={label} className="d-hits">
+          <strong>{label}</strong>
+          {items.map((item) => {
+            const isSection = item.href.includes('#')
+            const hint =
+              item.extra ||
+              (isSection
+                ? item.page.title[i]
+                : item.keywords.find((k) => words.some((w) => w && norm(k).includes(w))))
+            return (
+              <Link key={item.href} to={item.href} onClick={close}>
+                {item.extra ? (
+                  <span className="d-method">GET</span>
+                ) : isSection ? (
+                  <Hash size={16} />
+                ) : (
+                  <FileText size={16} />
+                )}
+                <div>
+                  <Highlight text={item.label[i]} words={words} />
+                  {hint && (
+                    <small>
+                      <Highlight text={hint} words={words} />
+                    </small>
+                  )}
+                </div>
+                <CornerDownLeft size={15} />
+              </Link>
+            )
+          })}
+        </div>
+      ))}
+    </nav>
+  )
+}
 function Sidebar({ current, close }: { current: Page; close?: () => void }) {
   const { french: f } = useText(),
     i = Number(f)
+  const icons = [BookOpen, Layers, Compass, Library]
   return (
     <nav className="d-menu" aria-label="Documentation">
-      {groups.map((g) => (
-        <details key={g.title[0]} open>
-          <summary>
-            {g.title[i]}
-            <ChevronDown size={16} />
-          </summary>
-          {g.pages.map((p) => (
-            <Link
-              aria-current={p === current ? 'page' : undefined}
-              key={p.slug}
-              to={route(p.slug)}
-              onClick={close}
-            >
-              {p.operation && <span className="d-method">GET</span>}
-              {p.title[i]}
-            </Link>
-          ))}
-        </details>
-      ))}
+      {close && (
+        <Link className="d-mobile-play" to={route('playground')} onClick={close}>
+          <SquareTerminal size={16} />
+          {f ? 'Simulateur API' : 'API playground'}
+        </Link>
+      )}
+      {groups.map((g, index) => {
+        const Icon = icons[index]
+        return (
+          <details key={g.title[0]} open>
+            <summary>
+              <Icon size={16} />
+              {g.title[i]}
+              <ChevronDown size={14} />
+            </summary>
+            <div>
+              {g.pages.map((p) => (
+                <Link
+                  aria-current={p === current ? 'page' : undefined}
+                  className={p.operation ? 'd-nested' : ''}
+                  key={p.slug}
+                  to={route(p.slug)}
+                  onClick={close}
+                >
+                  {p.operation && <span className="d-method">GET</span>}
+                  {p.slug === 'api-reference' ? (f ? 'Vue générale' : 'Overview') : p.title[i]}
+                </Link>
+              ))}
+            </div>
+          </details>
+        )
+      })}
       <a href={asset('developers/openapi.json')} download>
-        <Download size={15} /> OpenAPI 3.1 · JSON
+        <Download size={15} /> OpenAPI 3.1 <small>JSON</small>
       </a>
+      {close && (
+        <>
+          <a href={repository}>
+            <GitBranch size={16} />
+            GitHub <ArrowUpRight size={14} />
+          </a>
+          <Link to="/" onClick={close}>
+            {f ? 'Site RoomSense' : 'RoomSense website'} <ArrowUpRight size={14} />
+          </Link>
+        </>
+      )}
     </nav>
   )
 }
@@ -113,6 +255,14 @@ export function Navigation({
         .filter((item) => terms.every((t) => item.text.includes(t)))
         .sort((a, b) => rank(a) - rank(b))
     : entries.filter((item) => !item.href.includes('#'))
+  const categories = ['quickstart', 'api-reference', 'playground', 'changelog']
+  const active = current.slug.startsWith('api-reference')
+    ? 1
+    : current.slug === 'playground'
+      ? 2
+      : current.slug === 'changelog'
+        ? 3
+        : 0
   const button = (
     <button
       className="d-search"
@@ -154,18 +304,27 @@ export function Navigation({
             {f ? 'Développeurs' : 'Developers'}
           </Link>
           <nav aria-label={f ? 'Raccourcis' : 'Shortcuts'}>
-            {['quickstart', 'api-reference', 'playground'].map((s, k) => (
-              <Link key={s} to={route(s)} aria-current={current.slug === s ? 'page' : undefined}>
+            {categories.map((s, k) => (
+              <Link
+                key={s}
+                to={route(s)}
+                aria-current={k === active ? (s === current.slug ? 'page' : 'location') : undefined}
+              >
                 {
                   (f
-                    ? ['Guides', 'Référence API', 'Simulateur']
-                    : ['Guides', 'API reference', 'Playground'])[k]
+                    ? ['Documentation', 'Référence API', 'Simulateur', 'Journal']
+                    : ['Documentation', 'API reference', 'Playground', 'Changelog'])[k]
                 }
               </Link>
             ))}
           </nav>
           <div className="d-tools">
             {button}
+            <a className="d-repo" href={repository}>
+              <GitBranch size={15} />
+              GitHub
+              <ArrowUpRight size={13} />
+            </a>
             <button
               onClick={switchLanguage}
               className="language"
@@ -208,24 +367,21 @@ export function Navigation({
             aria-label={search}
             placeholder={search}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              dialog.current?.querySelector('nav')?.scrollTo(0, 0)
+            }}
           />
           <button aria-label={close} onClick={() => dialog.current?.close()}>
             <X size={20} />
           </button>
         </div>
-        <nav aria-label={f ? 'Résultats' : 'Results'}>
-          {!results.length && <p role="status">{f ? 'Aucun résultat' : 'No results'}</p>}
-          {results.slice(0, 30).map((item) => (
-            <Link key={item.href} to={item.href} onClick={() => dialog.current?.close()}>
-              <div>
-                {item.label[i]}
-                <small>{item.extra || (item.href.includes('#') ? item.page.title[i] : '')}</small>
-              </div>
-              <ArrowUpRight size={16} />
-            </Link>
-          ))}
-        </nav>
+        <SearchResults results={results} words={terms} close={() => dialog.current?.close()} />
+        <div className="d-palette-foot">
+          <span>↑ ↓ &nbsp; {f ? 'Parcourir' : 'Navigate'}</span>
+          <span>↵ &nbsp; {f ? 'Ouvrir' : 'Open'}</span>
+          <span>Esc &nbsp; {close}</span>
+        </div>
       </dialog>
     </>
   )

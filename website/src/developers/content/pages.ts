@@ -558,8 +558,8 @@ export const groups: { title: Copy; pages: Page[] }[] = [
     pages: [overview, quickstart, authentication, keys],
   },
   { title: ['API reference', 'Référence API'], pages: [referencePage, ...ids.map(endpoint)] },
-  { title: ['Guides', 'Guides'], pages: [publication, pagination, rate, errors] },
-  { title: ['Resources', 'Ressources'], pages: [playground, examples, policy, changes] },
+  { title: ['Guides', 'Guides'], pages: [publication, pagination, rate, examples] },
+  { title: ['Resources', 'Ressources'], pages: [errors, policy, changes] },
 ]
-export const pages = groups.flatMap((g) => g.pages)
+export const pages = [...groups.flatMap((g) => g.pages), playground]
 export const bySlug = (slug: string) => pages.find((page) => page.slug === slug)

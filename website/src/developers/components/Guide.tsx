@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { useText } from '../../i18n/locale'
 import { route, type Page, type Widget } from '../content/pages'
@@ -249,27 +250,42 @@ function Block({ name, page }: { name: Exclude<Widget, 'aggregation'>; page: Pag
       )
   }
 }
+export function Endpoint({ id }: { id: Operation }) {
+  const { french: f } = useText()
+  return (
+    <div className="d-endpoint">
+      <div>
+        <span className="d-method">{api.method}</span>
+        <code>{pathFor(id)}</code>
+      </div>
+      <div>
+        <Link to={route('authentication')}>{f ? 'Portée requise' : 'Required scope'}</Link>
+        <code>{operations[id].scope}</code>
+      </div>
+    </div>
+  )
+}
 export function Guide({ page, aggregation }: { page: Page; aggregation: ReactNode }) {
   const { french: f } = useText()
   const i = Number(f)
   const id = page.operation
   return (
     <>
-      {id && (
-        <div className="d-endpoint">
-          <div>
-            <span className="d-method">{api.method}</span>
-            <code>{pathFor(id)}</code>
-          </div>
-          <div>
-            <Link to={route('authentication')}>{f ? 'Portée requise' : 'Required scope'}</Link>
-            <code>{operations[id].scope}</code>
-          </div>
-        </div>
-      )}
-      {page.sections.map((section) => (
+      {page.sections.map((section, index) => (
         <section key={section.id} id={section.id}>
-          <h2>{section.title[i]}</h2>
+          <h2>
+            <Link to={'#' + section.id}>
+              {page.slug === 'quickstart' ? (
+                <>
+                  <span className="d-number">{index + 1}</span>
+                  {section.title[i].replace(/^\d+\. /, '')}
+                </>
+              ) : (
+                section.title[i]
+              )}
+              <Link2 size={16} aria-hidden="true" />
+            </Link>
+          </h2>
           <p>{section.body[i]}</p>
           {section.widget === 'aggregation'
             ? aggregation

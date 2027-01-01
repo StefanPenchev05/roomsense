@@ -1,0 +1,201 @@
+.d-demo,
+.d-play form,
+.d-results .d-trend {
+  padding: clamp(16px, 2vw, 26px);
+}
+.d-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 26px;
+  align-items: start;
+  margin-top: 32px;
+}
+.d-play form,
+.d-results > .d-code:first-child {
+  margin-top: 0;
+}
+.d-play form > a {
+  display: block;
+  margin-top: 10px;
+}
+.d-results > div[role='status'] {
+  color: #86e1cc;
+}
+.d-results p {
+  font-size: 15px;
+}
+.d-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  gap: 16px;
+  margin-block: 18px;
+}
+.d-full {
+  grid-column: 1/-1;
+}
+.d-docs label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-subtle);
+  min-width: 0;
+}
+.d-docs label input,
+.d-docs label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 400;
+  border: 1px solid #526584;
+  border-radius: 7px;
+  color: var(--color-ink);
+  background: #080e18;
+  padding: 8px;
+}
+.d-buttons {
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.d-buttons:last-child {
+  margin-bottom: 0;
+}
+.d-buttons button,
+.d-buttons a,
+.d-metrics button {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #152034;
+  border: 1px solid #33425f;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  justify-content: center;
+}
+.d-buttons .d-primary {
+  color: white;
+  background: #2c56ea;
+  border-color: #487aff;
+}
+.d-buttons :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.d-buttons button:enabled:hover,
+.d-buttons a:hover,
+.d-metrics button:hover {
+  border-color: var(--blue);
+}
+.d-docs button:active {
+  transform: translateY(1px);
+}
+.d-pages {
+  gap: 4px;
+  margin: 16px 0;
+}
+.d-pages i {
+  flex: 1;
+  height: 14px;
+  background: #3e4c62;
+  border-radius: 3px;
+}
+.d-pages i.active {
+  background: #598fff;
+}
+.d-timeline {
+  margin: 20px 8px;
+}
+.d-timeline li {
+  position: relative;
+  border-left: 1px solid #547abe;
+  padding: 12px 0 12px 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.d-timeline li::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a2c6ff;
+}
+.d-timeline b {
+  font: 14px var(--mono);
+}
+.d-trend {
+  margin: 18px 0;
+}
+.d-trend figcaption,
+.d-axis,
+.d-instrument {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.d-trend figcaption {
+  font-size: 14px;
+  color: var(--color-subtle);
+}
+.d-trend figcaption b {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  color: white;
+}
+.d-plot {
+  display: flex;
+  margin-top: 12px;
+  gap: 6px;
+}
+.d-plot > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.d-plot svg {
+  width: 100%;
+  height: 150px;
+  min-width: 0;
+}
+.d-axis,
+.d-plot > div,
+.d-instrument span {
+  font: 12px/1.5 var(--mono);
+  color: var(--faint);
+}
+.d-axis {
+  margin-top: 6px;
+}
+.d-trend input {
+  width: 100%;
+  accent-color: var(--blue);
+  height: 34px;
+  display: block;
+}
+.d-trend details {
+  font-size: 14px;
+  margin-top: 5px;
+}
+.d-trend small {
+  font: 12px var(--mono);
+}
+.d-method,
+.d-plot > div {
+  flex: none;
+  white-space: nowrap;
+}
+.d-docs .d-axis {
+  white-space: nowrap;
+}
+.d-trend input {
+  height: 44px;
+}
+@media (max-width: 680px) {
+  .d-docs label input,
+  .d-docs label select {
+    font-size: 16px;
+  }
+}
