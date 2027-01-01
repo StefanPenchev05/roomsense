@@ -59,8 +59,14 @@ export async function checkDevelopers(browser, root) {
   await p.keyboard.press('Enter')
   await p.waitForURL(doc + reference('latest') + '/')
   const sidebar = p.locator('.d-context')
+  assert.ok(
+    await sidebar
+      .locator('pre')
+      .last()
+      .evaluate((pre) => pre.clientHeight > 120 && pre.scrollWidth < pre.clientWidth * 2),
+  )
   for (const language of languages) {
-    await sidebar.locator('select').first().selectOption(language)
+    await sidebar.getByRole('button', { name: language, exact: true }).click()
     assert.ok((await sidebar.locator('pre').first().textContent()).includes('ROOMSENSE_API_KEY'))
   }
   await sidebar.locator('select').last().selectOption('401')
@@ -68,7 +74,7 @@ export async function checkDevelopers(browser, root) {
   if (browser.browserType() === chromium) {
     await context.grantPermissions(['clipboard-write', 'clipboard-read'])
     for (const index of [0, 1]) {
-      await sidebar.locator('button').nth(index).click()
+      await sidebar.locator('.d-copy').nth(index).click()
       await sidebar.getByText('Copied').first().waitFor()
       assert.equal(
         await p.evaluate(() => navigator.clipboard.readText()),

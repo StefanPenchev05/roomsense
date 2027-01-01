@@ -15,60 +15,85 @@ import {
   pathFor,
   reference,
   type Operation,
+  type Param,
 } from '../contracts/api'
 import { statusesFor, codes, problemNames, problem, problems, statuses } from '../contracts/status'
 import { schemas, type Schema } from '../contracts/schemas'
 import { auth, pythonPages, jsPages, pandas, dashboard, snippet } from '../examples/requests'
 import { defaults, rooms } from '../simulation/model'
 import { Pagination, Publication, Rate } from './Demos'
-import { Code, json, Request } from './Code'
+import { CopyButton, Code, json, Request } from './Code'
 
+function Parameter({ name }: { name: Param }) {
+  const { french: f } = useText()
+  const { schema, description } = parameters[name]
+  return (
+    <div>
+      <dt>
+        <code>{name}</code>
+        <small>
+          {schema.type}
+          {'format' in schema && ' · ' + schema.format}
+        </small>
+        <span className={required(name) ? 'd-required' : ''}>
+          {required(name) ? (f ? 'Obligatoire' : 'Required') : f ? 'Facultatif' : 'Optional'}
+        </span>
+      </dt>
+      <dd>
+        {description[Number(f)]}
+        {'enum' in schema && (
+          <div className="d-enum">
+            {schema.enum.map((v) => (
+              <code key={v}>{v}</code>
+            ))}
+          </div>
+        )}
+        {'default' in schema && (
+          <div className="d-enum">
+            <code>
+              {schema.minimum}–{schema.maximum}
+            </code>{' '}
+            {f ? 'Par défaut' : 'Default'} <code>{schema.default}</code>
+          </div>
+        )}
+      </dd>
+    </div>
+  )
+}
 function Fields({ id }: { id: Operation }) {
   const { french: f } = useText()
   const { params } = contract(id)
   if (!params.length)
     return <p>{f ? 'Aucun paramètre de chemin ou de requête.' : 'No path or query parameters.'}</p>
-  return (
-    <dl className="d-def">
-      {params.map((k) => {
-        const { description, schema } = parameters[k]
-        return (
-          <div key={k}>
-            <dt>
-              <code>{k}</code>{' '}
-              <small>
-                {k === 'id' ? (f ? 'chemin' : 'path') : f ? 'requête' : 'query'} · {schema.type} ·{' '}
-                {required(k) ? (f ? 'obligatoire' : 'required') : f ? 'facultatif' : 'optional'}
-              </small>
-            </dt>
-            <dd>
-              {description[Number(f)]}
-              {'enum' in schema && <code className="block">{schema.enum.join(' · ')}</code>}
-              {'default' in schema && (
-                <p>
-                  {schema.minimum}–{schema.maximum} · {f ? 'Par défaut' : 'Default'}{' '}
-                  {schema.default}
-                </p>
-              )}
-            </dd>
-          </div>
-        )
-      })}
-    </dl>
-  )
+  return [true, false].map((path) => {
+    const keys = params.filter((k) => (k === 'id') === path)
+    return keys.length ? (
+      <div key={String(path)} className="d-params">
+        <h3>{path ? (f ? 'Chemin' : 'Path') : f ? 'Requête' : 'Query'}</h3>
+        <dl className="d-def">
+          {keys.map((k) => (
+            <Parameter key={k} name={k} />
+          ))}
+        </dl>
+      </div>
+    ) : null
+  })
 }
 function Tree({ schema, name }: { schema: Schema; name: string }) {
   const { french: f } = useText()
   const { properties, items, oneOf, format, type } = schema
   const label = (
     <>
-      <code>{name}</code> <small>{format ?? (Array.isArray(type) ? type.join(' | ') : type)}</small>
+      <code>{name}</code>{' '}
+      <small>{format ?? (oneOf ? 'oneOf' : Array.isArray(type) ? type.join(' | ') : type)}</small>
     </>
   )
   if (!properties && !items && !oneOf)
     return (
       <div>
         {label}
+        {schema.minimum != null && <small> · ≥ {schema.minimum}</small>}
+        {schema.maximum != null && <small> · ≤ {schema.maximum}</small>}
         {schema.enum && <small> · {schema.enum.join(', ')}</small>}
       </div>
     )
@@ -93,7 +118,7 @@ export function Http({ id }: { id?: Operation }) {
       {(id ? statusesFor(id) : codes).map((n) => (
         <details key={n}>
           <summary>
-            <code>{n}</code> {statuses[n][0]}
+            <code className={n >= 400 ? 'd-error' : 'd-ok'}>{n}</code> {statuses[n][0]}
           </summary>
           <p>{statuses[n][f ? 2 : 1]}</p>
           {!id &&
@@ -256,7 +281,17 @@ export function Endpoint({ id }: { id: Operation }) {
     <div className="d-endpoint">
       <div>
         <span className="d-method">{api.method}</span>
-        <code>{pathFor(id)}</code>
+        <code>
+          {pathFor(id)
+            .split('/')
+            .slice(1)
+            .map((part, k) => (
+              <span key={k}>
+                <wbr />/{part}
+              </span>
+            ))}
+        </code>
+        <CopyButton text={pathFor(id)} label={f ? 'Chemin' : 'Endpoint'} />
       </div>
       <div>
         <Link to={route('authentication')}>{f ? 'Portée requise' : 'Required scope'}</Link>
