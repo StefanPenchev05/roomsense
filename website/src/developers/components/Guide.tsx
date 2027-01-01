@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useText } from '../../i18n/locale'
 import { route, type Page, type Widget } from '../content/pages'
@@ -18,7 +19,7 @@ import { statusesFor, codes, problemNames, problem, problems, statuses } from '.
 import { schemas, type Schema } from '../contracts/schemas'
 import { auth, pythonPages, jsPages, pandas, dashboard, snippet } from '../examples/requests'
 import { defaults, rooms } from '../simulation/model'
-import { Aggregation, Pagination, Publication, Rate } from './Demos'
+import { Pagination, Publication, Rate } from './Demos'
 import { Code, json, Request } from './Code'
 
 function Fields({ id }: { id: Operation }) {
@@ -103,7 +104,7 @@ export function Http({ id }: { id?: Operation }) {
     </div>
   )
 }
-function Block({ name, page }: { name: Widget; page: Page }) {
+function Block({ name, page }: { name: Exclude<Widget, 'aggregation'>; page: Page }) {
   const { french: f } = useText()
   const i = Number(f)
   const l = api.limits
@@ -220,8 +221,6 @@ function Block({ name, page }: { name: Widget; page: Page }) {
       )
     case 'publication':
       return <Publication />
-    case 'aggregation':
-      return <Aggregation />
     case 'pagination':
       return <Pagination />
     case 'rate':
@@ -250,7 +249,7 @@ function Block({ name, page }: { name: Widget; page: Page }) {
       )
   }
 }
-export function Guide({ page }: { page: Page }) {
+export function Guide({ page, aggregation }: { page: Page; aggregation: ReactNode }) {
   const { french: f } = useText()
   const i = Number(f)
   const id = page.operation
@@ -272,7 +271,9 @@ export function Guide({ page }: { page: Page }) {
         <section key={section.id} id={section.id}>
           <h2>{section.title[i]}</h2>
           <p>{section.body[i]}</p>
-          {section.widget && <Block name={section.widget} page={page} />}
+          {section.widget === 'aggregation'
+            ? aggregation
+            : section.widget && <Block name={section.widget} page={page} />}
         </section>
       ))}
       {id && (

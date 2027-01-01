@@ -38,7 +38,7 @@ export function defaults(id: Operation): Query {
     id: id === 'latest' ? roomId : rooms[1].id,
     metric: 'temperature',
     from: iso(cutoff - 3900),
-    to: iso(cutoff),
+    to: iso(id === 'aggregate' ? cutoff - 300 : cutoff),
     interval: '900',
     limit: '',
     cursor: '',

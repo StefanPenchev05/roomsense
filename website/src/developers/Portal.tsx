@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { defaults } from './simulation/model'
+import { Aggregation } from './components/Demos'
 import { Link, useLocation } from 'react-router'
 import { ChevronRight, ArrowLeft, ArrowRight, Download, Terminal } from 'lucide-react'
 import { useText } from '../i18n/locale'
@@ -32,6 +35,7 @@ function Article({ page }: { page: Page }) {
   const { french: f } = useText(),
     i = Number(f)
   const id = page.operation
+  const [query, change] = useState(() => (id ? defaults(id) : {}))
   const play = page.slug === 'playground'
   return (
     <div className={'d-article ' + (id ? 'd-ref' : play ? 'd-work' : '')}>
@@ -60,7 +64,14 @@ function Article({ page }: { page: Page }) {
             {f ? 'Voir les exemples' : 'Jump to examples'} ↓
           </Link>
         )}
-        {play ? <Playground /> : <Guide page={page} />}
+        {play ? (
+          <Playground />
+        ) : (
+          <Guide
+            page={page}
+            aggregation={id === 'aggregate' ? <Aggregation query={query} change={change} /> : null}
+          />
+        )}
       </article>
       {!play && (
         <aside
@@ -75,8 +86,8 @@ function Article({ page }: { page: Page }) {
                 {f ? 'Simuler la requête' : 'Try in playground'}
                 <ArrowRight size={16} />
               </Link>
-              <Request id={id} />
-              <ResponseExample id={id} />
+              <Request id={id} query={query} />
+              <ResponseExample key={JSON.stringify(query)} id={id} query={query} />
               <small>
                 {f
                   ? 'Données fictives · Exécution côté serveur uniquement'

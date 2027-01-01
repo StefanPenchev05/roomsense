@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useText } from '../../i18n/locale'
-import { api, metrics, metricNames, type Metric } from '../contracts/api'
+import { api, metrics, metricNames, type Metric, type Query } from '../contracts/api'
 import { defaults, now, iso, publication, series, simulate, rooms } from '../simulation/model'
 import { Trend } from './Trend'
 import { Code, json } from './Code'
@@ -20,24 +20,15 @@ export function MetricField({ value, change }: { value: string; change: (v: Metr
     </label>
   )
 }
-export function Aggregation() {
+export function Aggregation({ query: q, change }: { query: Query; change: (q: Query) => void }) {
   const { french: f } = useText()
-  const [interval, set] = useState('900')
-  const [metric, choose] = useState<Metric>('temperature')
-  const q = {
-    ...defaults('aggregate'),
-    from: iso(now - api.delay - 3900),
-    to: iso(now - api.delay - 300),
-    metric,
-    id: rooms[2].id,
-    interval,
-  }
+  const { interval, metric } = q
   const raw = series(
     simulate('history', {
       ...defaults('history'),
       from: q.from,
       to: q.to,
-      id: q.id,
+      id: rooms[2].id,
       metric,
       limit: '500',
     }),
@@ -46,10 +37,10 @@ export function Aggregation() {
   return (
     <div className="d-demo">
       <div className="d-fields">
-        <MetricField value={metric} change={choose} />
+        <MetricField value={metric!} change={(metric) => change({ ...q, metric })} />
         <label>
           {f ? 'Intervalle' : 'Interval'}
-          <select value={interval} onChange={(e) => set(e.target.value)}>
+          <select value={interval} onChange={(e) => change({ ...q, interval: e.target.value })}>
             {[300, 900, 1800, 3600].map((n) => (
               <option key={n} value={n}>
                 {n / 60} min
@@ -63,7 +54,7 @@ export function Aggregation() {
         {metric === 'noise' ? (f ? 'maxima' : 'peaks') : f ? 'moyennes' : 'means'}{' '}
         {f ? '(trait)' : '(line)'}
       </p>
-      <Trend key={metric + interval} rows={rows} raw={raw} />
+      <Trend key={metric + '-' + interval} rows={rows} raw={raw} />
       <small>
         {f
           ? 'Une lecture toutes les 10 secondes. Les lacunes réduisent la couverture.'

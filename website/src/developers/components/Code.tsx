@@ -81,7 +81,7 @@ export function Request({ id, query }: { id: Operation; query?: Query }) {
   )
 }
 export const json = (data: unknown) => JSON.stringify(data, null, 2)
-export function ResponseExample({ id }: { id: Operation }) {
+export function ResponseExample({ id, query }: { id: Operation; query?: Query }) {
   const { french: f } = useText()
   const [status, set] = useState<Status>(200)
   const examples = examplesFor(id, status)
@@ -103,7 +103,7 @@ export function ResponseExample({ id }: { id: Operation }) {
   const text =
     status === 304
       ? 'HTTP/1.1 304 Not Modified'
-      : json(example ? problem(example).body : simulate(id).body)
+      : json(example ? problem(example).body : simulate(id, query).body)
   return (
     <Code label={f ? 'Exemple' : 'Example'} text={text}>
       <select

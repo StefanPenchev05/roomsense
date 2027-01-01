@@ -100,10 +100,18 @@ export function Navigation({
     return () => document.removeEventListener('keydown', handle)
   }, [])
   const terms = norm(query.trim()).split(/\s+/)
+  function rank(entry: (typeof entries)[number]) {
+    const label = norm(entry.label[i]),
+      term = norm(query.trim())
+    if (label === term || entry.extra === term) return 0
+    if (label.includes(term)) return 1
+    if (entry.extra.includes(term)) return 2
+    return entry.href.includes('#') ? 4 : 3
+  }
   const results = query.trim()
     ? entries
         .filter((item) => terms.every((t) => item.text.includes(t)))
-        .sort((a, b) => Number(a.href.includes('#')) - Number(b.href.includes('#')))
+        .sort((a, b) => rank(a) - rank(b))
     : entries.filter((item) => !item.href.includes('#'))
   const button = (
     <button
