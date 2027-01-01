@@ -46,3 +46,20 @@ impl<R: UserRepository> Accounts<R> {
         self.0.consume_reset(digest, hash).await
     }
 }
+
+use crate::application::{AccessResult, Secret};
+
+pub trait Passwords: Send + Sync {
+    fn hash(&self, password: &Secret) -> impl Future<Output = AccessResult<PasswordHash>> + Send;
+    /// Unknown accounts do equivalent work and always fail.
+    fn verify(
+        &self,
+        password: &Secret,
+        encoded: Option<&PasswordHash>,
+    ) -> impl Future<Output = AccessResult<bool>> + Send;
+    fn needs_rehash(&self, encoded: &PasswordHash) -> bool;
+}
+
+pub fn accepts_password(password: &str, minimum: u32) -> bool {
+    password.len() <= 1024 && password.chars().count() >= minimum as usize
+}

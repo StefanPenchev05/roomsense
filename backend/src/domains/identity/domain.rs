@@ -61,7 +61,7 @@ impl User {
 }
 
 /// Encoded verifier. Deliberately neither printable nor serializable.
-pub struct PasswordHash(pub(super) String);
+pub struct PasswordHash(pub(crate) String);
 impl PasswordHash {
     pub fn new(encoded: String) -> Option<Self> {
         (!encoded.trim().is_empty()).then_some(Self(encoded))

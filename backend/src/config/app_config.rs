@@ -2,7 +2,7 @@ use std::env;
 
 use crate::config::{DatabaseConfig, LoggingConfig};
 
-use super::{ConfigError, Environment, ServerConfig};
+use super::{AuthConfig, ConfigError, Environment, ServerConfig};
 
 pub struct AppConfig {
     app_name: String,
@@ -10,6 +10,7 @@ pub struct AppConfig {
     server: ServerConfig,
     logging: LoggingConfig,
     database: Option<DatabaseConfig>,
+    auth: AuthConfig,
 }
 
 fn required_var(name: &'static str) -> Result<String, ConfigError> {
@@ -46,6 +47,7 @@ impl AppConfig {
             &log_format,
         )?;
         config.database = DatabaseConfig::load(config.environment)?;
+        config.auth = AuthConfig::load(config.environment)?;
         Ok(config)
     }
 
@@ -81,7 +83,12 @@ impl AppConfig {
             server,
             logging,
             database: None,
+            auth: AuthConfig::defaults(environment),
         })
+    }
+
+    pub fn auth(&self) -> &AuthConfig {
+        &self.auth
     }
 
     pub fn app_name(&self) -> &str {

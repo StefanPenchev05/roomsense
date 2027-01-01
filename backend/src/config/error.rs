@@ -7,6 +7,8 @@ use super::{InvalidEnvironment, LoggingConfigError, ServerConfigError};
 pub enum ConfigError {
     #[error("failed to load .env file")]
     Dotenv,
+    #[error("invalid identity configuration in {0}")]
+    Auth(&'static str),
     #[error("invalid PostgreSQL configuration in {0}")]
     Database(&'static str),
     #[error("required environment variable {name} is missing")]

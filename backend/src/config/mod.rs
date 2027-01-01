@@ -14,3 +14,6 @@ pub use server::{ServerConfig, ServerConfigError};
 pub use logging::{
     InvalidLogFilter, InvalidLogFormat, LogFilter, LogFormat, LoggingConfig, LoggingConfigError,
 };
+
+mod auth;
+pub use auth::{AuthConfig, HashCost};

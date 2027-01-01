@@ -20,3 +20,39 @@ pub enum PersistenceError {
 }
 
 pub type Result<T> = std::result::Result<T, PersistenceError>;
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum AccessError {
+    #[error("invalid input")]
+    Invalid,
+    #[error("invalid credential")]
+    Unauthorized,
+    #[error("access denied")]
+    Forbidden,
+    #[error("request budget exhausted")]
+    Limited,
+    #[error("security dependency unavailable")]
+    Unavailable,
+    #[error(transparent)]
+    Storage(#[from] PersistenceError),
+}
+
+pub type AccessResult<T> = std::result::Result<T, AccessError>;
+pub type Secret = zeroize::Zeroizing<String>;
+
+#[derive(Clone, Copy)]
+pub enum Purpose {
+    Session,
+    Reset,
+    Device,
+}
+
+pub struct Issued {
+    pub raw: Secret,
+    pub digest: [u8; 32],
+}
+
+pub trait Tokens: Send + Sync {
+    fn issue(&self, purpose: Purpose) -> AccessResult<Issued>;
+    fn digest(&self, purpose: Purpose, raw: &str) -> AccessResult<[u8; 32]>;
+}
