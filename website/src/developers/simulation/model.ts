@@ -55,12 +55,7 @@ const round = (n: number) => Math.round(n * 10) / 10
 // One deterministic sample every ten seconds. Simulate a gap and a partial period.
 export function sample(metric: Metric, time: number) {
   const t = time - (cutoff - api.resolution)
-  if (
-    t < first - (cutoff - api.resolution) ||
-    time >= cutoff ||
-    (t >= -2400 && t < -2100) ||
-    (t >= -1200 && t < -1140)
-  )
+  if (time < first || time >= cutoff || (t >= -2400 && t < -2100) || (t >= -1200 && t < -1140))
     return null
   const wave = Math.sin((t - 145) / 520) + 0.4 * Math.sin((t - 145) / 175)
   switch (metric) {

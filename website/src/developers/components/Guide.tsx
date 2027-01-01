@@ -1,0 +1,293 @@
+import { Link } from 'react-router'
+import { useText } from '../../i18n/locale'
+import { route, type Page, type Widget } from '../content/pages'
+import {
+  api,
+  ids,
+  contract,
+  operations,
+  required,
+  parameters,
+  metricNames,
+  metrics,
+  pathFor,
+  reference,
+  type Operation,
+} from '../contracts/api'
+import { codes, problemNames, problem, problems, statuses } from '../contracts/status'
+import { schemas, type Schema } from '../contracts/schemas'
+import { auth, pythonPages, jsPages, pandas, dashboard, snippet } from '../examples/requests'
+import { defaults, rooms } from '../simulation/model'
+import { Aggregation, Pagination, Publication, Rate } from './Demos'
+import { Code, json, Request } from './Code'
+
+function Fields({ id }: { id: Operation }) {
+  const { french: f } = useText()
+  const { params } = contract(id)
+  if (!params.length)
+    return <p>{f ? 'Aucun paramètre de chemin ou de requête.' : 'No path or query parameters.'}</p>
+  return (
+    <dl className="d-def">
+      {params.map((k) => {
+        const { description, schema } = parameters[k]
+        return (
+          <div key={k}>
+            <dt>
+              <code>{k}</code>{' '}
+              <small>
+                {k === 'id' ? (f ? 'chemin' : 'path') : f ? 'requête' : 'query'} · {schema.type} ·{' '}
+                {required(k) ? (f ? 'obligatoire' : 'required') : f ? 'facultatif' : 'optional'}
+              </small>
+            </dt>
+            <dd>
+              {description[Number(f)]}
+              {'enum' in schema && <code className="block">{schema.enum.join(' · ')}</code>}
+              {'default' in schema && (
+                <p>
+                  {schema.minimum}–{schema.maximum} · {f ? 'Par défaut' : 'Default'}{' '}
+                  {schema.default}
+                </p>
+              )}
+            </dd>
+          </div>
+        )
+      })}
+    </dl>
+  )
+}
+function Tree({ schema, name }: { schema: Schema; name: string }) {
+  const { french: f } = useText()
+  const { properties, items, oneOf, format, type } = schema
+  const label = (
+    <>
+      <code>{name}</code> <small>{format ?? (Array.isArray(type) ? type.join(' | ') : type)}</small>
+    </>
+  )
+  if (!properties && !items && !oneOf)
+    return (
+      <div>
+        {label}
+        {schema.enum && <small> · {schema.enum.join(', ')}</small>}
+      </div>
+    )
+  return (
+    <details>
+      <summary>{label}</summary>
+      {properties &&
+        Object.entries(properties).map(([field, s]) => (
+          <Tree name={field} schema={s} key={field} />
+        ))}
+      {items && <Tree schema={items} name="[]" />}
+      {oneOf?.map((s, i) => (
+        <Tree key={i} name={i ? (f ? 'Période' : 'Period') : f ? 'Brute' : 'Raw'} schema={s} />
+      ))}
+    </details>
+  )
+}
+export function Http({ full = false }: { full?: boolean }) {
+  const { french: f } = useText()
+  return (
+    <div className="d-http">
+      {codes.map((n) => (
+        <details key={n}>
+          <summary>
+            <code>{n}</code> {statuses[n][0]}
+          </summary>
+          <p>{statuses[n][f ? 2 : 1]}</p>
+          {full &&
+            problemNames
+              .filter((k) => problems[k][0] === n)
+              .map((k) => <Code key={k} label={k} text={json(problem(k).body)} />)}
+        </details>
+      ))}
+    </div>
+  )
+}
+function Block({ name, page }: { name: Widget; page: Page }) {
+  const { french: f } = useText()
+  const i = Number(f)
+  const l = api.limits
+  switch (name) {
+    case 'directory':
+      return (
+        <>
+          <code>{api.host}</code>
+          <div className="d-directory">
+            {ids.map((id) => (
+              <Link key={id} to={route(reference(id))}>
+                <span className="d-method">{api.method}</span>
+                <div>
+                  {operations[id].title[i]}
+                  <code>{pathFor(id)}</code>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
+      )
+    case 'auth':
+      return <Code label="HTTP" text={auth} />
+    case 'format':
+      return (
+        <Code
+          label={f ? 'Proposition' : 'Proposed'}
+          text="rs_live_<key_identifier>_<random_secret>"
+        />
+      )
+    case 'cache':
+      return <Code label="HTTP" text={'If-None-Match: "demo-period-1205"'} />
+    case 'fields':
+      return <Fields id={page.operation!} />
+    case 'schema':
+      return (
+        <div className="d-tree">
+          <Tree name="200" schema={schemas[page.operation!]} />
+        </div>
+      )
+    case 'status':
+      return <Http />
+    case 'errors':
+      return <Http full />
+    case 'scopes':
+      return (
+        <dl className="d-def">
+          {[...new Set(ids.map((id) => operations[id].scope))].map((scope) => (
+            <div key={scope}>
+              <dt>
+                <code>{scope}</code>
+              </dt>
+              <dd>
+                {ids
+                  .filter((id) => operations[id].scope === scope)
+                  .map((id) => (
+                    <Link className="d-link" key={id} to={route(reference(id))}>
+                      {operations[id].title[i]}
+                    </Link>
+                  ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )
+    case 'limits':
+      return (
+        <table>
+          <thead>
+            <tr>
+              <th>{f ? 'Ressource' : 'Resource'}</th>
+              <th>{f ? 'Proposition' : 'Proposed'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              [f ? 'Requêtes par clé' : 'Requests per key', l.perMinute + ' / min'],
+              [f ? 'Rafale' : 'Burst', l.burst],
+              [f ? 'Taille de page par défaut' : 'Default page size', l.page],
+              [f ? 'Taille maximale' : 'Maximum page size', l.maxPage],
+              [f ? 'Historique brut maximal' : 'Maximum raw history', l.historyHours + ' h'],
+              [
+                f ? 'Plage agrégée maximale' : 'Maximum aggregate range',
+                l.aggregateDays + (f ? ' j' : ' d'),
+              ],
+              [f ? 'Tranches maximales' : 'Maximum buckets', l.buckets],
+              [f ? 'Délai maximal' : 'Request timeout', l.timeout + ' s'],
+            ].map(([label, value]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )
+    case 'metricsTable':
+      return (
+        <dl className="d-def">
+          {metricNames.map((k) => (
+            <div key={k}>
+              <dt>
+                {metrics[k].name[i]} · <code>{k}</code>
+              </dt>
+              <dd>
+                <small>
+                  {f ? 'Télémétrie' : 'Telemetry'} {metrics[k].source} → {metrics[k].unit}
+                </small>
+                <p>{metrics[k].detail[i]}</p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )
+    case 'publication':
+      return <Publication />
+    case 'aggregation':
+      return <Aggregation />
+    case 'pagination':
+      return <Pagination />
+    case 'rate':
+      return <Rate />
+    case 'python':
+    case 'pandas':
+      return <Code label="Python" text={name === 'python' ? pythonPages : pandas} />
+    case 'javascript':
+    case 'dashboard':
+      return <Code label="JavaScript" text={name === 'javascript' ? jsPages : dashboard} />
+    case 'rust':
+      return <Code label="Rust" text={snippet('Rust', 'latest')} />
+    case 'cpp':
+      return <Code label="C++" text={snippet('C++', 'latest')} />
+    default:
+      return (
+        <>
+          <Request
+            id={name}
+            query={name === 'latest' ? { ...defaults(name), id: rooms[1].id } : undefined}
+          />
+          <Link className="d-link" to={route(reference(name))}>
+            {operations[name].title[i]} →
+          </Link>
+        </>
+      )
+  }
+}
+export function Guide({ page }: { page: Page }) {
+  const { french: f } = useText()
+  const i = Number(f)
+  const id = page.operation
+  return (
+    <>
+      {id && (
+        <div className="d-endpoint">
+          <div>
+            <span className="d-method">{api.method}</span>
+            <code>{pathFor(id)}</code>
+          </div>
+          <div>
+            <Link to={route('authentication')}>{f ? 'Portée requise' : 'Required scope'}</Link>
+            <code>{operations[id].scope}</code>
+          </div>
+        </div>
+      )}
+      {page.sections.map((section) => (
+        <section key={section.id} id={section.id}>
+          <h2>{section.title[i]}</h2>
+          <p>{section.body[i]}</p>
+          {section.widget && <Block name={section.widget} page={page} />}
+        </section>
+      ))}
+      {id && (
+        <div className="d-more">
+          {['publication', 'rate-limits', 'pagination', 'errors'].map((slug, k) => (
+            <Link className="d-link" key={slug} to={route(slug)}>
+              {
+                (f
+                  ? ['Publication', 'Quotas', 'Pagination', 'Erreurs']
+                  : ['Publication', 'Rate limits', 'Pagination', 'Errors'])[k]
+              }
+            </Link>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
