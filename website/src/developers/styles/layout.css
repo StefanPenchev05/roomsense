@@ -187,3 +187,8 @@
     max-width: 860px;
   }
 }
+
+.d-work + .d-foot {
+  max-width: calc(1440px - 2 * var(--gutter));
+  width: calc(100% - 2 * var(--gutter));
+}

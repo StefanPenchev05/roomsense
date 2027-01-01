@@ -124,11 +124,12 @@ function SearchResults({
           <strong>{label}</strong>
           {items.map((item) => {
             const isSection = item.href.includes('#')
-            const hint =
-              item.extra ||
-              (isSection
-                ? item.page.title[i]
-                : item.keywords.find((k) => words.some((w) => w && norm(k).includes(w))))
+            const keyword = item.keywords.find((k) =>
+              words.some((w) => w && norm(k).includes(w) && !norm(item.extra).includes(w)),
+            )
+            const hint = isSection
+              ? item.page.title[i]
+              : [item.extra, keyword].filter(Boolean).join(' · ')
             return (
               <Link key={item.href} to={item.href} onClick={close}>
                 {item.extra ? (
@@ -186,7 +187,13 @@ function Sidebar({ current, close }: { current: Page; close?: () => void }) {
                   onClick={close}
                 >
                   {p.operation && <span className="d-method">GET</span>}
-                  {p.slug === 'api-reference' ? (f ? 'Vue générale' : 'Overview') : p.title[i]}
+                  {p.slug === ''
+                    ? 'Introduction'
+                    : p.slug === 'api-reference'
+                      ? f
+                        ? 'Vue générale'
+                        : 'Overview'
+                      : p.title[i]}
                 </Link>
               ))}
             </div>
@@ -354,7 +361,10 @@ export function Navigation({
           const index = links.indexOf(document.activeElement as HTMLAnchorElement)
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault()
-            const next = index + (e.key === 'ArrowDown' ? 1 : -1)
+            const next =
+              index < 0 && e.key === 'ArrowUp'
+                ? links.length - 1
+                : index + (e.key === 'ArrowDown' ? 1 : -1)
             if (next < 0 || next >= links.length) input.current?.focus()
             else links[next].focus()
           } else if (e.key === 'Enter' && e.target === input.current) links[0]?.click()
@@ -387,8 +397,18 @@ export function Navigation({
   )
 }
 export function Rail({ page }: { page: Page }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const rail = ref.current
+    const current = rail?.querySelector('a[aria-current]')
+    if (!rail || !current) return
+    const { top, bottom } = current.getBoundingClientRect()
+    const frame = rail.getBoundingClientRect()
+    if (top < frame.top || bottom > frame.bottom)
+      rail.scrollTop += top - frame.top - frame.height / 2
+  }, [page])
   return (
-    <div className="d-rail">
+    <div ref={ref} className="d-rail">
       <Sidebar key={page.slug} current={page} />
     </div>
   )

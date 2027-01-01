@@ -70,7 +70,7 @@
   }
 }
 .d-landing,
-.d-docs:not(.d-shell) .d-foot {
+.d-landing + .d-foot {
   max-width: 1200px;
   width: 88%;
   margin: auto;

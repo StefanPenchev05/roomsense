@@ -56,9 +56,26 @@ export async function checkDevelopers(browser, root) {
   assert.match(await p.locator('figcaption').innerText(), /ppm/)
   await p.locator('.d-hero .d-primary').click()
   await p.waitForURL(doc + 'quickstart/')
+  const rail = p.locator('.d-rail')
+  const gettingStarted = rail.locator('summary').first()
+  await gettingStarted.focus()
+  await p.keyboard.press('Enter')
+  assert.equal(await rail.locator('[aria-current]').isVisible(), false)
+  await p.keyboard.press('Enter')
+  await rail.getByText('Authentication', { exact: true }).click()
+  await p.waitForURL(doc + 'authentication/')
+  await rail.getByText('Quickstart', { exact: true }).click()
+  await p.locator('.d-wide-toc a[href$="#authenticate"]').click()
+  await p.waitForFunction(() => document.activeElement?.id === 'authenticate')
+  assert.ok(await p.locator('#authenticate').evaluate((el) => el.getBoundingClientRect().top >= 64))
   await p.keyboard.press('Control+k')
   const field = p.locator('dialog[open] input')
+  await field.fill('missing-entry-99999')
+  await p.locator('.d-empty').waitFor()
+  await field.fill('ppm')
+  await p.locator('.d-hits mark').first().waitFor()
   await field.fill('INVALID_RESOLUTION')
+  assert.equal(await p.locator('.d-hits mark').first().textContent(), 'INVALID_RESOLUTION')
   await p.keyboard.press('ArrowDown')
   await p.keyboard.press('Enter')
   await p.waitForURL(doc + 'errors/')
@@ -81,6 +98,11 @@ export async function checkDevelopers(browser, root) {
   assert.match(await sidebar.locator('pre').last().textContent(), /MISSING_KEY/)
   if (browser.browserType() === chromium) {
     await context.grantPermissions(['clipboard-write', 'clipboard-read'])
+    await p.locator('.d-endpoint .d-copy').click()
+    assert.equal(
+      await p.evaluate(() => navigator.clipboard.readText()),
+      await p.locator('.d-endpoint code').first().textContent(),
+    )
     for (const index of [0, 1]) {
       await sidebar.locator('.d-copy').nth(index).click()
       await sidebar.getByText('Copied').first().waitFor()
@@ -90,6 +112,15 @@ export async function checkDevelopers(browser, root) {
       )
     }
   }
+  const wrap = sidebar.getByRole('button', { name: 'Wrap lines' }).first()
+  await wrap.click()
+  assert.equal(await wrap.getAttribute('aria-pressed'), 'false')
+  assert.ok(
+    await sidebar
+      .locator('pre')
+      .first()
+      .evaluate((pre) => pre.scrollWidth > pre.clientWidth),
+  )
   await p.locator('.d-tree summary').first().click()
   await p.locator('.d-tree summary').nth(1).click()
   await p.locator('.d-tree').getByText('room_id', { exact: true }).waitFor()
@@ -109,6 +140,10 @@ export async function checkDevelopers(browser, root) {
     await run(200)
     assert.ok((await p.locator('.d-config>a').textContent()).includes(operations[id].resource))
   }
+  await p.locator('.d-request').getByText('Code', { exact: true }).click()
+  assert.match(await p.locator('.d-request pre').innerText(), /ROOMSENSE_API_KEY/)
+  await p.locator('.d-request').getByText('Headers', { exact: true }).click()
+  assert.match(await p.locator('.d-request pre').innerText(), /Authorization: Bearer/)
   await endpoint.selectOption('history')
   await p.locator('.d-request').getByRole('button', { name: 'Auth', exact: true }).click()
   const scenario = p.locator('[name=scenario]')
@@ -135,6 +170,13 @@ export async function checkDevelopers(browser, root) {
   await p.locator('.d-json').getByText('value', { exact: true }).first().waitFor()
   await p.locator('.d-results').getByText('Chart', { exact: true }).click()
   await p.locator('.d-results figure').waitFor()
+  const slider = p.locator('.d-trend input')
+  await slider.press('Home')
+  assert.equal(await slider.inputValue(), '0')
+  await p.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await p.locator('.d-plot').evaluate((plot) => plot.scrollWidth <= plot.clientWidth + 1))
+  await fit()
+  await p.setViewportSize({ width: 1440, height: 940 })
   await p.getByRole('button', { name: 'Next page' }).click()
   assert.equal(await p.locator('[name=cursor]').inputValue(), first.meta.next_cursor)
   await p.locator('[name=to]').fill('2027-01-01T10:00')

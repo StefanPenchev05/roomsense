@@ -33,19 +33,25 @@ function Next({ page }: { page: Page }) {
 }
 function Contents({ page }: { page: Page }) {
   const { french: f } = useText()
+  const { hash } = useLocation()
   const [active, setActive] = useState(page.sections[0]?.id)
   useEffect(() => {
     const sections = page.sections.map((s) => document.getElementById(s.id))
-    const update = () =>
+    const update = () => {
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      const target = sections.find((el) => el?.id === hash.slice(1))
+      const visible = sections.findLast((el) => el && el.getBoundingClientRect().top <= 125)
       setActive(
-        sections.findLast((section) => section && section.getBoundingClientRect().top <= 125)?.id ??
-          page.sections[0]?.id,
+        atEnd && target && target.getBoundingClientRect().top >= 64
+          ? target.id
+          : (visible?.id ?? page.sections[0]?.id),
       )
+    }
     update()
     window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
-  }, [page])
-  return (
+  }, [page, hash, f])
+  const list = (
     <nav className="d-toc" aria-label={f ? 'Sur cette page' : 'On this page'}>
       <strong>
         <List size={16} />
@@ -57,6 +63,15 @@ function Contents({ page }: { page: Page }) {
         </Link>
       ))}
     </nav>
+  )
+  return (
+    <>
+      <div className="d-wide-toc">{list}</div>
+      <details className="d-small-toc">
+        <summary>{f ? 'Sur cette page' : 'On this page'}</summary>
+        {list}
+      </details>
+    </>
   )
 }
 function Article({ page }: { page: Page }) {
@@ -109,20 +124,11 @@ function Article({ page }: { page: Page }) {
               </small>
             </>
           ) : (
-            <>
-              <div className="d-wide-toc">
-                <Contents page={page} />
-              </div>
-              <details className="d-small-toc">
-                <summary>{f ? 'Sur cette page' : 'On this page'}</summary>
-                <Contents page={page} />
-              </details>
-            </>
+            <Contents page={page} />
           )}
         </aside>
       )}
       <article className={page.slug === 'quickstart' ? 'd-steps' : undefined}>
-        {' '}
         {play ? (
           <Playground />
         ) : (
