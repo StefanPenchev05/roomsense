@@ -1,10 +1,29 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Clock3, Layers3, ChartSpline, Gauge, RotateCcw, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useText } from '../../i18n/locale'
 import { api, metrics, metricNames, type Metric, type Query } from '../contracts/api'
 import { defaults, now, iso, publication, series, simulate, rooms } from '../simulation/model'
 import { Trend } from './Trend'
 import { Code, json } from './Code'
 
+function ToolHeader({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode
+  title: string
+  children?: ReactNode
+}) {
+  const { french: f } = useText()
+  return (
+    <div className="d-tool-head">
+      {icon}
+      <strong>{title}</strong>
+      <small>{children ?? (f ? 'Simulation locale' : 'Local simulation')}</small>
+    </div>
+  )
+}
 export function MetricField({ value, change }: { value: string; change: (v: Metric) => void }) {
   const { french: f } = useText()
   return (
@@ -36,6 +55,7 @@ export function Aggregation({ query: q, change }: { query: Query; change: (q: Qu
   const rows = series(simulate('aggregate', q))
   return (
     <div className="d-demo">
+      <ToolHeader icon={<ChartSpline size={17} />} title={f ? 'Agrégation' : 'Aggregation'} />
       <div className="d-fields">
         <MetricField value={metric!} change={(metric) => change({ ...q, metric })} />
         <label>
@@ -49,11 +69,14 @@ export function Aggregation({ query: q, change }: { query: Query; change: (q: Qu
           </select>
         </label>
       </div>
-      <p aria-live="polite">
-        {raw.length} {f ? 'lectures brutes (points)' : 'raw samples (dots)'} → {rows.length}{' '}
-        {metric === 'noise' ? (f ? 'maxima' : 'peaks') : f ? 'moyennes' : 'means'}{' '}
-        {f ? '(trait)' : '(line)'}
-      </p>
+      <div className="d-legend" aria-live="polite">
+        <span>
+          {raw.length} {f ? 'lectures brutes' : 'raw samples'}
+        </span>
+        <span style={{ borderColor: 'var(--color-' + metric + ')' }}>
+          {rows.length} {metric === 'noise' ? (f ? 'maxima' : 'peaks') : f ? 'moyennes' : 'means'}
+        </span>
+      </div>
       <Trend key={metric + '-' + interval} rows={rows} raw={raw} />
       <small>
         {f
@@ -75,9 +98,9 @@ export function Publication() {
   const display = (n: number) => iso(n).slice(11, 16)
   return (
     <div className="d-demo">
-      <strong>
-        {f ? 'Horloge simulée' : 'Simulation clock'} · 2027-01-01 · {display(now)} UTC
-      </strong>
+      <ToolHeader icon={<Clock3 size={17} />} title={f ? 'Horloge simulée' : 'Simulation clock'}>
+        2027-01-01 · {display(now)} UTC
+      </ToolHeader>
       <div className="d-fields">
         <MetricField value={metric} change={choose} />
         <label>
@@ -136,7 +159,11 @@ export function Publication() {
               </b>
             </li>
           </ol>
-          <b>
+          <b
+            className={
+              'd-decision ' + (access !== 'public' ? 'd-error' : published ? 'd-ok' : 'd-pending')
+            }
+          >
             {metrics[metric].name[Number(f)]} ·{' '}
             {access !== 'public'
               ? f
@@ -164,16 +191,27 @@ export function Pagination() {
   const r = simulate('history', query)
   if (r.status !== 200 || !r.body.meta || !('next_cursor' in r.body.meta)) return null
   const next = r.body.meta.next_cursor
+  const rows = series(r)
   return (
     <div className="d-demo">
-      <p>Studio B · {f ? 'Simulation locale' : 'Local simulation'}</p>
+      <ToolHeader icon={<Layers3 size={17} />} title="Studio B" />
+      <div className="d-window">
+        <b>
+          {rows.length} {f ? 'mesures' : 'readings'}
+        </b>
+        <code>
+          {rows[0]?.period_start?.slice(11, 16)}–{rows.at(-1)?.period_end?.slice(11, 16)} UTC
+        </code>
+      </div>
       <div className="d-buttons">
         <button disabled={stack.length === 1} onClick={() => setStack(stack.slice(0, -1))}>
+          <ArrowLeft size={14} />
           {f ? 'Précédente' : 'Previous'}
         </button>
         <span aria-live="polite">Page {stack.length}</span>
         <button disabled={!next} onClick={() => next && setStack([...stack, next])}>
           {f ? 'Suivante' : 'Next page'}
+          <ArrowRight size={14} />
         </button>
       </div>
       <div className="d-pages" aria-hidden>
@@ -184,10 +222,10 @@ export function Pagination() {
           />
         ))}
       </div>
-      <small>
+      <small className="d-cursor">
         cursor = {query.cursor || '—'} → next_cursor = {next ?? 'null'}
       </small>
-      <Code text={json(r.body)} label="JSON" />
+      <Code text={json(r.body)} label="JSON" wrap />
     </div>
   )
 }
@@ -202,9 +240,20 @@ export function Rate() {
     })
   return (
     <div className="d-demo">
-      <p role="status">
-        {state.tokens} / {burst} {f ? 'jetons simulés' : 'simulated tokens'} · {state.status}
-      </p>
+      <ToolHeader icon={<Gauge size={17} />} title={f ? 'Quota de requêtes' : 'Request budget'} />
+      <div className="d-window" role="status">
+        <span>
+          <b>
+            {state.tokens} / {burst}
+          </b>{' '}
+          {f ? 'jetons simulés' : 'simulated tokens'}
+        </span>
+        {state.status && (
+          <code className={state.status.startsWith('429') ? 'd-error' : 'd-ok'}>
+            {state.status}
+          </code>
+        )}
+      </div>
       <div className="d-pages" aria-hidden>
         {Array.from({ length: burst }, (_, i) => (
           <i key={i} className={i < state.tokens ? 'active' : ''} />
@@ -223,6 +272,7 @@ export function Rate() {
           +1 s
         </button>
         <button onClick={() => set({ tokens: burst, status: '' })}>
+          <RotateCcw size={14} />
           {f ? 'Réinitialiser' : 'Reset'}
         </button>
       </div>
