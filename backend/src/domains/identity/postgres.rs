@@ -39,16 +39,18 @@ impl UserRepository for PgUsers {
         details: AccountDetails,
         hash: PasswordHash,
         role: &str,
+        status: Status,
     ) -> Result<User> {
         let mut tx = self.0.begin().await?;
         let user: User = sqlx::query_as::<_, UserRow>(
-            "INSERT INTO identity.users (email, first_name, last_name, password_hash)
-             VALUES ($1,$2,$3,$4) RETURNING id,email,first_name,last_name,status",
+            "INSERT INTO identity.users (email, first_name, last_name, password_hash,status)
+             VALUES ($1,$2,$3,$4,$5) RETURNING id,email,first_name,last_name,status",
         )
         .bind(details.email)
         .bind(details.first_name)
         .bind(details.last_name)
         .bind(hash.0)
+        .bind(status.key())
         .fetch_one(&mut *tx)
         .await?
         .try_into()?;
@@ -97,3 +99,5 @@ impl UserRepository for PgUsers {
         Ok(user)
     }
 }
+
+mod sessions;

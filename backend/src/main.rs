@@ -48,7 +48,7 @@ async fn run_server(config: Arc<AppConfig>) -> Result<()> {
         .await
         .with_context(|| format!("Failed to bind to {address}"))?;
 
-    let mut worker = tokio::spawn(run_background_worker(state.shutdown_token.clone()));
+    let mut worker = tokio::spawn(run_background_worker(state.clone()));
 
     tracing::info!(
         application = %state.config.app_name(),

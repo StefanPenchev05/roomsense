@@ -130,3 +130,6 @@ mod read_models;
 
 #[path = "database/isolation.rs"]
 mod isolation;
+
+#[path = "database/identity.rs"]
+mod identity;

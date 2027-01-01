@@ -9,6 +9,12 @@ use crate::domains::{
     rooms::postgres::PgRooms,
     telemetry::{application::Telemetry, postgres::PgMeasurements},
 };
+use crate::{
+    budget::Budget,
+    config::{AppConfig, Environment},
+    domains::identity::{application::Identity, domain::Status},
+    infrastructure::security::{ArgonPasswords, OpaqueTokens},
+};
 use sqlx::PgPool;
 
 pub struct Services {
@@ -18,13 +24,15 @@ pub struct Services {
     pub recommendations: Recommendations<PgRecommendations>,
     pub telemetry: Telemetry<PgMeasurements>,
     pub room_readings: PgMeasurements,
+    pub identity: Identity<PgUsers, ArgonPasswords, OpaqueTokens>,
     pub accounts: Accounts<PgUsers>,
     pub placements: Placements<PgAssignments>,
     pub profiles: Profiles<PgProfiles>,
 }
 
 impl Services {
-    pub(crate) fn new(pool: &PgPool) -> Self {
+    pub(crate) fn new(pool: &PgPool, config: &AppConfig) -> Self {
+        let policy = config.auth();
         Self {
             calendars: PgCalendars(pool.clone()),
             alerts: PgAlerts(pool.clone()),
@@ -32,6 +40,19 @@ impl Services {
             recommendations: Recommendations(PgRecommendations(pool.clone())),
             telemetry: Telemetry(PgMeasurements(pool.clone())),
             room_readings: PgMeasurements(pool.clone()),
+            identity: Identity {
+                repo: PgUsers(pool.clone()),
+                passwords: ArgonPasswords::new(policy.cost),
+                tokens: OpaqueTokens,
+                initial: if config.environment() == Environment::Production {
+                    Status::Pending
+                } else {
+                    Status::Active
+                },
+                policy: policy.clone(),
+                login: Budget::new(policy.login_limit, 120),
+                signup: Budget::new(3, 30),
+            },
             accounts: Accounts(PgUsers(pool.clone())),
             placements: Placements(PgAssignments(pool.clone())),
             profiles: Profiles(PgProfiles(pool.clone())),

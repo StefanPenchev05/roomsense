@@ -32,13 +32,13 @@ impl AppState {
             .transpose()?
             .map(Arc::new);
         Ok(Self {
-            config,
+            config: config.clone(),
             started_at: Instant::now(),
             request_count: Arc::new(AtomicU64::new(0)),
             shutdown_token,
             services: database
                 .as_ref()
-                .map(|db| Arc::new(Services::new(db.pool()))),
+                .map(|db| Arc::new(Services::new(db.pool(), &config))),
             database,
         })
     }

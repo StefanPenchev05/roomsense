@@ -264,3 +264,13 @@ mod policy_tests {
         assert!(!s.active_at(t));
     }
 }
+
+impl Status {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Active => "active",
+            Self::Disabled => "disabled",
+        }
+    }
+}

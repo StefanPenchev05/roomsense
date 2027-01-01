@@ -8,6 +8,7 @@ pub trait UserRepository: Send + Sync {
         details: AccountDetails,
         hash: PasswordHash,
         role: &str,
+        status: Status,
     ) -> impl Future<Output = Result<User>> + Send;
     fn by_email(&self, email: &str) -> impl Future<Output = Result<Option<User>>> + Send;
     fn consume_reset(
@@ -31,7 +32,9 @@ impl<R: UserRepository> Accounts<R> {
         let details = AccountDetails::new(email.into(), first.into(), last.into())
             .ok_or(PersistenceError::InvalidInput)?;
         let hash = PasswordHash::new(verifier).ok_or(PersistenceError::InvalidInput)?;
-        self.0.create_with_role(details, hash, role).await
+        self.0
+            .create_with_role(details, hash, role, Status::Pending)
+            .await
     }
 
     pub async fn find(&self, email: &str) -> Result<Option<User>> {
@@ -47,7 +50,14 @@ impl<R: UserRepository> Accounts<R> {
     }
 }
 
-use crate::application::{AccessResult, Secret};
+use super::domain::{Account, Permission, Principal, Role, Session, Status, normalize_email};
+use crate::{
+    application::{AccessError, AccessResult, Purpose, Secret, Tokens},
+    budget::Budget,
+    config::AuthConfig,
+};
+mod sessions;
+pub use sessions::*;
 
 pub trait Passwords: Send + Sync {
     fn hash(&self, password: &Secret) -> impl Future<Output = AccessResult<PasswordHash>> + Send;
@@ -62,4 +72,14 @@ pub trait Passwords: Send + Sync {
 
 pub fn accepts_password(password: &str, minimum: u32) -> bool {
     password.len() <= 1024 && password.chars().count() >= minimum as usize
+}
+
+pub struct Identity<R, H, T> {
+    pub(crate) repo: R,
+    pub(crate) passwords: H,
+    pub(crate) tokens: T,
+    pub(crate) policy: AuthConfig,
+    pub(crate) initial: Status,
+    pub(crate) login: Budget,
+    pub(crate) signup: Budget,
 }
