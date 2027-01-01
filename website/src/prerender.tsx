@@ -1,3 +1,6 @@
+import Portal from './developers/Portal'
+import { pages as docs, route as docRoute } from './developers/content/pages'
+import { specification } from './developers/contracts/openapi'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
@@ -7,16 +10,16 @@ import { site } from './data/site.ts'
 
 const shell = await readFile('dist/index.html', 'utf8')
 const urls: string[] = []
-for (const route of [...routeNames, '404']) {
+for (const route of [...routeNames, ...docs.map((d) => docRoute(d.slug).slice(1, -1)), '404']) {
   const path = route ? route + '/' : ''
   const location = site.pathname + path
   const page = renderToString(
     <StaticRouter basename={site.pathname} location={location}>
-      <App />
+      <App Docs={Portal} />
     </StaticRouter>,
   )
   // React hoists metadata and image preloads to the front of the rendered tree.
-  const start = page.search(/<header|<script/)
+  const start = page.search(/<!--\$-->|<header|<script/)
   if (start < 0 || !page.slice(0, start).includes('<title>') || !page.includes('<h1'))
     throw Error('Incomplete page ' + location)
   const html = shell
@@ -39,3 +42,5 @@ await writeFile(
   'dist/robots.txt',
   'User-agent: *\nAllow: /\nSitemap: ' + new URL('sitemap.xml', site).href + '\n',
 )
+
+await writeFile('dist/developers/openapi.json', JSON.stringify(specification(), null, 2))

@@ -9,7 +9,7 @@ import { Tools, Audience } from './sections/Tools'
 import { Product } from './pages/Product'
 import { Engineering } from './pages/Engineering'
 import { Demos } from './demos/Demos'
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Header } from './components/Header'
 import { Locale, type Language } from './i18n/locale'
@@ -17,7 +17,12 @@ import { Hero } from './sections/Hero'
 import './styles/site.css'
 import { Story } from './sections/Story'
 
-export function App() {
+const LazyDocs = lazy(() => import('./developers/Portal'))
+export function App({
+  Docs = LazyDocs,
+}: {
+  Docs?: typeof LazyDocs | typeof import('./developers/Portal').default
+}) {
   const [lang, setLang] = useState<Language>('en')
   const { pathname, hash, key } = useLocation()
   useEffect(() => {
@@ -60,6 +65,14 @@ export function App() {
     } else window.scrollTo(0, 0)
     if (hash || window.scrollY === 0) target?.focus({ preventScroll: true })
   }, [pathname, hash, key])
+  if (/^\/developers(?:\/|$)/.test(pathname))
+    return (
+      <Locale.Provider value={lang}>
+        <Suspense fallback={<div role="status">RoomSense</div>}>
+          <Docs switchLanguage={() => setLang(lang === 'en' ? 'fr' : 'en')} />
+        </Suspense>
+      </Locale.Provider>
+    )
   return (
     <Locale.Provider value={lang}>
       <Metadata />

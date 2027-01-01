@@ -32,6 +32,11 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
       {i === 5 && !available && <small className="ml-3 text-muted">{pages[lang].status}</small>}
     </Link>
   )
+  const developerLink = (
+    <Link to="/developers/" onClick={() => setOpen(false)}>
+      {french ? 'Développeurs' : 'Developers'}
+    </Link>
+  )
   return (
     <header
       className={['mast', compact ? 'compact' : '', open ? 'expanded' : ''].join(' ')}
@@ -52,7 +57,10 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
         <Link to="/" className="flex items-center text-[22px]" onClick={() => setOpen(false)}>
           <Brand />
         </Link>
-        <nav className="wide">{paths.slice(0, 5).map(item)}</nav>
+        <nav className="wide">
+          {paths.slice(0, 5).map(item)}
+          {developerLink}
+        </nav>
         <div className="flex items-center gap-3 sm:gap-6">
           <button
             className="language"
@@ -85,7 +93,9 @@ export function Header({ switchLanguage }: { switchLanguage: () => void }) {
         </div>
       </div>
       <nav id="nav-panel" hidden={!open}>
-        {paths.map(item)}
+        {paths.slice(0, 5).map(item)}
+        {developerLink}
+        {item(paths[5], 5)}
       </nav>
     </header>
   )
