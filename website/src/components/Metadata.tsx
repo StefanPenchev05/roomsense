@@ -6,7 +6,11 @@ import { product } from '../i18n/product'
 import { available } from '../data/releases'
 import { repository } from '../data/repository'
 export const routeNames = ['', 'product', 'technology', 'team', 'download', 'privacy'] as const
-export function Metadata() {
+export function Metadata({
+  doc,
+}: {
+  doc?: { route: string; heading: string; description: string }
+}) {
   const { pathname } = useLocation()
   const { lang, t } = useText()
   const p = pages[lang]
@@ -19,8 +23,9 @@ export function Metadata() {
     privacy: [p.privacy, p.review],
     '404': [p.lost, p.message],
   }
-  const route = routeNames.find((name) => pathname.replace(/^\/|\/$/g, '') === name) ?? '404'
-  const [heading, description] = metadata[route]
+  const marketing = routeNames.find((name) => pathname.replace(/^\/|\/$/g, '') === name) ?? '404'
+  const route = doc?.route ?? marketing
+  const [heading, description] = doc ? [doc.heading, doc.description] : metadata[marketing]
   const title = heading + ' | RoomSense'
   const base = import.meta.env.VITE_SITE_URL
   const url = new URL(route ? route + '/' : '', base).href

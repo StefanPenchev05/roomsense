@@ -35,7 +35,7 @@
 .wide {
   display: flex;
   align-items: center;
-  gap: clamp(20px, 2.4vw, 40px);
+  gap: clamp(20px, 1.75vw, 32px);
 }
 .wide a,
 .language,
@@ -415,13 +415,13 @@
   }
 }
 @media (min-width: 1001px) and (max-width: 1180px) {
-  :lang(fr) .mast-row {
+  .mast-row {
     width: 95%;
   }
-  :lang(fr) .wide {
-    gap: 15px;
+  .wide {
+    gap: 12px;
   }
-  :lang(fr) .mast nav {
+  .mast nav {
     font-size: 13px;
   }
 }

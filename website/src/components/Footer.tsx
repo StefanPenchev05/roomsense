@@ -55,6 +55,7 @@ export function Footer() {
           <div>
             <Link to={paths[3]}>{t.nav[3]}</Link>
             <Link to={paths[4]}>{t.nav[4]}</Link>
+            <Link to="/developers/">{lang === 'fr' ? 'Développeurs' : 'Developers'}</Link>
             <a href={repository}>
               GitHub <ArrowUpRight size={14} />
             </a>

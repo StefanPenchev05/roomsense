@@ -1,0 +1,349 @@
+.d-demo {
+  --inset: clamp(15px, 1.7vw, 22px);
+  padding: 0 var(--inset) var(--inset);
+  container-type: inline-size;
+}
+.d-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  gap: 16px;
+  margin-block: 18px;
+}
+.d-full {
+  grid-column: 1/-1;
+}
+.d-docs label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-subtle);
+  min-width: 0;
+}
+.d-docs label input,
+.d-docs label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 400;
+  border: 1px solid #526584;
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: #080e18;
+  padding: 8px;
+}
+.d-buttons {
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.d-buttons:last-child {
+  margin-bottom: 0;
+}
+.d-buttons button,
+.d-buttons a,
+.d-metrics button {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #152034;
+  border: 1px solid #33425f;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  justify-content: center;
+}
+.d-buttons .d-primary {
+  color: white;
+  background: #2c56ea;
+  border-color: #487aff;
+}
+.d-buttons :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.d-buttons button:enabled:hover,
+.d-buttons a:hover,
+.d-metrics button:hover {
+  border-color: var(--blue);
+}
+.d-docs button:active {
+  transform: translateY(1px);
+}
+.d-pages {
+  gap: 4px;
+  margin: 16px 0;
+}
+.d-pages i {
+  flex: 1;
+  height: 10px;
+  transition: background 0.16s;
+  background: #3e4c62;
+  border-radius: 3px;
+}
+.d-pages i.active {
+  background: #598fff;
+}
+.d-timeline {
+  margin: 18px 8px;
+}
+.d-timeline li {
+  position: relative;
+  border-left: 1px solid #547abe;
+  padding: 9px 0 9px 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.d-timeline li::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a2c6ff;
+}
+.d-timeline b {
+  font: 14px var(--mono);
+}
+.d-trend {
+  margin: 18px 0;
+}
+.d-trend figcaption,
+.d-axis,
+.d-instrument {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.d-trend figcaption {
+  font-size: 14px;
+  color: var(--color-subtle);
+}
+.d-trend figcaption b {
+  font: 550 20px var(--mono);
+  letter-spacing: -0.04em;
+  color: white;
+}
+.d-plot {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr);
+  margin-top: 12px;
+  gap: 6px;
+}
+.d-plot > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.d-plot svg {
+  width: 100%;
+  height: 165px;
+  cursor: crosshair;
+  min-width: 0;
+}
+.d-axis,
+.d-plot > div,
+.d-instrument span {
+  font: 12px/1.5 var(--mono);
+  color: var(--faint);
+}
+.d-axis {
+  margin: 4px 0 0 42px;
+}
+.d-trend input {
+  width: 100%;
+
+  height: 44px;
+  display: block;
+}
+.d-trend details {
+  font-size: 14px;
+  margin-top: 5px;
+}
+.d-trend small {
+  font: 12px var(--mono);
+}
+.d-method,
+.d-plot > div {
+  flex: none;
+  white-space: nowrap;
+}
+.d-docs .d-axis {
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .d-docs label input,
+  .d-docs label select {
+    font-size: 16px;
+  }
+}
+
+.d-docs label select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #b4c3df 50%),
+    linear-gradient(135deg, #b4c3df 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  background-position:
+    right 15px center,
+    right 11px center;
+  padding-right: 28px;
+}
+.d-tool-head,
+.d-window,
+.d-readout,
+.d-legend,
+.d-legend span,
+.d-trend figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.d-tool-head {
+  margin: 0 calc(-1 * var(--inset)) 18px;
+  padding: 12px var(--inset);
+  background: var(--layer);
+  border-radius: 10px 10px 0 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 14px;
+}
+.d-tool-head strong {
+  font-weight: 550;
+  margin-right: auto;
+}
+.d-tool-head small {
+  font-size: 12px;
+}
+.d-tool-head svg {
+  color: var(--blue);
+}
+.d-legend {
+  font-size: 13px;
+  color: var(--color-subtle);
+  gap: 10px 22px;
+}
+.d-legend span:first-child:before {
+  content: '';
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--color-muted);
+}
+.d-legend span + span:before {
+  content: '';
+  width: 18px;
+  border-top: 3px solid;
+  border-color: inherit;
+}
+.d-window,
+.d-readout {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.d-window b {
+  font-weight: 550;
+}
+.d-demo .d-buttons {
+  font-size: 14px;
+  justify-content: space-between;
+  gap: 8px;
+}
+.d-demo .d-buttons button {
+  padding: 7px 12px;
+  min-height: 39px;
+  font-size: 13px;
+  gap: 6px;
+}
+.d-demo .d-code {
+  margin-bottom: 0;
+}
+.d-cursor {
+  font: 12px/1.7 var(--mono);
+  overflow-wrap: anywhere;
+}
+.d-decision {
+  display: block;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.d-pending {
+  color: #ffcb88;
+}
+.d-timeline li {
+  font-size: 14px;
+}
+.d-timeline li::before {
+  outline: 4px solid var(--editor);
+}
+.d-trend figcaption i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.d-trend .d-readout {
+  font: 12px/1.6 var(--mono);
+  color: var(--color-subtle);
+  margin-bottom: 8px;
+}
+.d-trend .d-plot > div {
+  text-align: right;
+  font-size: 11.5px;
+}
+.d-trend td {
+  font: 12px var(--mono);
+}
+.d-trend td:first-child {
+  width: 50%;
+}
+.d-trend summary {
+  font-size: 13px;
+}
+@container (max-width:450px) {
+  .d-demo .d-fields {
+    gap: 12px;
+  }
+  .d-demo .d-buttons button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .d-demo .d-buttons button svg {
+    display: none;
+  }
+}
+
+@container (min-width:575px) {
+  .d-timeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 32px 0 20px;
+  }
+  .d-timeline li {
+    display: block;
+    border: 0;
+    border-top: 1px solid #3c537e;
+    padding: 14px 0 0;
+    font-size: 13px;
+    color: var(--faint);
+  }
+  .d-timeline li:before {
+    left: 0;
+    top: -5px;
+  }
+  .d-timeline b {
+    display: block;
+    margin-top: 6px;
+    color: var(--color-ink);
+  }
+}
+@container (max-width:380px) {
+  .d-demo .d-buttons:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,228 @@
+.d-launch {
+  font-weight: 550;
+  min-height: 40px;
+}
+.d-launch svg:last-child {
+  margin-left: auto;
+}
+.d-endpoint,
+.d-def,
+.d-tree,
+.d-http,
+.d-directory,
+.d-docs table {
+  margin-top: 22px;
+}
+.d-endpoint > div {
+  padding: 13px 15px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.d-endpoint > div:first-child {
+  flex-wrap: nowrap;
+}
+.d-directory a {
+  border-top: 1px solid var(--edge);
+  padding: 16px 8px;
+  align-items: baseline;
+  gap: 18px;
+}
+.d-directory code {
+  display: block;
+}
+.d-def > div:not(:last-child),
+.d-http > details,
+.d-tree > details {
+  border-bottom: 1px solid var(--edge);
+  padding-block: 14px;
+}
+.d-def > div:last-child {
+  padding-top: 14px;
+}
+.d-def dt {
+  font-weight: 550;
+}
+.d-def small {
+  font-weight: 400;
+  margin-left: 6px;
+}
+.d-def dd {
+  font-size: 15px;
+  color: var(--color-subtle);
+  margin-top: 6px;
+}
+.d-tree details > div,
+.d-tree details details {
+  border-left: 1px solid var(--color-line);
+  margin-left: 5px;
+  padding: 6px 0 6px 12px;
+}
+.d-tree summary,
+.d-http summary,
+.d-trend summary {
+  padding: 6px 0;
+  color: var(--blue);
+}
+.d-http code {
+  margin-right: 8px;
+}
+.d-docs table {
+  border-collapse: collapse;
+  font-size: 15px;
+  width: 100%;
+  text-align: left;
+}
+.d-docs th,
+.d-docs td {
+  padding: 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.d-docs th {
+  background: var(--layer);
+}
+.d-docs td {
+  color: var(--color-subtle);
+}
+.d-scroll {
+  max-height: 250px;
+  overflow: auto;
+}
+.d-launch {
+  padding-inline: 12px;
+  font-size: 14px;
+  background: var(--chosen);
+  border: 1px solid #2a426b;
+  border-radius: 8px;
+}
+.d-launch:hover {
+  background: #193465;
+}
+.d-context .d-code {
+  margin-block: 16px;
+}
+.d-context .d-code pre {
+  max-height: clamp(215px, 35dvh, 520px);
+}
+.d-endpoint > div:first-child {
+  padding: 9px 10px 9px 14px;
+  background: var(--layer);
+  border: 1px solid #303d50;
+  border-radius: 8px;
+}
+.d-endpoint .d-copy {
+  margin-left: auto;
+}
+.d-endpoint > div + div {
+  padding: 12px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+.d-endpoint > div + div a:hover {
+  text-decoration: underline;
+}
+.d-endpoint > div + div code {
+  font-size: 12px;
+}
+.d-params h3 {
+  margin: 22px 0 5px;
+  color: var(--faint);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.d-params .d-def {
+  margin: 0;
+  border-top: 1px solid var(--edge);
+}
+.d-params dt,
+.d-enum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.d-params dt > code {
+  font-weight: 550;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.d-params dt small {
+  font: 12px var(--mono);
+  margin: 0;
+}
+.d-params dt span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+  font-weight: 450;
+}
+.d-params dt .d-required {
+  color: #ffb490;
+}
+.d-params dd {
+  font-size: 14px;
+}
+.d-enum {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.d-enum code {
+  font-size: 12px;
+  background: var(--layer);
+  border: 1px solid var(--edge);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.d-tree,
+.d-http {
+  border-top: 1px solid var(--edge);
+}
+.d-tree > details,
+.d-http > details {
+  padding-block: 5px;
+}
+.d-tree details > div,
+.d-tree details details {
+  margin-left: 7px;
+  padding: 4px 0 4px 14px;
+  overflow-wrap: anywhere;
+}
+.d-tree small {
+  margin-left: 5px;
+  font: 12px var(--mono);
+}
+.d-tree summary:hover,
+.d-http summary:hover {
+  background: var(--layer);
+}
+.d-http details p {
+  font-size: 14px;
+  margin: 6px 0 10px 19px;
+}
+.d-directory a:hover {
+  background: var(--layer);
+}
+.d-directory a > div {
+  min-width: 0;
+}
+.d-directory code {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.d-docs table {
+  font-size: 14px;
+}
+.d-docs th {
+  font-weight: 550;
+}
+@media (max-width: 680px) {
+  .d-docs th,
+  .d-docs td {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  .d-tree details details,
+  .d-tree details > div {
+    margin-left: 3px;
+    padding-left: 9px;
+  }
+}

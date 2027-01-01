@@ -1,0 +1,378 @@
+.d-work {
+  padding-top: 30px;
+}
+.d-work .d-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.d-work .d-crumb {
+  display: none;
+}
+.d-work h1 {
+  font-size: 32px;
+  margin: 0;
+}
+.d-work .d-intro {
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  font-size: 15px;
+}
+.d-work .d-next {
+  margin-top: 24px;
+  padding-top: 12px;
+}
+.d-play {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 18px;
+}
+.d-play form {
+  display: contents;
+}
+.d-send {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-column: 1/-1;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: var(--layer);
+  border: 1px solid #303d50;
+  border-radius: 10px;
+}
+.d-send .d-buttons {
+  margin: 0;
+}
+.d-send .d-primary {
+  height: 44px;
+  padding-inline: 20px;
+}
+.d-target,
+.d-url,
+.d-panel-bar,
+.d-panel-bar h2,
+.d-panel-bar button,
+.d-config > a,
+.d-access,
+.d-advance,
+.d-advance button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.d-target {
+  padding-left: 6px;
+  min-width: 0;
+}
+.d-target .d-method {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.d-play .d-target select {
+  min-height: 40px;
+  background-color: transparent;
+  padding: 4px 30px 4px 2px;
+  font-size: 14px;
+  font-weight: 580;
+  border: 0;
+}
+.d-url {
+  padding: 6px 6px 6px 12px;
+  background-color: var(--paper);
+  border: 1px solid #2c394f;
+  border-radius: 6px;
+}
+.d-url code {
+  color: var(--color-subtle);
+  font-size: 12px;
+  line-height: 1.55;
+  word-break: break-all;
+}
+.d-url button {
+  margin-left: auto;
+}
+.d-panel {
+  min-width: 0;
+  background: var(--editor);
+  border: 1px solid #2c3546;
+  border-radius: 10px;
+}
+.d-panel-bar {
+  padding: 6px 18px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--layer);
+  border-radius: 10px 10px 0 0;
+}
+.d-panel-bar h2 {
+  margin: 0 auto 0 0;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.d-panel-bar h2 svg {
+  color: var(--blue);
+  opacity: 1;
+  margin: 0;
+}
+.d-panel-bar button,
+.d-advance button,
+.d-access {
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 34px;
+  color: var(--blue);
+}
+.d-panel-bar button:hover,
+.d-advance button:hover,
+.d-access:hover {
+  color: white;
+}
+.d-panel > .d-tabs,
+.d-return > .d-tabs {
+  padding-inline: 12px;
+}
+.d-panel .d-tabs button {
+  min-height: 42px;
+}
+.d-config {
+  padding: 18px 22px;
+}
+.d-config > a {
+  margin-bottom: 20px;
+  color: var(--blue);
+}
+.d-config > a:hover code {
+  text-decoration: underline;
+}
+.d-config small {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.7;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.d-config p {
+  font-size: 14px;
+  margin: 18px 0;
+}
+.d-config .d-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-block: 15px 10px;
+}
+.d-play label {
+  font-size: 13px;
+  gap: 5px;
+}
+.d-play label input,
+.d-play label select {
+  border-radius: 6px;
+  min-height: 40px;
+  font-size: 14px;
+  padding: 6px 9px;
+  background-color: var(--paper);
+}
+.d-play label select {
+  padding-right: 28px;
+}
+.d-play input[name='id'],
+.d-play input[name='cursor'] {
+  font: 13px var(--mono);
+}
+.d-play .d-access {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.d-play .d-run-mobile,
+.d-back {
+  display: none;
+}
+.d-results #result b {
+  font: 550 13px var(--mono);
+}
+.d-results #result b:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.d-return {
+  animation: d-enter 0.16s ease-out;
+}
+.d-advance {
+  padding: 6px 18px;
+  background: var(--chosen);
+  justify-content: space-between;
+}
+.d-advance code {
+  font-size: 12px;
+}
+.d-results .d-code {
+  border: 0;
+  border-radius: 0 0 10px 10px;
+  margin: 0;
+}
+.d-results .d-code-bar {
+  background: transparent;
+  padding-inline: 18px;
+}
+.d-results .d-code-bar strong {
+  color: var(--faint);
+  font-weight: 450;
+}
+.d-results .d-code pre,
+.d-json {
+  max-height: clamp(340px, 51dvh, 670px);
+  overflow: auto;
+}
+.d-results .d-trend,
+.d-json {
+  margin: 20px;
+}
+.d-json samp {
+  color: #8edfc8;
+  font: 13px var(--mono);
+  margin-left: 8px;
+}
+.d-json {
+  overflow-wrap: anywhere;
+}
+.d-warning {
+  font-size: 14px;
+  background: #321f21;
+  border-left: 3px solid #e69278;
+  color: #ffbaa7;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.d-blank {
+  padding: 62px 22px;
+  text-align: center;
+  font-size: 14px;
+}
+@media (max-width: 1150px) {
+  .d-play {
+    gap: 12px;
+  }
+  .d-play .d-fields {
+    column-gap: 10px;
+  }
+  .d-config {
+    padding: 14px;
+  }
+  .d-play input[type='datetime-local'] {
+    font-size: 13px;
+    padding: 5px;
+  }
+  .d-send {
+    gap: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .d-work .d-heading {
+    column-gap: 10px;
+  }
+  .d-work h1 {
+    font-size: 28px;
+  }
+  .d-play {
+    display: block;
+  }
+  .d-panel,
+  .d-send {
+    margin-bottom: 16px;
+  }
+  .d-send {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .d-url {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .d-play .d-run-mobile,
+  .d-back {
+    display: flex;
+  }
+  .d-back {
+    align-items: center;
+    gap: 6px;
+    padding: 14px;
+    color: var(--blue);
+    font-size: 14px;
+  }
+  .d-results .d-code pre,
+  .d-json {
+    max-height: 50dvh;
+  }
+}
+@media (max-width: 680px) {
+  .d-play label input,
+  .d-play label select,
+  .d-play input[type='datetime-local'] {
+    font-size: 16px;
+  }
+  .d-config .d-fields {
+    grid-template-columns: 1fr;
+  }
+  .d-panel .d-tabs {
+    gap: 0;
+    justify-content: space-between;
+    padding-inline: 7px;
+  }
+  .d-panel .d-tabs button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .d-send {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 8px;
+  }
+  .d-play .d-target select {
+    font-size: 15px;
+  }
+  .d-target label,
+  .d-play .d-primary {
+    flex: 1;
+  }
+  .d-url code {
+    font-size: 11.5px;
+  }
+  .d-panel-bar {
+    padding: 6px 12px;
+    flex-wrap: wrap;
+  }
+  .d-panel-bar h2 {
+    font-size: 15px;
+  }
+  .d-panel-bar #result b {
+    font-size: 12px;
+  }
+  .d-advance {
+    padding: 6px 10px;
+  }
+  .d-advance code {
+    font-size: 11px;
+  }
+  .d-results .d-trend,
+  .d-json {
+    margin: 12px;
+  }
+}
+
+.d-config > a svg {
+  margin-left: auto;
+}
+.d-config .d-fields:not(:has([name='interval'])) label:has([name='metric']) {
+  grid-column: 1/-1;
+}
