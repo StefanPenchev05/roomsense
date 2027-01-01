@@ -1,4 +1,5 @@
 /* global document */
+import { checkDevelopers } from './developers.mjs'
 import { checkCinema, checkFallback, checkTouch } from './cinema.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
@@ -185,6 +186,7 @@ try {
   await story.locator('.team-dial').waitFor({ state: 'hidden' })
   await checkTeam(story, 'en')
   await story.close()
+  await checkDevelopers(browser, root)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
