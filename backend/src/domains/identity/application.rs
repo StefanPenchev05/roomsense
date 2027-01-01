@@ -1,3 +1,12 @@
+use super::domain::{Account, Permission, Principal, Role, Session, Status, normalize_email};
+use crate::{
+    application::{AccessError, AccessResult, Purpose, Secret, Tokens},
+    budget::Budget,
+    config::AuthConfig,
+};
+mod sessions;
+pub use sessions::*;
+
 use super::domain::{AccountDetails, PasswordHash, User};
 use crate::application::{PersistenceError, Result};
 use uuid::Uuid;
@@ -18,6 +27,8 @@ pub trait UserRepository: Send + Sync {
     ) -> impl Future<Output = Result<Uuid>> + Send;
 }
 
+/// Trusted persistence facade for precomputed verifiers. No HTTP handler accepts
+/// these arguments. Public workflows enter through Identity instead.
 pub struct Accounts<R>(pub(crate) R);
 
 impl<R: UserRepository> Accounts<R> {
@@ -29,6 +40,12 @@ impl<R: UserRepository> Accounts<R> {
         verifier: String,
         role: &str,
     ) -> Result<User> {
+        if matches!(
+            Role::parse(role),
+            Some(Role::Administrator | Role::Operator)
+        ) {
+            return Err(PersistenceError::InvalidReference);
+        }
         let details = AccountDetails::new(email.into(), first.into(), last.into())
             .ok_or(PersistenceError::InvalidInput)?;
         let hash = PasswordHash::new(verifier).ok_or(PersistenceError::InvalidInput)?;
@@ -49,15 +66,6 @@ impl<R: UserRepository> Accounts<R> {
         self.0.consume_reset(digest, hash).await
     }
 }
-
-use super::domain::{Account, Permission, Principal, Role, Session, Status, normalize_email};
-use crate::{
-    application::{AccessError, AccessResult, Purpose, Secret, Tokens},
-    budget::Budget,
-    config::AuthConfig,
-};
-mod sessions;
-pub use sessions::*;
 
 pub trait Passwords: Send + Sync {
     fn hash(&self, password: &Secret) -> impl Future<Output = AccessResult<PasswordHash>> + Send;

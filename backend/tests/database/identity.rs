@@ -7,6 +7,7 @@ use roomsense_backend::{
         domain::{Permission, Role},
     },
 };
+use sha2::{Digest, Sha256};
 use sqlx::Executor;
 
 const PASS: &str = "a synthetic test passphrase";
@@ -47,7 +48,7 @@ async fn register_login_revocation_activity_and_cleanup() -> Result<()> {
     .fetch_one(&mut db)
     .await?;
     assert!(hash.starts_with("$argon2id$v=19$") && !hash.contains(PASS));
-    assert!(digest.len() == 32 && digest != login.token.as_bytes());
+    assert!(digest.as_slice() == &Sha256::digest(login.token.as_bytes())[..]);
     assert!(last);
     db.execute("UPDATE identity.sessions SET created_at=now()-interval '6 minutes'")
         .await?;
@@ -94,7 +95,7 @@ async fn recovery_is_atomic_even_across_different_links_and_late_failure() -> Re
         sqlx::query_scalar("SELECT token_hash FROM identity.password_reset_tokens")
             .fetch_one(&mut db)
             .await?;
-    assert!(digest.len() == 32 && digest != first.as_bytes());
+    assert!(digest.as_slice() == &Sha256::digest(first.as_bytes())[..]);
     db.execute(
         "ALTER TABLE identity.sessions ADD CONSTRAINT force_rollback CHECK (revoked_at IS NULL)",
     )
@@ -166,6 +167,12 @@ async fn device_rotation_checks_live_admin_grant_and_registry_state() -> Result<
     assert!(devices.authenticate(&old).await.is_err());
     let (_, old) = devices.issue(&admin, device, None).await?;
     let (current, token) = devices.issue(&admin, device, None).await?;
+    let digest: Vec<u8> =
+        sqlx::query_scalar("SELECT credential_hash FROM devices.device_credentials WHERE id=$1")
+            .bind(current.id)
+            .fetch_one(&mut db)
+            .await?;
+    assert!(digest.as_slice() == &Sha256::digest(token.as_bytes())[..]);
     assert!(current.expires_at.is_none());
     assert!(devices.authenticate(&old).await.is_err());
     assert!(devices.authenticate(&token).await.is_ok());
@@ -176,8 +183,59 @@ async fn device_rotation_checks_live_admin_grant_and_registry_state() -> Result<
     devices.deactivate(&admin, device).await?;
     assert!(devices.authenticate(&token).await.is_err());
     assert!(devices.issue(&admin, device, None).await.is_err());
+    db.execute("UPDATE devices.devices SET status='active',deactivated_at=NULL")
+        .await?;
     db.execute("DELETE FROM identity.user_roles").await?;
     assert!(devices.issue(&admin, device, None).await.is_err());
+    state.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn production_policy_has_no_capture_or_public_elevation_and_bootstraps_once() -> Result<()> {
+    use roomsense_backend::{
+        config::AppConfig, domains::identity::domain::Status, state::AppState,
+    };
+    use tokio_util::sync::CancellationToken;
+    let (mut db, _) = super::fresh_database("bootstrap").await?;
+    let cfg = AppConfig::from_values(
+        "RoomSense",
+        "production",
+        "127.0.0.1",
+        "5000",
+        "info",
+        "pretty",
+    )?
+    .with_database(super::runtime::config("bootstrap", 4)?);
+    let state = AppState::new(cfg.into(), CancellationToken::new())?;
+    let services = state.services()?;
+    assert!(services.test_inbox.is_none());
+    let auth = &services.identity;
+    let pending = auth
+        .register(EMAIL.into(), "N".into(), "B".into(), secret(PASS))
+        .await?;
+    assert_eq!(*pending.status(), Status::Pending);
+    assert!(matches!(
+        auth.login(EMAIL, secret(PASS)).await,
+        Err(AccessError::Unauthorized)
+    ));
+    const SCRIPT: &str = include_str!("../../ops/bootstrap-administrator.sql");
+    sqlx::query("SELECT set_config('roomsense.bootstrap_user',$1,false)")
+        .bind(pending.id().to_string())
+        .execute(&mut db)
+        .await?;
+    db.execute(SCRIPT).await?;
+    assert!(db.execute(SCRIPT).await.is_err());
+    let login = auth.login(EMAIL, secret(PASS)).await?;
+    assert!(
+        auth.authenticate(&login.token)
+            .await?
+            .allows(Permission::ManageRoles)
+    );
+    for email in [EMAIL, "absent@example.test"] {
+        assert_eq!(auth.forgot(email).await, Err(AccessError::Unavailable));
+    }
     state.close().await;
     Ok(())
 }

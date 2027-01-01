@@ -92,7 +92,7 @@ async fn logout(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Accept a recovery request without confirming account existence or delivery. Disabled mail returns 503 for all addresses.
+/// Accept a recovery request without confirming account existence or delivery. Without capture, valid requests return 503 for all addresses. Test mode uses an in-memory inbox.
 #[utoipa::path(post, path="/api/v1/auth/password/forgot", tag="auth", request_body=Forgot, responses((status=202,description="Accepted")))]
 async fn forgot(State(s): State<AppState>, Input(v): Input<Forgot>) -> Api<StatusCode> {
     s.services()?.identity.forgot(&v.email).await?;

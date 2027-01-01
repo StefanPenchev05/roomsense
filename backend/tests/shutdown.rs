@@ -214,3 +214,43 @@ fn invalid_production_database_config_fails_without_exposing_credentials() {
     assert!(logs.contains("ROOMSENSE_DATABASE_URL"));
     assert!(!logs.contains("private-verifier"));
 }
+
+#[cfg(unix)]
+#[test]
+fn request_logging_excludes_raw_paths_queries_headers_and_rejected_fields() {
+    let (child, address) = start_server();
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let body =
+        r#"{"email":"private@example.test","password":"synthetic-body","synthetic-field":1}"#;
+    write!(stream,"POST /api/v1/auth/login?reset=synthetic-query HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer synthetic-header\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    let mut other = TcpStream::connect(address).unwrap();
+    other
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    write!(
+        other,
+        "GET /synthetic-path HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let mut missing = String::new();
+    other.read_to_string(&mut missing).unwrap();
+    Command::new("/bin/kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    let logs = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(response.starts_with("HTTP/1.1 422"));
+    assert!(missing.starts_with("HTTP/1.1 404"));
+    assert!(logs.contains("request completed"));
+    assert!(!logs.contains("synthetic-") && !logs.contains("private@example.test"));
+}

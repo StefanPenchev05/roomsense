@@ -137,7 +137,10 @@ impl Passwords for ArgonPasswords {
     }
 
     fn needs_rehash(&self, encoded: &PasswordHash) -> bool {
-        parse(encoded).is_none_or(|(_, p)| &p != self.engine.params())
+        let policy = self.engine.params();
+        parse(encoded).is_none_or(|(_, p)| {
+            &p != policy && p.m_cost() <= policy.m_cost() && p.t_cost() <= policy.t_cost()
+        })
     }
 }
 
@@ -187,11 +190,34 @@ mod tests {
         );
         assert!(!h.needs_rehash(&first));
         cost.iterations += 1;
-        assert!(ArgonPasswords::new(cost).needs_rehash(&first));
+        let upgraded = ArgonPasswords::new(cost);
+        assert!(upgraded.needs_rehash(&first));
+        assert!(!h.needs_rehash(&upgraded.hash(&pass).await.unwrap()));
         assert!(parse(&PasswordHash::new(first.0.replace("19456", "99999999")).unwrap()).is_none());
         assert!(matches!(
             h.hash(&Secret::new("a".repeat(1025))).await,
             Err(Invalid)
         ));
+    }
+
+    /// Run with cargo test --release --lib measure_argon -- --nocapture on target hardware.
+    #[cfg(not(debug_assertions))]
+    #[tokio::test]
+    async fn measure_argon_default_cost() {
+        let h = ArgonPasswords::new(AuthConfig::defaults(Environment::Test).cost);
+        let pass = Secret::new("an isolated synthetic phrase".into());
+        let hash = h.hash(&pass).await.unwrap();
+        let mut samples = Vec::new();
+        for _ in 0..30 {
+            let start = std::time::Instant::now();
+            assert!(h.verify(&pass, Some(&hash)).await.unwrap());
+            samples.push(start.elapsed());
+        }
+        samples.sort_unstable();
+        println!(
+            "30 sequential verifications, median {:?}, p95 {:?}",
+            (samples[14] + samples[15]) / 2,
+            samples[28]
+        );
     }
 }

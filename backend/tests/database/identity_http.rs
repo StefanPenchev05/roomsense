@@ -389,3 +389,50 @@ async fn live_roles_device_separation_and_deactivation() -> Result<()> {
     state.close().await;
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "run tests/database/run.sh with Docker"]
+async fn budgets_are_scoped_by_operation_and_normalized_identity() -> Result<()> {
+    let (state, _db) = fixture("budget_http").await?;
+    let c = Client(
+        build_router(state.clone()).merge(
+            Router::new()
+                .route("/api/v1/probe/{serial}", get(probe))
+                .with_state(state.clone()),
+        ),
+    );
+    for n in 0..4 {
+        let mut data = registration(if n % 2 == 0 { ONE } else { "ONE@example.test" });
+        data["password"] = json!("short");
+        c.call(
+            "POST",
+            "/auth/register",
+            "",
+            data,
+            if n == 3 { 429 } else { 422 },
+        )
+        .await;
+    }
+    for n in 0..11 {
+        c.call(
+            "POST",
+            "/auth/login",
+            "",
+            json!({"email":ONE,"password":"bad"}),
+            if n == 10 { 429 } else { 401 },
+        )
+        .await;
+    }
+    for n in 0..121 {
+        c.get(
+            "/probe/unit-01",
+            &"x".repeat(47),
+            if n == 120 { 429 } else { 401 },
+        )
+        .await;
+    }
+    c.signup(TWO).await;
+    c.login(TWO, PASS).await;
+    state.close().await;
+    Ok(())
+}
