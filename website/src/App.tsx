@@ -4,6 +4,7 @@ import { Download } from './pages/Download'
 import { Information } from './pages/Information'
 import { Closing, Footer } from './components/Footer'
 import { Technology } from './sections/Technology'
+import { Roles } from './sections/Roles'
 import { Tools, Audience } from './sections/Tools'
 import { Product } from './pages/Product'
 import { Engineering } from './pages/Engineering'
@@ -77,6 +78,7 @@ export function App() {
                 <Tools />
                 <Technology />
                 <Audience />
+                <Roles />
                 <People />
                 <Closing />
               </>

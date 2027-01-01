@@ -4,6 +4,7 @@ import { product } from '../i18n/product'
 import { Overview } from '../components/Overview'
 import { Demos } from '../demos/Demos'
 import { Tools, Audience } from '../sections/Tools'
+import { Roles } from '../sections/Roles'
 export function Product() {
   const { lang } = useText()
   return (
@@ -13,6 +14,7 @@ export function Product() {
         <Overview />
       </div>
       <Tools />
+      <Roles />
       <Demos />
       <Audience />
     </>

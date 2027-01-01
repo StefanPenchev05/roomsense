@@ -1,0 +1,182 @@
+.roles {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 7%;
+  padding-block: clamp(56px, 6vw, 100px);
+  border-top: 1px solid var(--color-line);
+}
+.roles h2 {
+  max-width: 13ch;
+  font-weight: 550;
+  letter-spacing: -0.06em;
+}
+.roles h2 + p {
+  max-width: 45ch;
+  margin-top: 20px;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+}
+.role-list {
+  display: grid;
+  gap: 28px;
+  margin-top: 40px;
+}
+.role-list h3 {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+  font-weight: 550;
+}
+.role-list svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+}
+.role-list p {
+  margin: 8px 0 0 36px;
+  max-width: 46ch;
+}
+.role-matrix {
+  align-self: center;
+  min-width: 0;
+}
+.role-matrix table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 18px;
+  border: 1px solid var(--color-line);
+  background: linear-gradient(130deg, #121b2c, #0b111c);
+  font-size: clamp(0.875rem, 1.1vw, 1rem);
+}
+.role-matrix th {
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  padding: 14px 12px 14px clamp(14px, 1.6vw, 24px);
+}
+.role-matrix thead th {
+  position: sticky;
+  top: 68px;
+  background: #192338;
+  padding-block: 18px;
+  color: #d7e5ff;
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.role-matrix thead th:first-child {
+  border-top-left-radius: 17px;
+}
+.role-matrix thead th:last-child {
+  border-top-right-radius: 17px;
+}
+.role-matrix th:not(:first-child) {
+  width: 17%;
+  text-align: center;
+  padding-inline: 8px;
+}
+.role-short {
+  display: none;
+  text-decoration: none;
+}
+.role-matrix tbody :is(th, td) {
+  border-top: 1px solid #ffffff0f;
+}
+.role-matrix tbody tr:first-child > * {
+  border-color: #394866;
+}
+.role-matrix tbody tr:hover {
+  background: #558bff0d;
+}
+.role-matrix td svg {
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  color: #66e4ca;
+  stroke-width: 2.5;
+}
+.role-matrix td .excluded {
+  width: 16px;
+  color: var(--color-muted);
+}
+.role-matrix p {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.role-matrix p svg {
+  flex: none;
+  margin-top: 3px;
+}
+@media (max-width: 1100px) {
+  .roles {
+    grid-template-columns: 1fr;
+    gap: 38px;
+  }
+  .roles h2,
+  .roles h2 + p {
+    max-width: 68ch;
+  }
+  .role-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4%;
+  }
+  .role-list p {
+    margin-left: 0;
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 740px) {
+  .role-list {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 30px;
+  }
+  .role-list p {
+    margin-left: 36px;
+  }
+  .role-matrix th {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+    padding: 12px 6px 12px 12px;
+  }
+  .role-matrix th:not(:first-child) {
+    padding-inline: 5px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 540px) {
+  .role-full {
+    display: none;
+  }
+  .role-short {
+    display: inline;
+  }
+  .role-matrix thead th {
+    font-size: 0.8125rem;
+    padding-block: 12px;
+  }
+  .role-matrix th:not(:first-child) {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 374px) {
+  .roles {
+    width: 92%;
+  }
+  .role-matrix table {
+    font-size: 0.8125rem;
+  }
+  .role-matrix thead th {
+    font-size: 0.75rem;
+  }
+  .role-matrix th:first-child {
+    padding-inline: 8px 2px;
+  }
+  .role-matrix th:not(:first-child) {
+    padding-inline: 3px;
+  }
+}
