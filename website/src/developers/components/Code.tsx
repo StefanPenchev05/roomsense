@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { Copy, Check, WrapText } from 'lucide-react'
 import { useText } from '../../i18n/locale'
 import { languages, snippet, type Language } from '../examples/requests'
-import type { Operation, Query } from '../contracts/api'
+import { pathFor, type Operation, type Query } from '../contracts/api'
 import { statusesFor, examplesFor, problem, statuses, type Status } from '../contracts/status'
 import { simulate } from '../simulation/model'
 
@@ -168,5 +168,20 @@ export function ResponseExample({ id, query }: { id: Operation; query?: Query })
         ))}
       </select>
     </Code>
+  )
+}
+
+export function EndpointPath({ id }: { id: Operation }) {
+  return (
+    <code>
+      {pathFor(id)
+        .split('/')
+        .slice(1)
+        .map((part, k) => (
+          <span key={k}>
+            <wbr />/{part}
+          </span>
+        ))}
+    </code>
   )
 }

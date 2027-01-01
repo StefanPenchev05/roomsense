@@ -22,7 +22,7 @@ import { schemas, type Schema } from '../contracts/schemas'
 import { auth, pythonPages, jsPages, pandas, dashboard, snippet } from '../examples/requests'
 import { defaults, rooms } from '../simulation/model'
 import { Pagination, Publication, Rate } from './Demos'
-import { CopyButton, Code, json, Request } from './Code'
+import { EndpointPath, CopyButton, Code, json, Request } from './Code'
 
 function Parameter({ name }: { name: Param }) {
   const { french: f } = useText()
@@ -145,7 +145,7 @@ function Block({ name, page }: { name: Exclude<Widget, 'aggregation'>; page: Pag
                 <span className="d-method">{api.method}</span>
                 <div>
                   {operations[id].title[i]}
-                  <code>{pathFor(id)}</code>
+                  <EndpointPath id={id} />
                 </div>
               </Link>
             ))}
@@ -281,16 +281,7 @@ export function Endpoint({ id }: { id: Operation }) {
     <div className="d-endpoint">
       <div>
         <span className="d-method">{api.method}</span>
-        <code>
-          {pathFor(id)
-            .split('/')
-            .slice(1)
-            .map((part, k) => (
-              <span key={k}>
-                <wbr />/{part}
-              </span>
-            ))}
-        </code>
+        <EndpointPath id={id} />
         <CopyButton text={pathFor(id)} label={f ? 'Chemin' : 'Endpoint'} />
       </div>
       <div>

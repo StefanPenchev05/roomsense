@@ -14,7 +14,8 @@ import {
 import { useText } from '../i18n/locale'
 import { metricNames, metrics, reference, type Metric } from './contracts/api'
 import { defaults, series, simulate } from './simulation/model'
-import { route, statusLabel } from './content/pages'
+import { Introduction, firstQuery } from './components/Introduction'
+import { route } from './content/pages'
 import { Request, ResponseExample } from './components/Code'
 import { Trend } from './components/Trend'
 export function Landing() {
@@ -24,26 +25,19 @@ export function Landing() {
   const rows = series(simulate('history', { ...defaults('history'), metric }))
   return (
     <div className="d-landing">
-      <section className="d-hero">
+      <Introduction />
+      <section className="d-start">
         <div>
-          <div className="d-eyebrow">
-            {f ? 'API publique' : 'Public API'} / v1 · {statusLabel[i]}
-          </div>
-          <h1>
-            {f ? 'Créez avec les' : 'Build with'}{' '}
-            <span>{f ? 'données ambiantes.' : 'environmental data.'}</span>
-          </h1>
+          <h2>{f ? 'De la mesure à la tendance' : 'From a reading to a trend'}</h2>
           <p>
             {f
-              ? 'Explorez les conditions d’une salle, des dernières mesures aux tendances historiques. Testez vos requêtes avec des données fictives.'
-              : 'Explore indoor conditions, from the latest reading to a full day of measurements. Test your queries with synthetic room data.'}
+              ? 'Suivez une salle sur une heure. Choisissez une mesure et déplacez le curseur pour consulter les valeurs et leur qualité.'
+              : 'Follow Studio B over an hour. Select a metric and move the slider to inspect each reading and its quality.'}
           </p>
-          <div className="d-buttons">
-            <Link className="d-primary" to={route('quickstart')}>
-              {f ? 'Lire le guide' : 'Read the docs'} <ArrowRight size={16} />
-            </Link>
-            <Link to={route('api-reference')}>{f ? 'Explorer l’API' : 'Explore the API'}</Link>
-          </div>
+          <Link className="d-link" to={route(reference('history'))}>
+            {f ? 'Historique des mesures' : 'Measurement history'}
+            <ArrowRight size={16} />
+          </Link>
         </div>
         <div className="d-scope">
           <div className="d-instrument">
@@ -82,8 +76,8 @@ export function Landing() {
           </Link>
         </div>
         <div className="d-samples">
-          <Request id="latest" />
-          <ResponseExample id="latest" />
+          <Request id="latest" query={firstQuery} />
+          <ResponseExample id="latest" query={firstQuery} />
         </div>
       </section>
       <section>

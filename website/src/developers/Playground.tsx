@@ -42,9 +42,12 @@ export function Playground() {
   const { search } = useLocation()
   const preset = ids.find((id) => new URLSearchParams(search).get('op') === id) ?? 'history'
   const [id, select] = useState<Operation>(preset)
-  const [query, edit] = useState<Query>(() => defaults(id))
+  const [query, edit] = useState<Query>(() => {
+    const room = new URLSearchParams(search).get('room')
+    return id === 'latest' && rooms.some((r) => r.id === room) ? { id: room! } : defaults(id)
+  })
   const [scenario, setScenario] = useState<Scenario>('normal')
-  const [result, set] = useState<ReturnType<typeof simulate> | null>(() => simulate(id))
+  const [result, set] = useState<ReturnType<typeof simulate> | null>(() => simulate(id, query))
   const { french: f } = useText(),
     i = Number(f)
   function reset(op: Operation) {

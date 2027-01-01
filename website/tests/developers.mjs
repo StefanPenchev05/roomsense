@@ -44,6 +44,8 @@ export async function checkDevelopers(browser, root) {
   await p.goto(root)
   await p.locator('.wide a[href$="/developers/"]').click()
   await p.locator('.d-hero').waitFor()
+  await p.locator('.d-console .d-tabs button').nth(2).click()
+  assert.equal(JSON.parse(await p.locator('.d-console pre').textContent()).metric, 'co2')
   await p.locator('.d-metrics button').nth(2).click()
   assert.match(await p.locator('figcaption').innerText(), /ppm/)
   await p.locator('.d-hero .d-primary').click()
